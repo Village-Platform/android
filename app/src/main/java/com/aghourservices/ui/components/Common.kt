@@ -94,13 +94,6 @@ fun kindTone(kind: String): BadgeTone = when (kind) {
     else -> BadgeTone.Green
 }
 
-/** Label for elevated roles only; plain users (and any role this app version doesn't know) get no badge. */
-@Composable
-fun roleLabel(role: String): String? = when (role) {
-    "super_admin" -> stringResource(R.string.role_super_admin)
-    else -> null
-}
-
 /** Firm status from the API (pending / active / suspended); an unknown one is shown as sent. */
 @Composable
 fun firmStatusLabel(status: String): String = when (status) {

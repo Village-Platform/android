@@ -23,7 +23,6 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.ArticleInput
-import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.MutedText
 import com.aghourservices.ui.components.Segmented
@@ -42,54 +41,22 @@ import java.time.OffsetDateTime
 private val ArticleKinds = listOf("news", "announcement", "article")
 
 data class ArticleFormUiState(
-    val loading: Boolean = true,
-    val loadError: String? = null,
     val title: String = "",
     val body: String = "",
     val kind: String = "news",
     val published: Boolean = true,
-    /** Kept when an already published article is edited, so its date does not move. */
-    val publishedAt: String? = null,
     val titleError: Int? = null,
     val bodyError: Int? = null,
     val submitting: Boolean = false,
     val error: String? = null,
     val savedId: Long? = null,
     val sentForReview: Boolean = false,
-    val deleted: Boolean = false,
 )
 
-class ArticleFormViewModel(
-    private val catalog: CatalogRepository,
-    private val admin: AdminRepository,
-    private val articleId: Long?,
-) : ViewModel() {
-    private val _state = MutableStateFlow(ArticleFormUiState(loading = articleId != null))
+/** Submits a new article. Editing, publishing and deleting existing ones happen in the dashboard. */
+class ArticleFormViewModel(private val admin: AdminRepository) : ViewModel() {
+    private val _state = MutableStateFlow(ArticleFormUiState())
     val state: StateFlow<ArticleFormUiState> = _state.asStateFlow()
-
-    init {
-        if (articleId != null) load()
-    }
-
-    fun load() {
-        val id = articleId ?: return
-        _state.update { it.copy(loading = true, loadError = null) }
-        viewModelScope.launch {
-            when (val r = catalog.article(id)) {
-                is ApiResult.Success -> _state.update {
-                    it.copy(
-                        loading = false,
-                        title = r.data.title,
-                        body = r.data.body,
-                        kind = r.data.kind,
-                        published = r.data.publishedAt != null,
-                        publishedAt = r.data.publishedAt,
-                    )
-                }
-                is ApiResult.Failure -> _state.update { it.copy(loading = false, loadError = r.message) }
-            }
-        }
-    }
 
     fun update(transform: ArticleFormUiState.() -> ArticleFormUiState) =
         _state.update { it.transform().copy(error = null, titleError = null, bodyError = null) }
@@ -103,13 +70,12 @@ class ArticleFormViewModel(
             _state.update { it.copy(titleError = titleError, bodyError = bodyError) }
             return
         }
-        // Published: keep the original date, or publish now. Draft: no date.
-        val publishedAt = if (s.published) s.publishedAt ?: OffsetDateTime.now().toString() else null
+        // Published: now. Draft: no date.
+        val publishedAt = if (s.published) OffsetDateTime.now().toString() else null
         val input = ArticleInput(s.title, s.body, s.kind, publishedAt)
         _state.update { it.copy(submitting = true) }
         viewModelScope.launch {
-            val result = if (articleId == null) admin.createArticle(input) else admin.updateArticle(articleId, input)
-            when (result) {
+            when (val result = admin.createArticle(input)) {
                 is ApiResult.Success -> _state.update {
                     it.copy(
                         submitting = false,
@@ -121,29 +87,16 @@ class ArticleFormViewModel(
             }
         }
     }
-
-    fun delete() {
-        val id = articleId ?: return
-        if (_state.value.submitting) return
-        _state.update { it.copy(submitting = true, error = null) }
-        viewModelScope.launch {
-            when (val r = admin.deleteArticle(id)) {
-                is ApiResult.Success -> _state.update { it.copy(submitting = false, deleted = true) }
-                is ApiResult.Failure -> _state.update { it.copy(submitting = false, error = r.message) }
-            }
-        }
-    }
 }
 
-/** Create ([articleId] null) or edit a news item / announcement / article. */
+/** Submit a news item / announcement / article for review. */
 @Composable
-fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit, onDeleted: () -> Unit) {
+fun ArticleFormScreen(onBack: () -> Unit, onSaved: (Long) -> Unit) {
     val container = appContainer()
-    val vm: ArticleFormViewModel = viewModel { ArticleFormViewModel(container.catalog, container.admin, articleId) }
+    val vm: ArticleFormViewModel = viewModel { ArticleFormViewModel(container.admin) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val savedMessage = stringResource(R.string.saved)
-    val deletedMessage = stringResource(R.string.deleted)
     var showReviewDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.savedId) {
@@ -155,29 +108,16 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
             onSaved(id)
         }
     }
-    LaunchedEffect(state.deleted) {
-        if (state.deleted) {
-            Toast.makeText(context, deletedMessage, Toast.LENGTH_SHORT).show()
-            onDeleted()
-        }
-    }
 
     AdminFormScaffold(
-        title = stringResource(if (articleId == null) R.string.add_article else R.string.edit_article),
+        title = stringResource(R.string.add_article),
         onBack = onBack,
-        loading = state.loading,
-        loadError = state.loadError,
-        onRetry = vm::load,
+        loading = false,
+        loadError = null,
+        onRetry = {},
         error = state.error,
         submitting = state.submitting,
         onSave = vm::submit,
-        delete = articleId?.let {
-            DeleteAction(
-                title = stringResource(R.string.delete_article_title),
-                body = stringResource(R.string.delete_article_body, state.title),
-                onDelete = vm::delete,
-            )
-        },
     ) {
         FormField(
             label = stringResource(R.string.article_title),
@@ -193,9 +133,7 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
                 onSelect = { k -> vm.update { copy(kind = k) } },
             )
         }
-        if (articleId == null) {
-            MutedText(stringResource(R.string.article_review_note))
-        }
+        MutedText(stringResource(R.string.article_review_note))
         SwitchRow(stringResource(R.string.published), state.published, { v -> vm.update { copy(published = v) } })
         FormField(
             label = stringResource(R.string.article_body),

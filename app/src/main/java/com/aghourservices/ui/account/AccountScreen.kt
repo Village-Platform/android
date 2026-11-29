@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddBusiness
-import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Info
@@ -29,7 +28,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PostAdd
-import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
@@ -69,8 +67,6 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.UserDto
-import com.aghourservices.data.remote.canManageFirms
-import com.aghourservices.data.remote.isSuperAdmin
 import com.aghourservices.data.repository.AuthRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.ui.components.Badge
@@ -87,7 +83,6 @@ import com.aghourservices.ui.components.StatusBarIcons
 import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.relativeTime
-import com.aghourservices.ui.components.roleLabel
 import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,10 +134,6 @@ fun AccountScreen(
     onAddArticle: () -> Unit,
     onSettings: () -> Unit,
     onDeleteAccount: () -> Unit,
-    /** Super admin only (null for everyone else): the admin menu. */
-    admin: AdminMenu? = null,
-    /** Firm admins see "My firms" even before adding one, so they can add their first firm. */
-    alwaysShowMyFirms: Boolean = false,
 ) {
     val container = appContainer()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
@@ -164,7 +155,6 @@ fun AccountScreen(
             ProfileHeader(current)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (onPlans != null) SubscriptionCard(state, onPlans)
-                if (admin != null) AdminMenuCard(admin)
                 SurfaceCard(padding = 0.dp) {
                     MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
                     MenuDivider()
@@ -237,7 +227,6 @@ private fun ProfileHeader(user: UserDto) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(user.name, color = c.ink, style = MaterialTheme.typography.titleMedium)
                 Text("\u2066${user.email ?: user.phone}\u2069", color = c.muted, style = MaterialTheme.typography.bodySmall)
-                roleLabel(user.role)?.let { Badge(it, BadgeTone.Gold) }
             }
         }
         HorizontalDivider(color = c.line)
@@ -287,24 +276,6 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
             GoldButton(stringResource(R.string.subscribe_now), onPlans)
         } else {
             MutedText(stringResource(R.string.payment_sent_body))
-        }
-    }
-}
-
-class AdminMenu(
-    val onCategories: () -> Unit,
-    val onPlans: () -> Unit,
-)
-
-@Composable
-private fun AdminMenuCard(admin: AdminMenu) {
-    val c = Aghour.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.admin_section), style = MaterialTheme.typography.titleSmall, color = c.ink)
-        SurfaceCard(padding = 0.dp) {
-            MenuRow(Icons.Outlined.Category, stringResource(R.string.manage_categories), null, admin.onCategories)
-            MenuDivider()
-            MenuRow(Icons.Outlined.Sell, stringResource(R.string.manage_plans), null, admin.onPlans)
         }
     }
 }

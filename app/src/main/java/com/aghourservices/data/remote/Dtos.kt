@@ -83,7 +83,7 @@ data class FirmDto(
 )
 
 @Serializable
-data class FirmCanDto(val update: Boolean = false, val destroy: Boolean = false, val moderate: Boolean = false)
+data class FirmCanDto(val update: Boolean = false, val destroy: Boolean = false)
 
 @Serializable
 data class AuthorDto(val id: Long, val name: String)
@@ -109,12 +109,9 @@ data class UserDto(
 )
 
 /**
- * Shows the admin controls. Only a hint for the UI: the server's policies are what actually allow
- * or refuse each request, so a stale role just ends in an error message.
+ * Any signed-in user may submit a firm or an article (FirmPolicy / ArticlePolicy#create?); both go
+ * to review in the dashboard. The role is not read here: the app is the same for every account.
  */
-val UserDto?.isSuperAdmin: Boolean get() = this?.role == "super_admin"
-
-/** Mirrors User#can_manage_firms? on the server: firm admins and the super admin may add firms. */
 val UserDto?.canManageFirms: Boolean get() = this != null
 val UserDto?.canManageArticles: Boolean get() = this != null
 

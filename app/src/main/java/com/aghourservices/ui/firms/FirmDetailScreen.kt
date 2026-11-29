@@ -93,7 +93,7 @@ data class FirmDetailUiState(
     val loading: Boolean = true,
     val firm: FirmDto? = null,
     val error: String? = null,
-    /** Super admin actions: a status change or delete is running / failed / finished. */
+    /** Owner's delete: running / failed / finished. */
     val busy: Boolean = false,
     val actionError: String? = null,
     val deleted: Boolean = false,
@@ -133,17 +133,6 @@ class FirmDetailViewModel(
         }
     }
 
-    fun setStatus(status: String) {
-        if (_state.value.busy) return
-        _state.update { it.copy(busy = true, actionError = null) }
-        viewModelScope.launch {
-            when (val r = admin.setFirmStatus(firmId, status)) {
-                is ApiResult.Success -> _state.update { it.copy(busy = false, firm = r.data) }
-                is ApiResult.Failure -> _state.update { it.copy(busy = false, actionError = r.message) }
-            }
-        }
-    }
-
     fun delete() {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, actionError = null) }
@@ -157,23 +146,23 @@ class FirmDetailViewModel(
 }
 
 /**
- * Which firm controls to show. The server sends them in `can` (from its FirmPolicy); an older API
- * without it falls back to the same rule worked out here: the owner or the super admin may edit and
- * delete, only the super admin approves or suspends. A UI hint only: the server still decides.
+ * Which firm controls to show: edit and delete, for the firm's owner only. Approving and suspending
+ * happen in the dashboard, so a staff account sees the same page as everyone else here. The server's
+ * `can` (FirmPolicy) can still narrow it; an older API without it falls back to ownership alone.
+ * A UI hint only: the server still decides.
  */
-data class FirmAccess(val userId: Long?, val isSuperAdmin: Boolean) {
-    private fun ownsOrAdmin(firm: FirmDto) = isSuperAdmin || (userId != null && firm.ownerId == userId)
+data class FirmAccess(val userId: Long?) {
+    private fun owns(firm: FirmDto) = userId != null && firm.ownerId == userId
 
-    fun canEdit(firm: FirmDto): Boolean = firm.can?.update ?: ownsOrAdmin(firm)
-    fun canDelete(firm: FirmDto): Boolean = firm.can?.destroy ?: ownsOrAdmin(firm)
-    fun canModerate(firm: FirmDto): Boolean = firm.can?.moderate ?: isSuperAdmin
+    fun canEdit(firm: FirmDto): Boolean = owns(firm) && firm.can?.update != false
+    fun canDelete(firm: FirmDto): Boolean = owns(firm) && firm.can?.destroy != false
 
     companion object {
-        val Guest = FirmAccess(userId = null, isSuperAdmin = false)
+        val Guest = FirmAccess(userId = null)
     }
 }
 
-/** [access] (built in AppNavigation) decides which of the edit / approve / suspend / delete controls show. */
+/** [access] (built in AppNavigation) decides whether the edit / delete controls show. */
 @Composable
 fun FirmDetailScreen(
     firmId: Long,
@@ -204,8 +193,6 @@ fun FirmDetailScreen(
                     busy = state.busy,
                     error = state.actionError,
                     onEdit = if (access.canEdit(firm)) onEdit else null,
-                    // Owners cannot approve their own firm.
-                    onSetStatus = if (access.canModerate(firm)) vm::setStatus else null,
                     onDelete = if (access.canDelete(firm)) vm::delete else null,
                 )
             }
@@ -222,7 +209,7 @@ fun FirmDetailScreen(
 private fun FirmDetailContent(
     firm: FirmDto,
     onBack: () -> Unit,
-    adminControls: @Composable ColumnScope.() -> Unit = {},
+    ownerControls: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
     val analytics = appContainer().analytics
@@ -255,7 +242,7 @@ private fun FirmDetailContent(
             }
         },
     ) {
-        // Only owners and the super admin can open a pending / suspended firm; say so clearly.
+        // Only its owner can open a pending / suspended firm here; say so clearly.
         if (firm.status != "active") {
             Badge(firmStatusLabel(firm.status), if (firm.status == "suspended") BadgeTone.Red else BadgeTone.Gold)
         }
@@ -323,18 +310,17 @@ private fun FirmDetailContent(
 
         HorizontalDivider(color = c.line, thickness = 1.dp)
 
-        adminControls()
+        ownerControls()
     }
 }
 
-/** Each control shows only when its callback is set: edit, approve / suspend, delete (after a confirmation). */
+/** Each control shows only when its callback is set: edit, delete (after a confirmation). */
 @Composable
 private fun ManageFirmControls(
     firm: FirmDto,
     busy: Boolean,
     error: String?,
     onEdit: (() -> Unit)?,
-    onSetStatus: ((String) -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
     val c = Aghour.colors
@@ -344,13 +330,6 @@ private fun ManageFirmControls(
         Text(stringResource(R.string.manage_firm), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.asHeading())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onEdit != null) GhostButton(stringResource(R.string.edit), onEdit, Modifier.weight(1f))
-            if (onSetStatus != null) {
-                if (firm.status == "active") {
-                    GhostButton(stringResource(R.string.suspend), { if (!busy) onSetStatus("suspended") }, Modifier.weight(1f))
-                } else {
-                    GhostButton(stringResource(R.string.approve), { if (!busy) onSetStatus("active") }, Modifier.weight(1f))
-                }
-            }
             if (onDelete != null) DangerButton(stringResource(R.string.delete), { if (!busy) confirmDelete = true }, Modifier.weight(1f))
         }
         ErrorBanner(error)

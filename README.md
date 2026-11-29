@@ -42,7 +42,7 @@ app/src/main/java/com/aghourservices/
 │   ├── session/     SessionStore (token, user, welcome flag in DataStore)
 │   └── repository/  CatalogRepository (categories, firms, news), AuthRepository (login, register,
 │                    me, password), OwnerRepository (plans, payment, subscriptions, my firms, notifications),
-│                    AdminRepository (super admin writes; `changes` tells screens to reload)
+│                    AdminRepository (firm and article submissions; `changes` tells screens to reload)
 └── ui/
     ├── theme/       palette from the designs (forest, gold, cream, sand), Cairo font, right-to-left
     ├── components/  SheetLayout, ScreenTitle, chips, badges, buttons, form fields, cards, skeletons, intents
@@ -55,7 +55,7 @@ app/src/main/java/com/aghourservices/
     ├── account/     profile (subscription progress, menu), login, register
     ├── owner/       plans, payment (InstaPay / Vodafone Cash), payments history, notifications,
     │                my firms, change password
-    └── admin/       super admin: form scaffold, lists, firm / article / category / plan forms
+    └── admin/       submission forms: form scaffold, firm form, article form
 ```
 
 Every screen = a `ViewModel` (state as `StateFlow`) + a `@Composable` that draws that state.
@@ -123,13 +123,14 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 | Notifications | All / unread chips, unread rows tinted gold, mark one or all as read |
 | Settings | Appearance: light / dark / follow the phone |
 | Payments / My firms / Change password | From the profile menu |
-| Firm form (super admin) | Create from the profile's admin menu, edit from the firm page; the firm page also has approve / suspend and delete with confirmation |
-| Article form (super admin) | Create from the admin menu, edit from the article page; kind, published / draft, delete |
-| Categories / Plans (super admin) | Lists from the admin menu (inactive items marked), + to add, tap to edit or delete. A category image is picked with the system photo picker and scaled to ≤ 256px PNG before upload |
+| Firm form | Any signed-in user: create from the + button or the profile, edit from their own firm's page (which also has delete with confirmation). New and edited firms go to review |
+| Article form | Any signed-in user: create from the + button or the profile; kind, published / draft. Goes to review |
 
-Admin controls appear only when the stored user is a super admin. `AppNavigation` decides and passes
-`null` callbacks to everyone else, the same way it handles feature flags; the server's policies still
-accept or refuse every request.
+The app is for end users only, whatever the account's role: it shows no role badge and no
+moderation. Approving / suspending firms, reviewing articles, and managing categories and plans
+happen in the admin dashboard. Users still get the review-result notifications (firm / article
+approved or rejected). Firm edit / delete show only on the user's own firms; the server's policies
+still accept or refuse every request.
 
 ## Next steps
 
