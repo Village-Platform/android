@@ -40,6 +40,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -118,11 +119,17 @@ fun categoryLine(category: String, address: String?): AnnotatedString {
     }
 }
 
-/** News row: mark tile, title, kind badge and relative time. */
+/** News row: mark tile, title, optional description preview, kind badge and relative time. */
 @Composable
-fun NewsRow(article: ArticleDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NewsRow(
+    article: ArticleDto,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showDescription: Boolean = false,
+) {
     val c = Aghour.colors
-    Row(
+    val hasDescription = showDescription && article.body.isNotBlank()
+    Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
@@ -130,18 +137,40 @@ fun NewsRow(article: ArticleDto, onClick: () -> Unit, modifier: Modifier = Modif
             .border(1.dp, c.line, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        MarkTile(size = 50.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(article.title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Badge(kindLabel(article.kind), kindTone(article.kind))
-                Spacer(Modifier.width(6.dp))
-                Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            MarkTile(size = 50.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(article.title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
+                if (!hasDescription) {
+                    ArticleMetadata(article)
+                }
             }
         }
+        if (hasDescription) {
+            Text(
+                article.body,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                color = c.muted,
+                textAlign = TextAlign.Start,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            ArticleMetadata(article)
+        }
+    }
+}
+
+@Composable
+private fun ArticleMetadata(article: ArticleDto) {
+    val c = Aghour.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Badge(kindLabel(article.kind), kindTone(article.kind))
+        Spacer(Modifier.width(6.dp))
+        Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
     }
 }
 
