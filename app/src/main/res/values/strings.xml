@@ -252,9 +252,6 @@
     <string name="delete_article_title">حذف الخبر؟</string>
     <string name="delete_article_body">سيتم حذف «%1$s» نهائيًا ولا يمكن التراجع.</string>
     <string name="article_edit_review_note">تعديل خبر منشور يعيده إلى المراجعة، فيختفي من الأخبار حتى توافق الإدارة عليه.</string>
-    <string name="submission_success_title">تم إرسال الطلب بنجاح</string>
-    <string name="firm_sent_for_review_message">تم إرسال بيانات المنشأة بنجاح إلى الخادم، وهي الآن قيد المراجعة لدى الإدارة وستظهر للجميع فور الموافقة عليها.</string>
-    <string name="article_sent_for_review_message">تم إرسال الخبر بنجاح إلى الخادم، وهو الآن قيد المراجعة لدى الإدارة وسيظهر للجميع فور الموافقة عليه.</string>
 
     <!-- Create chooser entry point -->
     <string name="create_content">إضافة</string>
