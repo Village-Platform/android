@@ -78,12 +78,18 @@ data class FirmDto(
     val category: CategoryRefDto,
     /** Optional so the app works with older API responses; null hides the owner controls. */
     @SerialName("owner_id") val ownerId: Long? = null,
+    /** Set when review rejected the firm (status is then "suspended"). Only its owner and staff see it. */
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
     /** What the signed-in user may do, from the server's FirmPolicy. null on older API versions. */
-    val can: FirmCanDto? = null,
-)
+    val can: CanDto? = null,
+) {
+    /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
+    val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
+}
 
+/** What the signed-in user may do with a firm or an article, from the server's policy. */
 @Serializable
-data class FirmCanDto(val update: Boolean = false, val destroy: Boolean = false)
+data class CanDto(val update: Boolean = false, val destroy: Boolean = false)
 
 @Serializable
 data class AuthorDto(val id: Long, val name: String)
@@ -95,8 +101,12 @@ data class ArticleDto(
     val body: String,
     val kind: String,
     @SerialName("published_at") val publishedAt: String? = null,
+    /** pending / approved / rejected. Only the author and staff ever see a non-approved one. */
     @SerialName("review_status") val reviewStatus: String? = null,
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
     val author: AuthorDto,
+    /** What the signed-in user may do, from the server's ArticlePolicy. null on older API versions. */
+    val can: CanDto? = null,
 )
 
 @Serializable

@@ -54,7 +54,7 @@ app/src/main/java/com/aghourservices/
     ├── news/        news with kind chips (featured first item) and article page
     ├── account/     profile (subscription progress, menu), login, register
     ├── owner/       plans, payment (InstaPay / Vodafone Cash), payments history, notifications,
-    │                my firms, change password
+    │                my firms, my articles, change password
     └── admin/       submission forms: form scaffold, firm form, article form
 ```
 
@@ -122,15 +122,16 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 | Profile | Subscription progress (days left) or "subscribe now", menu, logout with confirmation |
 | Notifications | All / unread chips, unread rows tinted gold, mark one or all as read |
 | Settings | Appearance: light / dark / follow the phone |
-| Payments / My firms / Change password | From the profile menu |
+| Payments / My firms / My articles / Change password | From the profile menu. My firms and My articles list the user's own submissions in every state (pending, rejected, draft, scheduled, published) with a status badge |
 | Firm form | Any signed-in user: create from the + button or the profile, edit from their own firm's page (which also has delete with confirmation). New and edited firms go to review |
-| Article form | Any signed-in user: create from the + button or the profile; kind, published / draft. Goes to review |
+| Article form | Any signed-in user: create from the + button, the profile or My articles; edit from their own article's page (which also has delete with confirmation). Title, kind and text only: users never set a status (the server's review decides when it goes live). New articles, and edits of approved or rejected ones, go to review |
 
 The app is for end users only, whatever the account's role: it shows no role badge and no
 moderation. Approving / suspending firms, reviewing articles, and managing categories and plans
 happen in the admin dashboard. Users still get the review-result notifications (firm / article
-approved or rejected). Firm edit / delete show only on the user's own firms; the server's policies
-still accept or refuse every request.
+approved or rejected). Edit / delete show only on the user's own firms and articles (`ContentAccess`);
+while one is not public its page shows where it stands: waiting for review, or rejected with the
+reviewer's reason. The server's policies still accept or refuse every request.
 
 ## Next steps
 

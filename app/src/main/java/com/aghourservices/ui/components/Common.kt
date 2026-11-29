@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.aghourservices.BuildConfig
 import com.aghourservices.R
+import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
 import java.time.Duration
@@ -92,6 +93,40 @@ fun kindTone(kind: String): BadgeTone = when (kind) {
     "announcement" -> BadgeTone.Gold
     "article" -> BadgeTone.Gray
     else -> BadgeTone.Green
+}
+
+/**
+ * Badge for a firm on its owner's screens: rejected in review is told apart from suspended (both
+ * are "suspended" on the server; a rejection carries its reason).
+ */
+@Composable
+fun firmStatusBadge(firm: FirmDto): Pair<String, BadgeTone> = when {
+    firm.isRejected -> stringResource(R.string.firm_status_rejected) to BadgeTone.Red
+    firm.status == "pending" -> firmStatusLabel(firm.status) to BadgeTone.Gold
+    firm.status == "suspended" -> firmStatusLabel(firm.status) to BadgeTone.Red
+    else -> firmStatusLabel(firm.status) to BadgeTone.Green
+}
+
+/**
+ * Where an article stands, for its author: waiting for review, rejected, a draft, scheduled or
+ * published. Review comes first: a pending article may already carry a publish date.
+ */
+/** Approved and its publish date has come: everyone sees it (an older API sends no review status). */
+fun isPublic(article: ArticleDto): Boolean {
+    val publishAt = parse(article.publishedAt) ?: return false
+    return (article.reviewStatus == null || article.reviewStatus == "approved") && !publishAt.isAfter(OffsetDateTime.now())
+}
+
+@Composable
+fun articleStatusBadge(article: ArticleDto): Pair<String, BadgeTone> {
+    val publishAt = parse(article.publishedAt)
+    return when {
+        article.reviewStatus == "pending" -> stringResource(R.string.review_pending) to BadgeTone.Gold
+        article.reviewStatus == "rejected" -> stringResource(R.string.review_rejected) to BadgeTone.Red
+        publishAt == null -> stringResource(R.string.draft) to BadgeTone.Gray
+        publishAt.isAfter(OffsetDateTime.now()) -> stringResource(R.string.scheduled) to BadgeTone.Gold
+        else -> stringResource(R.string.published_status) to BadgeTone.Green
+    }
 }
 
 /** Firm status from the API (pending / active / suspended); an unknown one is shown as sent. */

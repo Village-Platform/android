@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ArticleDto
+import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.CatalogRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,12 +86,20 @@ class NewsViewModel(
     }
 }
 
-data class ArticleUiState(val loading: Boolean = true, val article: ArticleDto? = null, val error: String? = null)
+data class ArticleUiState(
+    val loading: Boolean = true,
+    val article: ArticleDto? = null,
+    val error: String? = null,
+    /** The author's delete: running / failed / finished. */
+    val busy: Boolean = false,
+    val actionError: String? = null,
+    val deleted: Boolean = false,
+)
 
 class ArticleViewModel(
     private val catalog: CatalogRepository,
+    private val admin: AdminRepository,
     private val articleId: Long,
-    adminChanges: StateFlow<Int>,
     private val analytics: AnalyticsService,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ArticleUiState())
@@ -98,8 +107,10 @@ class ArticleViewModel(
 
     init {
         load()
-        // Content written from this app (AdminRepository.changes).
-        viewModelScope.launch { adminChanges.drop(1).collect { load() } }
+        // Edited from the form -> show the new text and review state. Not while deleting: it is gone.
+        viewModelScope.launch {
+            admin.changes.drop(1).collect { if (!_state.value.busy && !_state.value.deleted) load() }
+        }
     }
 
     /** view_article once per visit, not again when an edit reloads the page. */
@@ -115,6 +126,17 @@ class ArticleViewModel(
                     ArticleUiState(loading = false, article = result.data)
                 }
                 is ApiResult.Failure -> ArticleUiState(loading = false, error = result.message)
+            }
+        }
+    }
+
+    fun delete() {
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, actionError = null) }
+        viewModelScope.launch {
+            when (val r = admin.deleteArticle(articleId)) {
+                is ApiResult.Success -> _state.update { it.copy(busy = false, deleted = true) }
+                is ApiResult.Failure -> _state.update { it.copy(busy = false, actionError = r.message) }
             }
         }
     }

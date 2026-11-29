@@ -44,9 +44,11 @@ interface AghourApi {
     @GET("firms/{id}")
     suspend fun firm(@Path("id") id: Long): ItemResponse<FirmDto>
 
+    /** Published articles. mine=true -> all of the signed-in author's own (pending, rejected, drafts too). */
     @GET("articles")
     suspend fun articles(
         @Query("kind") kind: String? = null,
+        @Query("mine") mine: Boolean? = null,
         @Query("page") page: Int = 1,
         @Query("per_page") perPage: Int = 20,
     ): ListResponse<ArticleDto>
@@ -148,4 +150,12 @@ interface AghourApi {
 
     @POST("articles")
     suspend fun createArticle(@Body body: JsonObject): ItemResponse<ArticleDto>
+
+    /** The author's own article. An edit of an approved or rejected one sends it back to review. */
+    @PATCH("articles/{id}")
+    suspend fun updateArticle(@Path("id") id: Long, @Body body: JsonObject): ItemResponse<ArticleDto>
+
+    /** 204 No Content. */
+    @DELETE("articles/{id}")
+    suspend fun deleteArticle(@Path("id") id: Long): Response<Unit>
 }

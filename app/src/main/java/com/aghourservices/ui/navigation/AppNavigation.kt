@@ -94,13 +94,14 @@ import com.aghourservices.data.remote.NotificationClickAction
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.explore.ExploreScreen
-import com.aghourservices.ui.firms.FirmAccess
+import com.aghourservices.ui.components.ContentAccess
 import com.aghourservices.ui.firms.FirmDetailScreen
 import com.aghourservices.ui.home.HomeScreen
 import com.aghourservices.ui.news.ArticleScreen
 import com.aghourservices.ui.news.NewsScreen
 import com.aghourservices.ui.owner.ChangePasswordScreen
 import com.aghourservices.ui.owner.DeleteAccountScreen
+import com.aghourservices.ui.owner.MyArticlesScreen
 import com.aghourservices.ui.owner.MyFirmsScreen
 import com.aghourservices.ui.owner.NotificationsScreen
 import com.aghourservices.ui.owner.PaymentsScreen
@@ -153,15 +154,19 @@ data object DeleteAccountRoute
 @Serializable
 data object MyFirmsRoute
 @Serializable
+data object MyArticlesRoute
+@Serializable
 data object SettingsRoute
 
-// Submissions by signed-in users: firms (their own) and articles. Moderation lives in the dashboard.
+// Submissions by signed-in users: their own firms and articles. Moderation lives in the dashboard.
 @Serializable
 data object NewFirmRoute
 @Serializable
 data class EditFirmRoute(val firmId: Long)
 @Serializable
 data object NewArticleRoute
+@Serializable
+data class EditArticleRoute(val articleId: Long)
 
 /** Filled icon on the selected tab, outlined on the others; the gold label also marks the selection. */
 private data class Tab(
@@ -268,7 +273,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     // pick which entry points show; the server's policies still decide every request.
     val canManageFirms = user.canManageFirms
     val canManageArticles = user.canManageArticles
-    val firmAccess = FirmAccess(userId = user?.id)
+    val contentAccess = ContentAccess(userId = user?.id)
     val nav = rememberNavController()
     LaunchedEffect(openLogin) {
         if (openLogin) {
@@ -454,6 +459,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onNotifications = { nav.go(NotificationsRoute) },
                     onChangePassword = { nav.go(ChangePasswordRoute) },
                     onMyFirms = { nav.go(MyFirmsRoute) },
+                    onMyArticles = { nav.go(MyArticlesRoute) },
                     onAddFirm = { nav.go(NewFirmRoute) },
                     onAddArticle = { nav.go(NewArticleRoute) },
                     onSettings = { nav.go(SettingsRoute) },
@@ -467,7 +473,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 FirmDetailScreen(
                     firmId = firmId,
                     onBack = { nav.back() },
-                    access = firmAccess,
+                    access = contentAccess,
                     onEdit = { nav.go(EditFirmRoute(firmId)) },
                 )
             }
@@ -476,6 +482,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 ArticleScreen(
                     articleId = articleId,
                     onBack = { nav.back() },
+                    access = contentAccess,
+                    onEdit = { nav.go(EditArticleRoute(articleId)) },
                 )
             }
 
@@ -547,12 +555,19 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onAddFirm = if (canManageFirms) ({ nav.go(NewFirmRoute) }) else null,
                 )
             }
+            composable<MyArticlesRoute> {
+                MyArticlesScreen(
+                    onBack = { nav.back() },
+                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    onAddArticle = { nav.go(NewArticleRoute) },
+                )
+            }
             composable<SettingsRoute> {
                 SettingsScreen(
                     onBack = { nav.back() })
             }
 
-            // ---- Submissions: a firm (owner) or an article; both go to review in the dashboard ----
+            // ---- Submissions: the user's own firms and articles; both go to review in the dashboard ----
             composable<NewFirmRoute> {
                 FirmFormScreen(
                     firmId = null,
@@ -576,6 +591,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             }
             composable<NewArticleRoute> {
                 ArticleFormScreen(
+                    articleId = null,
                     onBack = { nav.back() },
                     onSaved = { id ->
                         nav.go(ArticleRoute(id)) {
@@ -584,6 +600,13 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             }
                         }
                     },
+                )
+            }
+            composable<EditArticleRoute> { entry ->
+                ArticleFormScreen(
+                    articleId = entry.toRoute<EditArticleRoute>().articleId,
+                    onBack = { nav.back() },
+                    onSaved = { nav.back() },
                 )
             }
         }

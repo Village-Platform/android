@@ -46,10 +46,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.widget.Toast
+import androidx.compose.material3.HorizontalDivider
+import com.aghourservices.ui.components.ContentAccess
+import com.aghourservices.ui.components.ManageControls
+import com.aghourservices.ui.components.SubmissionStatusCard
+import com.aghourservices.ui.components.articleStatusBadge
+import com.aghourservices.ui.components.isPublic
 import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.ui.components.Badge
-import com.aghourservices.ui.components.BadgeTone
 import com.aghourservices.ui.components.FeaturedNewsCard
 import com.aghourservices.ui.components.FilterChipsRow
 import com.aghourservices.ui.components.MessageBox
@@ -146,14 +152,29 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
     }
 }
 
+/** [access] (built in AppNavigation) decides whether the author's status card and edit / delete controls show. */
 @Composable
-fun ArticleScreen(articleId: Long, onBack: () -> Unit) {
+fun ArticleScreen(
+    articleId: Long,
+    onBack: () -> Unit,
+    access: ContentAccess = ContentAccess.Guest,
+    onEdit: () -> Unit = {},
+    onDeleted: () -> Unit = onBack,
+) {
     val container = appContainer()
-    val vm: ArticleViewModel = viewModel { ArticleViewModel(container.catalog, articleId, container.admin.changes, container.analytics) }
+    val vm: ArticleViewModel = viewModel { ArticleViewModel(container.catalog, container.admin, articleId, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val article = state.article
     val c = Aghour.colors
+    val deletedMessage = stringResource(R.string.article_deleted)
+
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) {
+            Toast.makeText(context, deletedMessage, Toast.LENGTH_SHORT).show()
+            onDeleted()
+        }
+    }
 
     if (article == null) {
         Column(Modifier.fillMaxSize().background(c.page)) {
@@ -189,18 +210,30 @@ fun ArticleScreen(articleId: Long, onBack: () -> Unit) {
             }
         },
     ) {
+        // Only its author can open an article that is not public yet: say where it stands.
+        if (!isPublic(article)) {
+            SubmissionStatusCard(articleStatusBadge(article), pending = article.reviewStatus == "pending", rejectionReason = article.rejectionReason)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Badge(kindLabel(article.kind), kindTone(article.kind))
             Spacer(Modifier.width(8.dp))
-            // Drafts are not public; mark one clearly if it is opened.
-            if (article.publishedAt == null) {
-                Badge(stringResource(R.string.draft), BadgeTone.Gray)
-                Spacer(Modifier.width(8.dp))
-            }
             Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
         Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
         Text(article.author.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.goldInk)
         Text(article.body, style = MaterialTheme.typography.bodyLarge, color = c.ink)
+
+        if (access.canEdit(article) || access.canDelete(article)) {
+            HorizontalDivider(color = c.line, thickness = 1.dp)
+            ManageControls(
+                title = stringResource(R.string.manage_article),
+                busy = state.busy,
+                error = state.actionError,
+                deleteTitle = stringResource(R.string.delete_article_title),
+                deleteBody = stringResource(R.string.delete_article_body, article.title),
+                onEdit = if (access.canEdit(article)) onEdit else null,
+                onDelete = if (access.canDelete(article)) vm::delete else null,
+            )
+        }
     }
 }

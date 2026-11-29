@@ -39,14 +39,13 @@ import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.ui.components.Badge
-import com.aghourservices.ui.components.BadgeTone
 import com.aghourservices.ui.components.FirmRow
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.firmIconUrl
-import com.aghourservices.ui.components.firmStatusLabel
+import com.aghourservices.ui.components.firmStatusBadge
 import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -121,7 +120,7 @@ class MyFirmsViewModel(
 }
 
 /**
- * The owner's own firms, including pending/suspended ones (with a status badge).
+ * The owner's own firms, including pending / rejected / suspended ones (with a status badge).
  * [onAddFirm] is null for users who cannot add firms (decided in AppNavigation).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -159,12 +158,8 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
                 ) {
                     items(state.firms, key = { it.id }) { firm ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val tone = when (firm.status) {
-                                "pending" -> BadgeTone.Gold
-                                "suspended" -> BadgeTone.Red
-                                else -> BadgeTone.Green
-                            }
-                            Badge(firmStatusLabel(firm.status), tone)
+                            val (label, tone) = firmStatusBadge(firm)
+                            Badge(label, tone)
                             FirmRow(firm, firmIconUrl(firm, state.categories), onClick = { onFirmClick(firm) })
                         }
                     }
