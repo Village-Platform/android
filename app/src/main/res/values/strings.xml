@@ -284,4 +284,11 @@
     <string name="remove_image">إزالة الصورة</string>
     <string name="close">إغلاق</string>
     <string name="image_counter">%1$d من %2$d</string>
+
+    <!-- Create chooser entry point -->
+    <string name="create_content">إضافة</string>
+    <string name="create_choose_title">ماذا تريد أن تضيف؟</string>
+    <string name="add_firm_hint">أضف نشاطًا أو خدمة لدليل القرية</string>
+    <string name="add_article_option">إضافة خبر / مقال</string>
+    <string name="add_article_hint">انشر خبرًا أو إعلانًا أو مقالًا لأهل القرية</string>
 </resources>
