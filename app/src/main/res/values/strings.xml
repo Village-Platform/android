@@ -189,6 +189,7 @@
     <string name="firm_status_active">نشطة</string>
     <string name="firm_status_pending">قيد المراجعة</string>
     <string name="firm_status_suspended">موقوفة</string>
+    <string name="firm_status_rejected">مرفوضة</string>
     <string name="error_required">هذا الحقل مطلوب.</string>
     <string name="error_category_required">اختر القسم.</string>
     <string name="error_coordinates">أدخل خطي العرض والطول معًا بأرقام صحيحة، أو اتركهما فارغين.</string>
@@ -206,7 +207,6 @@
     <string name="article_title">العنوان</string>
     <string name="article_kind">النوع</string>
     <string name="article_body">النص</string>
-    <string name="published">منشور (يظهر للجميع)</string>
     <string name="draft">مسودة</string>
 
     <!-- Location Picker -->
@@ -237,6 +237,21 @@
     <string name="article_sent_for_review">تم الحفظ. أُرسل الخبر للمراجعة وسيظهر للجميع فور موافقة الإدارة.</string>
     <string name="article_review_note">سيظهر الخبر للجميع بعد مراجعة الإدارة والموافقة عليه.</string>
     <string name="submission_under_review">قيد المراجعة</string>
+    <string name="review_pending">قيد المراجعة</string>
+    <string name="review_rejected">مرفوض</string>
+    <string name="scheduled">مجدول</string>
+    <string name="published_status">منشور</string>
+    <string name="rejection_reason">سبب الرفض: %1$s</string>
+    <string name="pending_review_body">لم يُنشر بعد، ويظهر لك وحدك حتى توافق الإدارة عليه. يمكنك تعديله أو حذفه في أي وقت.</string>
+    <string name="rejected_fix_body">عدّل البيانات وسيُعاد إرساله للمراجعة تلقائيًا.</string>
+    <string name="my_articles">أخباري</string>
+    <string name="no_my_articles">لم تُضف أي خبر بعد. اضغط + لإضافة خبر.</string>
+    <string name="edit_article">تعديل الخبر</string>
+    <string name="manage_article">إدارة الخبر</string>
+    <string name="article_deleted">تم حذف الخبر.</string>
+    <string name="delete_article_title">حذف الخبر؟</string>
+    <string name="delete_article_body">سيتم حذف «%1$s» نهائيًا ولا يمكن التراجع.</string>
+    <string name="article_edit_review_note">تعديل خبر منشور يعيده إلى المراجعة، فيختفي من الأخبار حتى توافق الإدارة عليه.</string>
     <string name="submission_success_title">تم إرسال الطلب بنجاح</string>
     <string name="firm_sent_for_review_message">تم إرسال بيانات المنشأة بنجاح إلى الخادم، وهي الآن قيد المراجعة لدى الإدارة وستظهر للجميع فور الموافقة عليها.</string>
     <string name="article_sent_for_review_message">تم إرسال الخبر بنجاح إلى الخادم، وهو الآن قيد المراجعة لدى الإدارة وسيظهر للجميع فور الموافقة عليه.</string>

@@ -31,8 +31,8 @@ Every event the Android app sends to Google Analytics for Firebase. The source o
 
 `screen_view` with `screen_name` = the route name without `Route`, logged on every navigation:
 `Welcome`, `Home`, `Explore`, `News`, `Account`, `Login`, `Register`, `Firm`, `Article`, `Plans`,
-`Pay`, `Payments`, `Notifications`, `ChangePassword`, `DeleteAccount`, `MyFirms`, `Settings`,
-`NewFirm`, `EditFirm`, `NewArticle`.
+`Pay`, `Payments`, `Notifications`, `ChangePassword`, `DeleteAccount`, `MyFirms`, `MyArticles`,
+`Settings`, `NewFirm`, `EditFirm`, `NewArticle`, `EditArticle`.
 
 ## Events
 

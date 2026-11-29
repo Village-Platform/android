@@ -37,9 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,21 +59,18 @@ import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.CatalogRepository
-import com.aghourservices.ui.components.Badge
-import com.aghourservices.ui.components.BadgeTone
-import com.aghourservices.ui.components.ConfirmDeleteDialog
-import com.aghourservices.ui.components.DangerButton
-import com.aghourservices.ui.components.ErrorBanner
-import com.aghourservices.ui.components.GhostButton
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.OverlayIconButton
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SheetLayout
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.SurfaceCard
+import com.aghourservices.ui.components.ContentAccess
+import com.aghourservices.ui.components.ManageControls
+import com.aghourservices.ui.components.SubmissionStatusCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.asHeading
-import com.aghourservices.ui.components.firmStatusLabel
+import com.aghourservices.ui.components.firmStatusBadge
 import com.aghourservices.ui.components.openDialer
 import com.aghourservices.ui.components.openMap
 import com.aghourservices.ui.components.openWhatsApp
@@ -145,29 +139,12 @@ class FirmDetailViewModel(
     }
 }
 
-/**
- * Which firm controls to show: edit and delete, for the firm's owner only. Approving and suspending
- * happen in the dashboard, so a staff account sees the same page as everyone else here. The server's
- * `can` (FirmPolicy) can still narrow it; an older API without it falls back to ownership alone.
- * A UI hint only: the server still decides.
- */
-data class FirmAccess(val userId: Long?) {
-    private fun owns(firm: FirmDto) = userId != null && firm.ownerId == userId
-
-    fun canEdit(firm: FirmDto): Boolean = owns(firm) && firm.can?.update != false
-    fun canDelete(firm: FirmDto): Boolean = owns(firm) && firm.can?.destroy != false
-
-    companion object {
-        val Guest = FirmAccess(userId = null)
-    }
-}
-
 /** [access] (built in AppNavigation) decides whether the edit / delete controls show. */
 @Composable
 fun FirmDetailScreen(
     firmId: Long,
     onBack: () -> Unit,
-    access: FirmAccess = FirmAccess.Guest,
+    access: ContentAccess = ContentAccess.Guest,
     onEdit: () -> Unit = {},
     onDeleted: () -> Unit = onBack,
 ) {
@@ -188,10 +165,12 @@ fun FirmDetailScreen(
     if (firm != null) {
         FirmDetailContent(firm, onBack) {
             if (access.canEdit(firm) || access.canDelete(firm)) {
-                ManageFirmControls(
-                    firm = firm,
+                ManageControls(
+                    title = stringResource(R.string.manage_firm),
                     busy = state.busy,
                     error = state.actionError,
+                    deleteTitle = stringResource(R.string.delete_firm_title),
+                    deleteBody = stringResource(R.string.delete_firm_body, firm.name),
                     onEdit = if (access.canEdit(firm)) onEdit else null,
                     onDelete = if (access.canDelete(firm)) vm::delete else null,
                 )
@@ -242,9 +221,9 @@ private fun FirmDetailContent(
             }
         },
     ) {
-        // Only its owner can open a pending / suspended firm here; say so clearly.
+        // Only its owner can open a pending / rejected / suspended firm here: say where it stands.
         if (firm.status != "active") {
-            Badge(firmStatusLabel(firm.status), if (firm.status == "suspended") BadgeTone.Red else BadgeTone.Gold)
+            SubmissionStatusCard(firmStatusBadge(firm), pending = firm.status == "pending", rejectionReason = firm.rejectionReason)
         }
 
         Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
@@ -311,40 +290,6 @@ private fun FirmDetailContent(
         HorizontalDivider(color = c.line, thickness = 1.dp)
 
         ownerControls()
-    }
-}
-
-/** Each control shows only when its callback is set: edit, delete (after a confirmation). */
-@Composable
-private fun ManageFirmControls(
-    firm: FirmDto,
-    busy: Boolean,
-    error: String?,
-    onEdit: (() -> Unit)?,
-    onDelete: (() -> Unit)?,
-) {
-    val c = Aghour.colors
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.manage_firm), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.asHeading())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onEdit != null) GhostButton(stringResource(R.string.edit), onEdit, Modifier.weight(1f))
-            if (onDelete != null) DangerButton(stringResource(R.string.delete), { if (!busy) confirmDelete = true }, Modifier.weight(1f))
-        }
-        ErrorBanner(error)
-    }
-
-    if (confirmDelete && onDelete != null) {
-        ConfirmDeleteDialog(
-            title = stringResource(R.string.delete_firm_title),
-            body = stringResource(R.string.delete_firm_body, firm.name),
-            onConfirm = {
-                confirmDelete = false
-                onDelete()
-            },
-            onDismiss = { confirmDelete = false },
-        )
     }
 }
 

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PostAdd
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
@@ -130,6 +131,7 @@ fun AccountScreen(
     onNotifications: () -> Unit,
     onChangePassword: () -> Unit,
     onMyFirms: () -> Unit,
+    onMyArticles: () -> Unit,
     onAddFirm: () -> Unit,
     onAddArticle: () -> Unit,
     onSettings: () -> Unit,
@@ -157,6 +159,8 @@ fun AccountScreen(
                 if (onPlans != null) SubscriptionCard(state, onPlans)
                 SurfaceCard(padding = 0.dp) {
                     MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
+                    MenuDivider()
+                    MenuRow(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.my_articles), null, onMyArticles)
                     MenuDivider()
                     MenuRow(Icons.Outlined.AddBusiness, stringResource(R.string.add_firm), null, onAddFirm)
                     MenuDivider()

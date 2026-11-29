@@ -36,11 +36,11 @@ data class FirmInput(
     val workingHours: String,
 )
 
-/** [publishedAt] null = draft. */
+/** [publishedAt] null = not sent: the server keeps the article's date (or sets it on approval). */
 data class ArticleInput(val title: String, val body: String, val kind: String, val publishedAt: String?)
 
 /**
- * End users' writes: firms (their own) and article submissions. Moderation, categories and plans
+ * End users' writes: their own firms and articles. Moderation, categories and plans
  * are managed in the dashboard. The server's policies decide what is allowed; this class only sends.
  * [changes] goes up after every successful write, so any screen showing server data can reload.
  */
@@ -68,6 +68,12 @@ class AdminRepository(
 
     suspend fun createArticle(input: ArticleInput): ApiResult<ArticleDto> =
         write(Entity.Article, Action.Create) { api.createArticle(input.toBody()).data }
+
+    suspend fun updateArticle(id: Long, input: ArticleInput): ApiResult<ArticleDto> =
+        write(Entity.Article, Action.Update) { api.updateArticle(id, input.toBody()).data }
+
+    suspend fun deleteArticle(id: Long): ApiResult<Unit> =
+        write(Entity.Article, Action.Delete) { api.deleteArticle(id).orThrow() }
 
     /** Runs a write; on success tells the screens to reload and records it for analytics. */
     private suspend fun <T> write(
@@ -107,7 +113,7 @@ private fun ArticleInput.toBody(): JsonObject = buildJsonObject {
             put("title", title.trim())
             put("body", body.trim())
             put("kind", kind)
-            put("published_at", publishedAt)
+            publishedAt?.let { put("published_at", it) }
         },
     )
 }
