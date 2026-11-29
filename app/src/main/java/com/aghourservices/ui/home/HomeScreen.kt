@@ -177,9 +177,11 @@ fun HomeScreen(
             }
 
             if (state.latestNews.isNotEmpty()) {
-                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(stringResource(R.string.section_latest_news), stringResource(R.string.see_all), onSeeAllNews)
-                    state.latestNews.forEach { article -> NewsRow(article, onClick = { onArticleClick(article) }) }
+                    state.latestNews.forEach { article ->
+                        NewsRow(article, onClick = { onArticleClick(article) }, showDescription = true)
+                    }
                 }
             }
 
