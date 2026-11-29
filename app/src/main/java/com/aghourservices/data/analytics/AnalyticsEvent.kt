@@ -103,7 +103,7 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
         mapOf("plan_id" to planId, "payment_method" to method, "value" to priceCents?.div(100.0), "currency" to CURRENCY),
     )
 
-    // ---- Content management (firm owners and the super admin) ----
+    // ---- Content submitted from the app (firms and articles) ----
 
     data class ManageContent(val entity: Entity, val action: Action) :
         AnalyticsEvent("manage_content", mapOf("entity" to entity.key, "action" to action.key))
@@ -111,8 +111,8 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
     enum class AuthFlow(val key: String) { Login("login"), SignUp("sign_up") }
     enum class Source(val key: String) { Home("home"), Explore("explore") }
     enum class ContactChannel(val key: String) { Call("call"), WhatsApp("whatsapp"), Map("map") }
-    enum class Entity(val key: String) { Firm("firm"), Category("category"), Article("article"), Plan("plan") }
-    enum class Action(val key: String) { Create("create"), Update("update"), Delete("delete"), Approve("approve"), Suspend("suspend") }
+    enum class Entity(val key: String) { Firm("firm"), Article("article") }
+    enum class Action(val key: String) { Create("create"), Update("update"), Delete("delete") }
 
     private companion object {
         const val CURRENCY = "EGP"

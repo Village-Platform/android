@@ -3,7 +3,6 @@ package com.aghourservices.ui.admin
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,19 +34,14 @@ import com.aghourservices.ui.components.FilterChipsRow
 import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.LocationPicker
 import com.aghourservices.ui.components.MutedText
-import com.aghourservices.ui.components.Segmented
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.categoryIconUrl
-import com.aghourservices.ui.components.firmStatusLabel
 import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-/** Statuses the server accepts (Firm#status). New firms made by the super admin start active. */
-val FirmStatuses = listOf("active", "pending", "suspended")
 
 data class FirmFormUiState(
     val loading: Boolean = true,
@@ -62,6 +56,7 @@ data class FirmFormUiState(
     val latitude: String = "",
     val longitude: String = "",
     val workingHours: String = "",
+    /** The loaded firm's status (edit only): picks the review note. Never sent; moderation is the dashboard's. */
     val status: String = "active",
     val nameError: Int? = null,
     val categoryError: Int? = null,
@@ -74,12 +69,11 @@ data class FirmFormUiState(
     val sentForReview: Boolean = false,
 )
 
-/** Create ([firmId] null) or edit a firm. [canSetStatus]: super admin only; owners never send a status. */
+/** Create ([firmId] null) or edit the user's own firm. The server decides its status (review). */
 class FirmFormViewModel(
     private val catalog: CatalogRepository,
     private val admin: AdminRepository,
     private val firmId: Long?,
-    private val canSetStatus: Boolean,
 ) : ViewModel() {
     private val _state = MutableStateFlow(FirmFormUiState())
     val state: StateFlow<FirmFormUiState> = _state.asStateFlow()
@@ -133,7 +127,6 @@ class FirmFormViewModel(
             latitude = latitude,
             longitude = longitude,
             workingHours = s.workingHours,
-            status = s.status.takeIf { canSetStatus },
         )
         _state.update { it.copy(submitting = true) }
         viewModelScope.launch {
@@ -166,9 +159,9 @@ private fun FirmFormUiState.filledFrom(firm: FirmDto) = copy(
 )
 
 @Composable
-fun FirmFormScreen(firmId: Long?, canSetStatus: Boolean, onBack: () -> Unit, onSaved: (Long) -> Unit) {
+fun FirmFormScreen(firmId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
     val container = appContainer()
-    val vm: FirmFormViewModel = viewModel { FirmFormViewModel(container.catalog, container.admin, firmId, canSetStatus) }
+    val vm: FirmFormViewModel = viewModel { FirmFormViewModel(container.catalog, container.admin, firmId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val saved = stringResource(R.string.firm_saved)
@@ -211,20 +204,11 @@ fun FirmFormScreen(firmId: Long?, canSetStatus: Boolean, onBack: () -> Unit, onS
         )
         FieldError(state.categoryError)
 
-        if (canSetStatus) {
-            FieldLabel(stringResource(R.string.firm_status))
-            Row {
-                Segmented(
-                    options = FirmStatuses.map { it to firmStatusLabel(it) },
-                    selected = state.status,
-                    onSelect = { s -> vm.update { copy(status = s) } },
-                )
-            }
-        } else if (firmId == null) {
-            // Owners: a new firm waits for the super admin's approval.
+        if (firmId == null) {
+            // A new firm waits for review in the dashboard.
             MutedText(stringResource(R.string.firm_review_note))
         } else if (state.status == "active") {
-            // Owners: the server sends an edited approved firm back for review (Firms::Update).
+            // The server sends an edited approved firm back for review (Firms::Update).
             MutedText(stringResource(R.string.firm_edit_review_note))
         }
 

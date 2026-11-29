@@ -23,7 +23,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -147,9 +146,8 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
     }
 }
 
-/** [onEdit] is null for everyone but the super admin (decided in AppNavigation). */
 @Composable
-fun ArticleScreen(articleId: Long, onBack: () -> Unit, onEdit: (() -> Unit)? = null) {
+fun ArticleScreen(articleId: Long, onBack: () -> Unit) {
     val container = appContainer()
     val vm: ArticleViewModel = viewModel { ArticleViewModel(container.catalog, articleId, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -181,16 +179,11 @@ fun ArticleScreen(articleId: Long, onBack: () -> Unit, onEdit: (() -> Unit)? = n
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     OverlayIconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (onEdit != null) {
-                            OverlayIconButton(onEdit) { Icon(Icons.Filled.Edit, stringResource(R.string.edit), tint = Color.White) }
-                        }
-                        OverlayIconButton({
-                            container.analytics.log(AnalyticsEvent.Share("article", article.id))
-                            context.shareText("${article.title}\n\n${article.body}")
-                        }) {
-                            Icon(Icons.Filled.Share, stringResource(R.string.share), tint = Color.White)
-                        }
+                    OverlayIconButton({
+                        container.analytics.log(AnalyticsEvent.Share("article", article.id))
+                        context.shareText("${article.title}\n\n${article.body}")
+                    }) {
+                        Icon(Icons.Filled.Share, stringResource(R.string.share), tint = Color.White)
                     }
                 }
             }
@@ -199,7 +192,7 @@ fun ArticleScreen(articleId: Long, onBack: () -> Unit, onEdit: (() -> Unit)? = n
         Row(verticalAlignment = Alignment.CenterVertically) {
             Badge(kindLabel(article.kind), kindTone(article.kind))
             Spacer(Modifier.width(8.dp))
-            // Drafts reach only the super admin.
+            // Drafts are not public; mark one clearly if it is opened.
             if (article.publishedAt == null) {
                 Badge(stringResource(R.string.draft), BadgeTone.Gray)
                 Spacer(Modifier.width(8.dp))

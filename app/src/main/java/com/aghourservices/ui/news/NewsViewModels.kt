@@ -37,7 +37,7 @@ class NewsViewModel(
 
     init {
         reload()
-        // A super admin added, edited or deleted an article.
+        // An article was submitted from this app.
         viewModelScope.launch { adminChanges.drop(1).collect { refresh() } }
     }
 
@@ -98,7 +98,7 @@ class ArticleViewModel(
 
     init {
         load()
-        // Edited by a super admin. After a delete this screen is popped together with the form.
+        // Content written from this app (AdminRepository.changes).
         viewModelScope.launch { adminChanges.drop(1).collect { load() } }
     }
 

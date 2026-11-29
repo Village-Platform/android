@@ -32,8 +32,7 @@ Every event the Android app sends to Google Analytics for Firebase. The source o
 `screen_view` with `screen_name` = the route name without `Route`, logged on every navigation:
 `Welcome`, `Home`, `Explore`, `News`, `Account`, `Login`, `Register`, `Firm`, `Article`, `Plans`,
 `Pay`, `Payments`, `Notifications`, `ChangePassword`, `DeleteAccount`, `MyFirms`, `Settings`,
-`NewFirm`, `EditFirm`, `NewArticle`, `EditArticle`, `AdminCategories`, `NewCategory`,
-`EditCategory`, `AdminPlans`, `NewPlan`, `EditPlan`.
+`NewFirm`, `EditFirm`, `NewArticle`.
 
 ## Events
 
@@ -58,7 +57,7 @@ Every event the Android app sends to Google Analytics for Firebase. The source o
 | `mark_all_notifications_read` | "Mark all read" tapped | — |
 | `select_plan` | Subscribe tapped on a plan | `plan_id`, `plan_name`, `value`, `currency`: `EGP` |
 | `submit_payment` | Transfer reference sent | `plan_id`, `payment_method`, `value`, `currency` |
-| `manage_content` | Owner / admin write succeeded | `entity`: `firm` / `category` / `article` / `plan`, `action`: `create` / `update` / `delete` / `approve` / `suspend` |
+| `manage_content` | A firm or article write from the app succeeded | `entity`: `firm` / `article`, `action`: `create` / `update` / `delete` |
 
 `submit_payment` is not a GA4 `purchase`: an admin still has to confirm the transfer. Revenue
 should be sent from the server when the subscription is approved.

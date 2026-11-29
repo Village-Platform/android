@@ -38,7 +38,7 @@ class HomeViewModel(
 
     init {
         load()
-        // A super admin changed a category, firm or article shown here.
+        // A firm or article was written from this app.
         viewModelScope.launch { adminChanges.drop(1).collect { refresh() } }
     }
 

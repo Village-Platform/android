@@ -82,17 +82,11 @@ import com.aghourservices.R
 import com.aghourservices.data.analytics.AnalyticsEvent
 import com.aghourservices.data.remote.canManageArticles
 import com.aghourservices.data.remote.canManageFirms
-import com.aghourservices.data.remote.isSuperAdmin
 import com.aghourservices.ui.account.AccountScreen
 import com.aghourservices.ui.account.LoginScreen
 import com.aghourservices.ui.account.RegisterScreen
-import com.aghourservices.ui.account.AdminMenu
 import com.aghourservices.ui.admin.ArticleFormScreen
-import com.aghourservices.ui.admin.CategoriesAdminScreen
-import com.aghourservices.ui.admin.CategoryFormScreen
 import com.aghourservices.ui.admin.FirmFormScreen
-import com.aghourservices.ui.admin.PlanFormScreen
-import com.aghourservices.ui.admin.PlansAdminScreen
 import com.aghourservices.ui.components.Chevron
 import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.appContainer
@@ -161,29 +155,13 @@ data object MyFirmsRoute
 @Serializable
 data object SettingsRoute
 
-// Firm management: owners (their own firms) and the super admin
+// Submissions by signed-in users: firms (their own) and articles. Moderation lives in the dashboard.
 @Serializable
 data object NewFirmRoute
 @Serializable
 data class EditFirmRoute(val firmId: Long)
-
-// Super admin
 @Serializable
 data object NewArticleRoute
-@Serializable
-data class EditArticleRoute(val articleId: Long)
-@Serializable
-data object AdminCategoriesRoute
-@Serializable
-data object NewCategoryRoute
-@Serializable
-data class EditCategoryRoute(val categoryId: Long)
-@Serializable
-data object AdminPlansRoute
-@Serializable
-data object NewPlanRoute
-@Serializable
-data class EditPlanRoute(val planId: Long)
 
 /** Filled icon on the selected tab, outlined on the others; the gold label also marks the selection. */
 private data class Tab(
@@ -286,11 +264,11 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     // Server feature flag (dashboard): plans, subscribing and payment history. null = still loading.
     val plansFlag by container.features.plansEnabled.collectAsStateWithLifecycle()
     val plansOn = plansFlag == true
-    // Shows the admin controls only; the server's policies still decide every request.
-    val isAdmin = user.isSuperAdmin
+    // The app is for end users whatever their role: staff moderate from the dashboard. These only
+    // pick which entry points show; the server's policies still decide every request.
     val canManageFirms = user.canManageFirms
     val canManageArticles = user.canManageArticles
-    val firmAccess = FirmAccess(userId = user?.id, isSuperAdmin = isAdmin)
+    val firmAccess = FirmAccess(userId = user?.id)
     val nav = rememberNavController()
     LaunchedEffect(openLogin) {
         if (openLogin) {
@@ -480,15 +458,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onAddArticle = { nav.go(NewArticleRoute) },
                     onSettings = { nav.go(SettingsRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
-                    alwaysShowMyFirms = canManageFirms,
-                    admin = if (isAdmin) {
-                        AdminMenu(
-                            onCategories = { nav.go(AdminCategoriesRoute) },
-                            onPlans = { nav.go(AdminPlansRoute) },
-                        )
-                    } else {
-                        null
-                    },
                 )
             }
 
@@ -507,7 +476,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 ArticleScreen(
                     articleId = articleId,
                     onBack = { nav.back() },
-                    onEdit = if (isAdmin) ({ nav.go(EditArticleRoute(articleId)) }) else null,
                 )
             }
 
@@ -584,11 +552,10 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onBack = { nav.back() })
             }
 
-            // ---- Firm management: owners (their own firms) and the super admin ----
+            // ---- Submissions: a firm (owner) or an article; both go to review in the dashboard ----
             composable<NewFirmRoute> {
                 FirmFormScreen(
                     firmId = null,
-                    canSetStatus = isAdmin,
                     onBack = { nav.back() },
                     // Open the new firm in place of the form, so Back returns to the profile.
                     onSaved = { id ->
@@ -603,14 +570,12 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             composable<EditFirmRoute> { entry ->
                 FirmFormScreen(
                     firmId = entry.toRoute<EditFirmRoute>().firmId,
-                    canSetStatus = isAdmin,
                     onBack = { nav.back() },
                     onSaved = { nav.back() },
                 )
             }
             composable<NewArticleRoute> {
                 ArticleFormScreen(
-                    articleId = null,
                     onBack = { nav.back() },
                     onSaved = { id ->
                         nav.go(ArticleRoute(id)) {
@@ -619,55 +584,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             }
                         }
                     },
-                    onDeleted = { nav.back() },
                 )
-            }
-            composable<EditArticleRoute> { entry ->
-                ArticleFormScreen(
-                    articleId = entry.toRoute<EditArticleRoute>().articleId,
-                    onBack = { nav.back() },
-                    onSaved = { nav.back() },
-                    // The article page under the form is gone too.
-                    onDeleted = { nav.backPast<ArticleRoute>() },
-                )
-            }
-            composable<AdminCategoriesRoute> {
-                CategoriesAdminScreen(
-                    onBack = { nav.back() },
-                    onAdd = { nav.go(NewCategoryRoute) },
-                    onEdit = { nav.go(EditCategoryRoute(it)) },
-                )
-            }
-            composable<NewCategoryRoute> {
-                CategoryFormScreen(
-                    categoryId = null,
-                    onBack = { nav.back() },
-                    onDone = { nav.back() })
-            }
-            composable<EditCategoryRoute> { entry ->
-                CategoryFormScreen(
-                    categoryId = entry.toRoute<EditCategoryRoute>().categoryId,
-                    onBack = { nav.back() },
-                    onDone = { nav.back() })
-            }
-            composable<AdminPlansRoute> {
-                PlansAdminScreen(
-                    onBack = { nav.back() },
-                    onAdd = { nav.go(NewPlanRoute) },
-                    onEdit = { nav.go(EditPlanRoute(it)) },
-                )
-            }
-            composable<NewPlanRoute> {
-                PlanFormScreen(
-                    planId = null,
-                    onBack = { nav.back() },
-                    onDone = { nav.back() })
-            }
-            composable<EditPlanRoute> { entry ->
-                PlanFormScreen(
-                    planId = entry.toRoute<EditPlanRoute>().planId,
-                    onBack = { nav.back() },
-                    onDone = { nav.back() })
             }
         }
     }
@@ -817,12 +734,6 @@ fun NavHostController.go(route: Any, builder: NavOptionsBuilder.() -> Unit = {})
 /** Back that never empties the stack. */
 fun NavHostController.back() {
     if (isIdle() && previousBackStackEntry != null) popBackStack()
-}
-
-/** Pops back past the nearest [T] (e.g. a deleted item's page under its form); plain back if [T] is not there. */
-inline fun <reified T : Any> NavHostController.backPast() {
-    if (currentBackStackEntry?.lifecycle?.currentState != Lifecycle.State.RESUMED) return
-    if (!popBackStack<T>(inclusive = true)) back()
 }
 
 /** Bottom-bar behaviour: one copy per tab, state restored when switching back, Back returns to Home. */

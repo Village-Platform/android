@@ -80,7 +80,7 @@ class AppContainer(context: Context) {
     val device = DeviceRepository(api, settings, json)
     val auth = AuthRepository(api, session, { device }, json)
     val owner = OwnerRepository(api, json)
-    val admin = AdminRepository(api, json, catalog, analytics)
+    val admin = AdminRepository(api, json, analytics)
     val features = FeatureFlags(context, api, json, appScope)
 
     /** Category chosen on Home; the Explore tab reads it (tabs keep their own state otherwise). */
