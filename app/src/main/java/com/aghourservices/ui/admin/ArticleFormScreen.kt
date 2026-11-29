@@ -2,18 +2,11 @@ package com.aghourservices.ui.admin
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,10 +23,8 @@ import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.applyAttachments
 import com.aghourservices.ui.components.MutedText
 import com.aghourservices.ui.components.Segmented
-import com.aghourservices.ui.components.SwitchRow
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.kindLabel
-import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,14 +36,15 @@ import java.time.OffsetDateTime
 private val ArticleKinds = listOf("news", "announcement", "article")
 
 data class ArticleFormUiState(
-    val loading: Boolean = true,
+    val loading: Boolean = false,
     val loadError: String? = null,
     val title: String = "",
     val body: String = "",
     val kind: String = "news",
-    val published: Boolean = true,
-    /** Kept when an already published article is edited, so its date does not move. */
+    /** The loaded article's publish date (edit only): picks the review note. Never sent on an edit. */
     val publishedAt: String? = null,
+    /** The loaded article's review state (edit only): picks the review note. */
+    val reviewStatus: String? = null,
     /** Images: sent after the article itself is saved (one request each). */
     val attachments: AttachmentsDraft = AttachmentsDraft(),
     val imageError: Int? = null,
@@ -62,9 +54,12 @@ data class ArticleFormUiState(
     val error: String? = null,
     val savedId: Long? = null,
     val sentForReview: Boolean = false,
-    val deleted: Boolean = false,
 )
 
+/**
+ * Create ([articleId] null) or edit the user's own article, in any review state. The server decides
+ * the review state: an edit of an approved or rejected article goes back to review.
+ */
 class ArticleFormViewModel(
     private val catalog: CatalogRepository,
     private val admin: AdminRepository,
@@ -91,9 +86,9 @@ class ArticleFormViewModel(
                         title = r.data.title,
                         body = r.data.body,
                         kind = r.data.kind,
-                        published = r.data.publishedAt != null,
                         publishedAt = r.data.publishedAt,
                         attachments = AttachmentsDraft(existing = r.data.attachments),
+                        reviewStatus = r.data.reviewStatus,
                     )
                 }
                 is ApiResult.Failure -> _state.update { it.copy(loading = false, loadError = r.message) }
@@ -115,8 +110,10 @@ class ArticleFormViewModel(
             _state.update { it.copy(titleError = titleError, bodyError = bodyError) }
             return
         }
-        // Published: keep the original date, or publish now. Draft: no date.
-        val publishedAt = if (s.published) s.publishedAt ?: OffsetDateTime.now().toString() else null
+        // Users don't pick a status: the server's review decides when it goes live. A new article asks
+        // to be published now (an author who publishes directly would otherwise make a hidden draft;
+        // approval keeps this date). An edit sends no date, so the server keeps its own.
+        val publishedAt = if (articleId == null) OffsetDateTime.now().toString() else null
         val input = ArticleInput(s.title, s.body, s.kind, publishedAt)
         _state.update { it.copy(submitting = true) }
         viewModelScope.launch {
@@ -142,51 +139,30 @@ class ArticleFormViewModel(
                         submitting = false,
                         attachments = sync.draft,
                         savedId = latest.id,
-                        sentForReview = latest.reviewStatus == "pending" || latest.publishedAt == null,
+                        sentForReview = latest.reviewStatus == "pending",
                     )
                 }
             }
         }
     }
-
-    fun delete() {
-        val id = articleId ?: return
-        if (_state.value.submitting) return
-        _state.update { it.copy(submitting = true, error = null) }
-        viewModelScope.launch {
-            when (val r = admin.deleteArticle(id)) {
-                is ApiResult.Success -> _state.update { it.copy(submitting = false, deleted = true) }
-                is ApiResult.Failure -> _state.update { it.copy(submitting = false, error = r.message) }
-            }
-        }
-    }
 }
 
-/** Create ([articleId] null) or edit a news item / announcement / article. */
+/** Create ([articleId] null) or edit the user's own news item / announcement / article. */
 @Composable
-fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit, onDeleted: () -> Unit) {
+fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
     val container = appContainer()
     val vm: ArticleFormViewModel = viewModel { ArticleFormViewModel(container.catalog, container.admin, articleId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val savedMessage = stringResource(R.string.saved)
-    val deletedMessage = stringResource(R.string.deleted)
-    var showReviewDialog by rememberSaveable { mutableStateOf(false) }
+    val sentForReview = stringResource(R.string.article_sent_for_review)
 
+    // Open the saved article straight away: its page shows where it stands (under review) and
+    // lets the author edit or delete it. A toast confirms the save.
     LaunchedEffect(state.savedId) {
         val id = state.savedId ?: return@LaunchedEffect
-        if (state.sentForReview) {
-            showReviewDialog = true
-        } else {
-            Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
-            onSaved(id)
-        }
-    }
-    LaunchedEffect(state.deleted) {
-        if (state.deleted) {
-            Toast.makeText(context, deletedMessage, Toast.LENGTH_SHORT).show()
-            onDeleted()
-        }
+        Toast.makeText(context, if (state.sentForReview) sentForReview else savedMessage, Toast.LENGTH_LONG).show()
+        onSaved(id)
     }
 
     AdminFormScaffold(
@@ -198,13 +174,6 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
         error = state.error,
         submitting = state.submitting,
         onSave = vm::submit,
-        delete = articleId?.let {
-            DeleteAction(
-                title = stringResource(R.string.delete_article_title),
-                body = stringResource(R.string.delete_article_body, state.title),
-                onDelete = vm::delete,
-            )
-        },
     ) {
         FormField(
             label = stringResource(R.string.article_title),
@@ -221,9 +190,12 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
             )
         }
         if (articleId == null) {
+            // A new article waits for review in the dashboard.
             MutedText(stringResource(R.string.article_review_note))
+        } else if (state.reviewStatus == "approved" && state.publishedAt != null) {
+            // The server sends an author's edit of a published article back for review (Articles::Update).
+            MutedText(stringResource(R.string.article_edit_review_note))
         }
-        SwitchRow(stringResource(R.string.published), state.published, { v -> vm.update { copy(published = v) } })
         FormField(
             label = stringResource(R.string.article_body),
             value = state.body,
@@ -240,26 +212,5 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
             onRemoveAdded = { i -> vm.update { copy(attachments = attachments.removeAdded(i)) } },
         )
         FieldError(state.imageError)
-    }
-
-    if (showReviewDialog && state.savedId != null) {
-        val savedId = state.savedId!!
-        val c = Aghour.colors
-        AlertDialog(
-            onDismissRequest = {
-                showReviewDialog = false
-                onSaved(savedId)
-            },
-            title = { Text(stringResource(R.string.submission_success_title), fontWeight = FontWeight.Bold, color = c.ink) },
-            text = { Text(stringResource(R.string.article_sent_for_review_message), color = c.muted) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showReviewDialog = false
-                    onSaved(savedId)
-                }) {
-                    Text(stringResource(R.string.ok), color = c.goldInk)
-                }
-            },
-        )
     }
 }

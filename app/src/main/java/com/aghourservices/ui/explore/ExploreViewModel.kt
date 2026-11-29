@@ -44,7 +44,7 @@ data class ExploreUiState(
 class ExploreViewModel(
     private val catalog: CatalogRepository,
     private val selectedCategory: MutableStateFlow<Long?>,
-    /** AdminRepository.changes: a super admin changed a firm or a category. */
+    /** AdminRepository.changes: a firm was added, edited or deleted from this app. */
     private val adminChanges: StateFlow<Int>,
     private val analytics: AnalyticsService,
 ) : ViewModel() {

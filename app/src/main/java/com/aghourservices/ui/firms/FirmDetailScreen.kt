@@ -37,9 +37,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,12 +59,6 @@ import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.CatalogRepository
-import com.aghourservices.ui.components.Badge
-import com.aghourservices.ui.components.BadgeTone
-import com.aghourservices.ui.components.ConfirmDeleteDialog
-import com.aghourservices.ui.components.DangerButton
-import com.aghourservices.ui.components.ErrorBanner
-import com.aghourservices.ui.components.GhostButton
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.OverlayIconButton
 import com.aghourservices.ui.components.ScreenTitle
@@ -75,9 +66,12 @@ import com.aghourservices.ui.components.AttachmentsGallery
 import com.aghourservices.ui.components.SheetLayout
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.SurfaceCard
+import com.aghourservices.ui.components.ContentAccess
+import com.aghourservices.ui.components.ManageControls
+import com.aghourservices.ui.components.SubmissionStatusCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.asHeading
-import com.aghourservices.ui.components.firmStatusLabel
+import com.aghourservices.ui.components.firmStatusBadge
 import com.aghourservices.ui.components.openDialer
 import com.aghourservices.ui.components.openMap
 import com.aghourservices.ui.components.openWhatsApp
@@ -94,7 +88,7 @@ data class FirmDetailUiState(
     val loading: Boolean = true,
     val firm: FirmDto? = null,
     val error: String? = null,
-    /** Super admin actions: a status change or delete is running / failed / finished. */
+    /** Owner's delete: running / failed / finished. */
     val busy: Boolean = false,
     val actionError: String? = null,
     val deleted: Boolean = false,
@@ -134,17 +128,6 @@ class FirmDetailViewModel(
         }
     }
 
-    fun setStatus(status: String) {
-        if (_state.value.busy) return
-        _state.update { it.copy(busy = true, actionError = null) }
-        viewModelScope.launch {
-            when (val r = admin.setFirmStatus(firmId, status)) {
-                is ApiResult.Success -> _state.update { it.copy(busy = false, firm = r.data) }
-                is ApiResult.Failure -> _state.update { it.copy(busy = false, actionError = r.message) }
-            }
-        }
-    }
-
     fun delete() {
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, actionError = null) }
@@ -157,29 +140,12 @@ class FirmDetailViewModel(
     }
 }
 
-/**
- * Which firm controls to show. The server sends them in `can` (from its FirmPolicy); an older API
- * without it falls back to the same rule worked out here: the owner or the super admin may edit and
- * delete, only the super admin approves or suspends. A UI hint only: the server still decides.
- */
-data class FirmAccess(val userId: Long?, val isSuperAdmin: Boolean) {
-    private fun ownsOrAdmin(firm: FirmDto) = isSuperAdmin || (userId != null && firm.ownerId == userId)
-
-    fun canEdit(firm: FirmDto): Boolean = firm.can?.update ?: ownsOrAdmin(firm)
-    fun canDelete(firm: FirmDto): Boolean = firm.can?.destroy ?: ownsOrAdmin(firm)
-    fun canModerate(firm: FirmDto): Boolean = firm.can?.moderate ?: isSuperAdmin
-
-    companion object {
-        val Guest = FirmAccess(userId = null, isSuperAdmin = false)
-    }
-}
-
-/** [access] (built in AppNavigation) decides which of the edit / approve / suspend / delete controls show. */
+/** [access] (built in AppNavigation) decides whether the edit / delete controls show. */
 @Composable
 fun FirmDetailScreen(
     firmId: Long,
     onBack: () -> Unit,
-    access: FirmAccess = FirmAccess.Guest,
+    access: ContentAccess = ContentAccess.Guest,
     onEdit: () -> Unit = {},
     onDeleted: () -> Unit = onBack,
 ) {
@@ -200,13 +166,13 @@ fun FirmDetailScreen(
     if (firm != null) {
         FirmDetailContent(firm, onBack) {
             if (access.canEdit(firm) || access.canDelete(firm)) {
-                ManageFirmControls(
-                    firm = firm,
+                ManageControls(
+                    title = stringResource(R.string.manage_firm),
                     busy = state.busy,
                     error = state.actionError,
+                    deleteTitle = stringResource(R.string.delete_firm_title),
+                    deleteBody = stringResource(R.string.delete_firm_body, firm.name),
                     onEdit = if (access.canEdit(firm)) onEdit else null,
-                    // Owners cannot approve their own firm.
-                    onSetStatus = if (access.canModerate(firm)) vm::setStatus else null,
                     onDelete = if (access.canDelete(firm)) vm::delete else null,
                 )
             }
@@ -223,7 +189,7 @@ fun FirmDetailScreen(
 private fun FirmDetailContent(
     firm: FirmDto,
     onBack: () -> Unit,
-    adminControls: @Composable ColumnScope.() -> Unit = {},
+    ownerControls: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
     val analytics = appContainer().analytics
@@ -256,9 +222,9 @@ private fun FirmDetailContent(
             }
         },
     ) {
-        // Only owners and the super admin can open a pending / suspended firm; say so clearly.
+        // Only its owner can open a pending / rejected / suspended firm here: say where it stands.
         if (firm.status != "active") {
-            Badge(firmStatusLabel(firm.status), if (firm.status == "suspended") BadgeTone.Red else BadgeTone.Gold)
+            SubmissionStatusCard(firmStatusBadge(firm), pending = firm.status == "pending", rejectionReason = firm.rejectionReason)
         }
 
         Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
@@ -326,49 +292,7 @@ private fun FirmDetailContent(
 
         HorizontalDivider(color = c.line, thickness = 1.dp)
 
-        adminControls()
-    }
-}
-
-/** Each control shows only when its callback is set: edit, approve / suspend, delete (after a confirmation). */
-@Composable
-private fun ManageFirmControls(
-    firm: FirmDto,
-    busy: Boolean,
-    error: String?,
-    onEdit: (() -> Unit)?,
-    onSetStatus: ((String) -> Unit)?,
-    onDelete: (() -> Unit)?,
-) {
-    val c = Aghour.colors
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.manage_firm), style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.asHeading())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onEdit != null) GhostButton(stringResource(R.string.edit), onEdit, Modifier.weight(1f))
-            if (onSetStatus != null) {
-                if (firm.status == "active") {
-                    GhostButton(stringResource(R.string.suspend), { if (!busy) onSetStatus("suspended") }, Modifier.weight(1f))
-                } else {
-                    GhostButton(stringResource(R.string.approve), { if (!busy) onSetStatus("active") }, Modifier.weight(1f))
-                }
-            }
-            if (onDelete != null) DangerButton(stringResource(R.string.delete), { if (!busy) confirmDelete = true }, Modifier.weight(1f))
-        }
-        ErrorBanner(error)
-    }
-
-    if (confirmDelete && onDelete != null) {
-        ConfirmDeleteDialog(
-            title = stringResource(R.string.delete_firm_title),
-            body = stringResource(R.string.delete_firm_body, firm.name),
-            onConfirm = {
-                confirmDelete = false
-                onDelete()
-            },
-            onDismiss = { confirmDelete = false },
-        )
+        ownerControls()
     }
 }
 

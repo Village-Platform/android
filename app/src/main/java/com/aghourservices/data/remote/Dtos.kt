@@ -78,11 +78,16 @@ data class FirmDto(
     val category: CategoryRefDto,
     /** Optional so the app works with older API responses; null hides the owner controls. */
     @SerialName("owner_id") val ownerId: Long? = null,
+    /** Set when review rejected the firm (status is then "suspended"). Only its owner and staff see it. */
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
     /** What the signed-in user may do, from the server's FirmPolicy. null on older API versions. */
-    val can: FirmCanDto? = null,
+    val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
-)
+) {
+    /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
+    val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
+}
 
 /** An image of a firm or an article. [url] is relative to the API host (resolve with [apiAssetUrl]). */
 @Serializable
@@ -92,8 +97,9 @@ data class AttachmentDto(
     @SerialName("content_type") val contentType: String? = null,
 )
 
+/** What the signed-in user may do with a firm or an article, from the server's policy. */
 @Serializable
-data class FirmCanDto(val update: Boolean = false, val destroy: Boolean = false, val moderate: Boolean = false)
+data class CanDto(val update: Boolean = false, val destroy: Boolean = false)
 
 @Serializable
 data class AuthorDto(val id: Long, val name: String)
@@ -105,8 +111,13 @@ data class ArticleDto(
     val body: String,
     val kind: String,
     @SerialName("published_at") val publishedAt: String? = null,
+    /** pending / approved / rejected. Only the author and staff ever see a non-approved one. */
     @SerialName("review_status") val reviewStatus: String? = null,
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
     val author: AuthorDto,
+    /** What the signed-in user may do, from the server's ArticlePolicy. null on older API versions. */
+    val can: CanDto? = null,
+    /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
 )
 
@@ -122,12 +133,9 @@ data class UserDto(
 )
 
 /**
- * Shows the admin controls. Only a hint for the UI: the server's policies are what actually allow
- * or refuse each request, so a stale role just ends in an error message.
+ * Any signed-in user may submit a firm or an article (FirmPolicy / ArticlePolicy#create?); both go
+ * to review in the dashboard. The role is not read here: the app is the same for every account.
  */
-val UserDto?.isSuperAdmin: Boolean get() = this?.role == "super_admin"
-
-/** Mirrors User#can_manage_firms? on the server: firm admins and the super admin may add firms. */
 val UserDto?.canManageFirms: Boolean get() = this != null
 val UserDto?.canManageArticles: Boolean get() = this != null
 
@@ -223,12 +231,16 @@ data class UpdateMeUser(
     @SerialName("password_confirmation") val passwordConfirmation: String,
 )
 
-/** PATCH /me with the profile fields; email null clears it. */
+/**
+ * PATCH /me with the profile fields. An empty [UpdateProfileUser.email] clears it on the server.
+ * Not null: AppContainer's Json drops null fields (explicitNulls = false), so a null would leave the
+ * old email in place.
+ */
 @Serializable
 data class UpdateProfileRequest(val user: UpdateProfileUser)
 
 @Serializable
-data class UpdateProfileUser(val name: String, val email: String?)
+data class UpdateProfileUser(val name: String, val email: String)
 
 @Serializable
 data class DeleteMeRequest(val password: String)

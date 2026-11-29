@@ -21,8 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -141,26 +139,6 @@ fun ErrorBanner(message: String?) {
 @Composable
 fun MutedText(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier = modifier, color = Aghour.colors.muted, style = MaterialTheme.typography.bodySmall)
-
-/** Label with a switch at the end (active / published toggles in the admin forms). */
-@Composable
-fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val c = Aghour.colors
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = c.ink, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = c.onGold,
-                checkedTrackColor = c.gold,
-                uncheckedThumbColor = c.muted,
-                uncheckedTrackColor = c.surface2,
-                uncheckedBorderColor = c.line,
-            ),
-        )
-    }
-}
 
 /** Red, soft-tinted button for destructive actions (delete). */
 @Composable

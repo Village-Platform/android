@@ -97,7 +97,7 @@ class AuthRepository(
 
     /** Name and email (blank email clears it). Updates the stored user on success. */
     suspend fun updateProfile(name: String, email: String): ApiResult<UserDto> =
-        storingUser { api.updateProfile(UpdateProfileRequest(UpdateProfileUser(name.trim(), email.trim().ifEmpty { null }))).data }
+        storingUser { api.updateProfile(UpdateProfileRequest(UpdateProfileUser(name.trim(), email.trim()))).data }
 
     /** [jpeg] already scaled down (loadPhotoJpeg); null removes the picture. */
     suspend fun setAvatar(jpeg: ByteArray?): ApiResult<UserDto> =
