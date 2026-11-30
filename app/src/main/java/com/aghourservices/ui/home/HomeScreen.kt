@@ -167,6 +167,17 @@ fun HomeScreen(
                     .then(if (onAddFirm != null) Modifier.clickable(onClick = onAddFirm) else Modifier),
             )
 
+            // Data-driven banners are hidden until a real banner source is connected.
+            HomeBannersSection(state.banners, Modifier.padding(horizontal = 16.dp))
+
+            // Advertisements have their own section and remain hidden until real ad data exists.
+            HomeAdsSection(
+                ads = state.ads,
+                onFirmClick = onFirmClick,
+                categories = state.categories,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+
             if (state.featuredFirms.isNotEmpty()) {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(stringResource(R.string.featured_firms), stringResource(R.string.see_all), onExplore)
