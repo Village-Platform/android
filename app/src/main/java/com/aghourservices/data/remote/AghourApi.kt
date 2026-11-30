@@ -72,7 +72,7 @@ interface AghourApi {
     suspend fun me(): ItemResponse<UserDto>
 
     @PATCH("me")
-    suspend fun updateMe(@Body body: UpdateMeRequest): ItemResponse<UserDto>
+    suspend fun updateMe(@Body body: UpdateMeRequest): PasswordChangedResponse
 
     @PATCH("me")
     suspend fun updateProfile(@Body body: UpdateProfileRequest): ItemResponse<UserDto>

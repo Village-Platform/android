@@ -133,9 +133,16 @@ private fun ArticleInput.toBody(): JsonObject = buildJsonObject {
     )
 }
 
-/** One picked image (already scaled down and re-encoded by loadPhotoJpeg). */
-internal fun ByteArray.imagePart(name: String = "file"): MultipartBody.Part =
-    MultipartBody.Part.createFormData(name, "image.jpg", toRequestBody("image/jpeg".toMediaType()))
+/**
+ * One picked image (already scaled down and re-encoded by loadPhotoForUpload): WebP on Android 11+,
+ * JPEG before. The type is read from the bytes so the label always matches what is sent.
+ */
+internal fun ByteArray.imagePart(name: String = "file"): MultipartBody.Part {
+    val webp = size >= 12 && String(copyOfRange(0, 4), Charsets.US_ASCII) == "RIFF" &&
+        String(copyOfRange(8, 12), Charsets.US_ASCII) == "WEBP"
+    val (fileName, type) = if (webp) "image.webp" to "image/webp" else "image.jpg" to "image/jpeg"
+    return MultipartBody.Part.createFormData(name, fileName, toRequestBody(type.toMediaType()))
+}
 
 /** Turns a non-2xx Response into the HttpException that safeApiCall knows how to read. */
 private fun Response<Unit>.orThrow() {

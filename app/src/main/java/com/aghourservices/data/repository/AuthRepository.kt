@@ -99,15 +99,33 @@ class AuthRepository(
     suspend fun updateProfile(name: String, email: String): ApiResult<UserDto> =
         storingUser { api.updateProfile(UpdateProfileRequest(UpdateProfileUser(name.trim(), email.trim()))).data }
 
-    /** [jpeg] already scaled down (loadPhotoJpeg); null removes the picture. */
+    /** [jpeg] already scaled down (loadPhotoForUpload); null removes the picture. */
     suspend fun setAvatar(jpeg: ByteArray?): ApiResult<UserDto> =
         storingUser { if (jpeg == null) api.deleteAvatar().data else api.uploadAvatar(jpeg.imagePart("avatar")).data }
 
     private suspend fun storingUser(block: suspend () -> UserDto): ApiResult<UserDto> =
         safeApiCall(json, block).also { if (it is ApiResult.Success) session.updateUser(it.data) }
 
-    suspend fun changePassword(password: String, confirmation: String): ApiResult<UserDto> =
-        safeApiCall(json) { api.updateMe(UpdateMeRequest(UpdateMeUser(password, confirmation))).data }
+    /**
+     * A new password revokes every token of the user on the server, this one included, so the
+     * replacement in meta.token is saved before anything else can be sent: without it the next call
+     * would be a 401 and sign the user out. Other devices are signed out, which is the point.
+     */
+    suspend fun changePassword(current: String, password: String, confirmation: String): ApiResult<UserDto> =
+        when (val result = safeApiCall(json) { api.updateMe(UpdateMeRequest(UpdateMeUser(password, confirmation, current))) }) {
+            is ApiResult.Success -> {
+                val token = result.data.meta?.token
+                if (token != null) {
+                    session.save(token, result.data.data)
+                    // session.token lags the disk write; the interceptor reads it for the next call.
+                    session.token.first { it == token }
+                } else {
+                    session.updateUser(result.data.data)
+                }
+                ApiResult.Success(result.data.data)
+            }
+            is ApiResult.Failure -> result
+        }
 
     /** Deletes the account on the server, then signs out locally. */
     suspend fun deleteAccount(password: String): ApiResult<Unit> =

@@ -35,7 +35,10 @@ class AuthInterceptor(
             .build()
 
         val response = chain.proceed(request)
-        if (response.code == 401 && token != null) onUnauthorized()
+        // Only when the rejected token is still the session's: a request that was in flight while
+        // the password changed carries the revoked token, but the session already holds the new one.
+        val current = session.token.value
+        if (response.code == 401 && token != null && (current == null || current == token)) onUnauthorized()
         return response
     }
 }

@@ -465,8 +465,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onChangePassword = { nav.go(ChangePasswordRoute) },
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
-                    onAddFirm = { nav.go(NewFirmRoute) },
-                    onAddArticle = { nav.go(NewArticleRoute) },
                     onSettings = { nav.go(SettingsRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                 )

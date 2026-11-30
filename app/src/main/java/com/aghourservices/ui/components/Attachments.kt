@@ -3,6 +3,9 @@ package com.aghourservices.ui.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -50,6 +53,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.createBitmap
+import androidx.exifinterface.media.ExifInterface
 import coil3.compose.AsyncImage
 import com.aghourservices.R
 import com.aghourservices.data.remote.ApiResult
@@ -60,7 +65,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 /** Mirrors ImageAttachments::MAX on the server; the server still enforces it (422). */
 const val MAX_ATTACHMENTS = 5
@@ -70,15 +74,28 @@ fun apiAssetUrl(path: String?): String? = categoryIconUrl(path)
 
 // ---------------------------------------------------------------- loading a picked photo
 
-private const val PHOTO_MAX_PX = 1600
+private const val PHOTO_MAX_PX = 1920
+
+/** Start here; step down only while the encoded photo is over [PHOTO_TARGET_BYTES]. */
+private const val PHOTO_QUALITY = 90
+private const val PHOTO_MIN_QUALITY = 80
+private const val PHOTO_TARGET_BYTES = 1_000_000
 
 /**
- * Reads a picked photo and re-encodes it as a JPEG of at most 1600px on its long side, which keeps
- * a phone photo of several MB to a few hundred KB: far under the server's 4MB cap and cheap on a
- * village mobile connection. Decoded with inSampleSize, so a big photo never loads at full size.
- * null = unreadable.
+ * Reads a picked photo and re-encodes it for upload: at most 1920px on its long side (Full HD,
+ * sharp on any phone screen), turned upright, WebP on Android 11+ and JPEG before that. A phone
+ * photo of several MB comes out at a few hundred KB, far under the server's 4MB cap and cheap on
+ * a village mobile connection.
+ *
+ * Quality starts at 90 and steps down by 5, never below 80, only while the result is over 1MB.
+ * WebP at the same quality is about a quarter smaller than JPEG, so newer phones keep more detail
+ * per byte. Re-encoding also drops the original's metadata, GPS location included, which must
+ * never leave the phone inside a public image.
+ *
+ * Decoded with inSampleSize, so a big photo never loads at full size. null = unreadable.
+ * [imagePart] reads the format back from the bytes.
  */
-suspend fun loadPhotoJpeg(context: Context, uri: Uri, maxPx: Int = PHOTO_MAX_PX): ByteArray? = withContext(Dispatchers.IO) {
+suspend fun loadPhotoForUpload(context: Context, uri: Uri, maxPx: Int = PHOTO_MAX_PX): ByteArray? = withContext(Dispatchers.IO) {
     runCatching {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -92,23 +109,55 @@ suspend fun loadPhotoJpeg(context: Context, uri: Uri, maxPx: Int = PHOTO_MAX_PX)
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return@runCatching null
 
-        val scale = maxPx.toFloat() / max(decoded.width, decoded.height)
-        val photo = if (scale < 1f) {
-            Bitmap.createScaledBitmap(
-                decoded,
-                (decoded.width * scale).roundToInt().coerceAtLeast(1),
-                (decoded.height * scale).roundToInt().coerceAtLeast(1),
-                true,
-            )
-        } else {
-            decoded
-        }
-        ByteArrayOutputStream().use { out ->
-            photo.compress(Bitmap.CompressFormat.JPEG, 85, out)
-            out.toByteArray()
-        }
+        val scale = (maxPx.toFloat() / max(decoded.width, decoded.height)).coerceAtMost(1f)
+        val rotation = resolver.openInputStream(uri)?.use { exifRotation(it) } ?: 0
+        encodeForUpload(upright(decoded, scale, rotation))
     }.getOrNull()
 }
+
+/** Degrees the camera recorded the photo turned by; BitmapFactory ignores this tag. */
+private fun exifRotation(input: java.io.InputStream): Int =
+    when (ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+        ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_TRANSPOSE -> 90
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180
+        ExifInterface.ORIENTATION_ROTATE_270, ExifInterface.ORIENTATION_TRANSVERSE -> 270
+        else -> 0
+    }
+
+/** Scales and rotates in one filtered pass, so the photo is resampled only once. */
+private fun upright(bitmap: Bitmap, scale: Float, rotation: Int): Bitmap {
+    if (scale >= 1f && rotation == 0) return bitmap
+    val matrix = Matrix().apply {
+        postScale(scale, scale)
+        postRotate(rotation.toFloat())
+    }
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+}
+
+private fun encodeForUpload(photo: Bitmap): ByteArray {
+    val webp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    // JPEG has no transparency: without a white backing, a transparent PNG turns black.
+    val source = if (!webp && photo.hasAlpha()) onWhite(photo) else photo
+    @Suppress("NewApi") // only reached on Android 11+, where WEBP_LOSSY exists
+    val format = if (webp) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.JPEG
+    var quality = PHOTO_QUALITY
+    while (true) {
+        val bytes = ByteArrayOutputStream().use { out ->
+            source.compress(format, quality, out)
+            out.toByteArray()
+        }
+        if (bytes.size <= PHOTO_TARGET_BYTES || quality <= PHOTO_MIN_QUALITY) return bytes
+        quality -= 5
+    }
+}
+
+private fun onWhite(photo: Bitmap): Bitmap =
+    createBitmap(photo.width, photo.height).also {
+        Canvas(it).apply {
+            drawColor(android.graphics.Color.WHITE)
+            drawBitmap(photo, 0f, 0f, null)
+        }
+    }
 
 // ---------------------------------------------------------------- editing (forms)
 
@@ -183,7 +232,7 @@ fun AttachmentsEditor(
     val c = Aghour.colors
     val handle: (List<Uri>) -> Unit = { uris ->
         if (uris.isNotEmpty()) scope.launch {
-            val images = uris.map { loadPhotoJpeg(context, it) }
+            val images = uris.map { loadPhotoForUpload(context, it) }
             if (images.any { it == null }) onUnreadable()
             onAdd(images.filterNotNull())
         }

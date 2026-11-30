@@ -19,16 +19,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddBusiness
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.PostAdd
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Verified
@@ -134,8 +129,6 @@ fun AccountScreen(
     onChangePassword: () -> Unit,
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
-    onAddFirm: () -> Unit,
-    onAddArticle: () -> Unit,
     onSettings: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
@@ -155,45 +148,42 @@ fun AccountScreen(
     if (current == null) {
         GuestProfile(onLogin, onRegister, onSettings, onNotifications = onNotifications, onAbout = { showAbout = true })
     } else {
+        // Adding a firm or an article lives on the main + button and in My firms / My articles, and
+        // the subscription card opens the plans, so none of those repeat here as rows.
         Column(Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState())) {
-            ProfileHeader(current)
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ProfileHeader(current, onEditProfile)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onPlans != null) SubscriptionCard(state, onPlans)
-                SurfaceCard(padding = 0.dp) {
+                MenuGroup(R.string.section_my_content) {
                     MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
                     MenuDivider()
                     MenuRow(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.my_articles), null, onMyArticles)
-                    MenuDivider()
-                    MenuRow(Icons.Outlined.AddBusiness, stringResource(R.string.add_firm), null, onAddFirm)
-                    MenuDivider()
-                    MenuRow(Icons.Outlined.PostAdd, stringResource(R.string.add_article), null, onAddArticle)
-                    MenuDivider()
-                    if (onPlans != null) {
-                        MenuRow(Icons.Outlined.CreditCard, stringResource(R.string.subscription_and_plans), null, onPlans)
-                        MenuDivider()
-                    }
+                }
+                MenuGroup(R.string.section_account) {
+                    MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
                     if (onPayments != null) {
-                        MenuRow(Icons.Outlined.Payments, stringResource(R.string.payments_history), null, onPayments)
                         MenuDivider()
+                        MenuRow(Icons.Outlined.Payments, stringResource(R.string.payments_history), null, onPayments)
                     }
+                }
+                MenuGroup(R.string.section_app) {
                     MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
                     MenuDivider()
                     MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onSettings)
                     MenuDivider()
-                    MenuRow(Icons.Outlined.ManageAccounts, stringResource(R.string.edit_profile), null, onEditProfile)
-                    MenuDivider()
-                    MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
-                    MenuDivider()
                     MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null) { showAbout = true }
-                    MenuDivider()
-                    MenuRow(Icons.Outlined.DeleteForever, stringResource(R.string.delete_account), null, onDeleteAccount)
                 }
+                Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = { confirmLogout = true },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = c.bad.copy(alpha = 0.10f), contentColor = c.bad),
                 ) { Text(stringResource(R.string.logout), fontWeight = FontWeight.Bold) }
+                // Rare and irreversible: a quiet link under logout, not a row among everyday actions.
+                TextButton(onClick = onDeleteAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text(stringResource(R.string.delete_account), color = c.bad, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }
@@ -222,20 +212,26 @@ fun AccountScreen(
     }
 }
 
+/** Name, phone and picture; the whole header opens the profile editor. */
 @Composable
-private fun ProfileHeader(user: UserDto) {
+private fun ProfileHeader(user: UserDto, onEdit: () -> Unit) {
     val c = Aghour.colors
-    Column {
+    Column(Modifier.statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onEdit)
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             UserAvatar(user.name, user.avatarUrl, size = 56.dp)
             Spacer(Modifier.width(14.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(user.name, color = c.ink, style = MaterialTheme.typography.titleMedium)
-                Text("\u2066${user.email ?: user.phone}\u2069", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                Text("\u2066${user.phone}\u2069", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.edit_profile), color = c.goldInk, style = MaterialTheme.typography.labelMedium)
             }
+            Chevron()
         }
         HorizontalDivider(color = c.line)
     }
@@ -245,10 +241,10 @@ private fun ProfileHeader(user: UserDto) {
 @Composable
 private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
     val c = Aghour.colors
-    SurfaceCard(padding = 16.dp) {
+    SurfaceCard(padding = 16.dp, onClick = onPlans) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                state.firms.firstOrNull()?.name ?: stringResource(R.string.subscription_and_plans),
+                stringResource(R.string.subscription_and_plans),
                 style = MaterialTheme.typography.titleSmall,
                 color = c.ink,
                 modifier = Modifier.weight(1f),
@@ -303,7 +299,7 @@ private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onSettings
         }
         GoldButton(stringResource(R.string.login), onLogin)
         GhostButton(stringResource(R.string.register), onRegister, height = 50.dp)
-        SurfaceCard(padding = 0.dp) {
+        MenuGroup(R.string.section_app) {
             MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
             MenuDivider()
             MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onSettings)
@@ -311,6 +307,19 @@ private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onSettings
             MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
         }
     }
+}
+
+/** A short label over a card of rows, so a long menu reads as a few small lists. */
+@Composable
+private fun MenuGroup(label: Int, rows: @Composable () -> Unit) {
+    val c = Aghour.colors
+    Text(
+        stringResource(label),
+        color = c.muted,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+    )
+    SurfaceCard(padding = 0.dp) { rows() }
 }
 
 @Composable

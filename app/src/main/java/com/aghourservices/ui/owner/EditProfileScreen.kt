@@ -43,7 +43,7 @@ import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.UserAvatar
 import com.aghourservices.ui.components.appContainer
-import com.aghourservices.ui.components.loadPhotoJpeg
+import com.aghourservices.ui.components.loadPhotoForUpload
 import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,7 +120,7 @@ fun EditProfileScreen(onBack: () -> Unit) {
     // A square-ish profile picture does not need more than 512px.
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            val jpeg = loadPhotoJpeg(context, uri, maxPx = 512)
+            val jpeg = loadPhotoForUpload(context, uri, maxPx = 512)
             if (jpeg == null) vm.onAvatarUnreadable(unreadable) else vm.setAvatar(jpeg)
         }
     }

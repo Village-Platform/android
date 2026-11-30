@@ -229,7 +229,18 @@ data class UpdateMeRequest(val user: UpdateMeUser)
 data class UpdateMeUser(
     val password: String,
     @SerialName("password_confirmation") val passwordConfirmation: String,
+    @SerialName("current_password") val currentPassword: String,
 )
+
+/**
+ * PATCH /me answer to a new password. The server revokes every token of the user, including the one
+ * that sent the request, and returns the replacement in meta.token.
+ */
+@Serializable
+data class PasswordChangedResponse(val data: UserDto, val meta: TokenMeta? = null)
+
+@Serializable
+data class TokenMeta(val token: String? = null)
 
 /**
  * PATCH /me with the profile fields. An empty [UpdateProfileUser.email] clears it on the server.
