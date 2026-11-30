@@ -1,14 +1,17 @@
 package com.aghourservices.data.remote
 
 import kotlinx.serialization.json.JsonObject
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
+import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -69,7 +72,18 @@ interface AghourApi {
     suspend fun me(): ItemResponse<UserDto>
 
     @PATCH("me")
-    suspend fun updateMe(@Body body: UpdateMeRequest): ItemResponse<UserDto>
+    suspend fun updateMe(@Body body: UpdateMeRequest): PasswordChangedResponse
+
+    @PATCH("me")
+    suspend fun updateProfile(@Body body: UpdateProfileRequest): ItemResponse<UserDto>
+
+    /** Multipart part "avatar"; PNG/JPEG/WEBP up to 2MB. */
+    @Multipart
+    @PUT("me/avatar")
+    suspend fun uploadAvatar(@Part avatar: MultipartBody.Part): ItemResponse<UserDto>
+
+    @DELETE("me/avatar")
+    suspend fun deleteAvatar(): ItemResponse<UserDto>
 
     /** 204 on success. Plain Unit (not Response<Unit>) so a 422 wrong password throws into safeApiCall. */
     @HTTP(method = "DELETE", path = "me", hasBody = true)
@@ -147,6 +161,22 @@ interface AghourApi {
     /** 204 No Content. A Response<Unit> does not throw on 4xx; check isSuccessful. */
     @DELETE("firms/{id}")
     suspend fun deleteFirm(@Path("id") id: Long): Response<Unit>
+
+    // Images of a firm or an article: one per request, at most five (422 past that).
+
+    @Multipart
+    @POST("firms/{id}/attachments")
+    suspend fun addFirmAttachment(@Path("id") id: Long, @Part file: MultipartBody.Part): ItemResponse<FirmDto>
+
+    @DELETE("firms/{id}/attachments/{attachmentId}")
+    suspend fun deleteFirmAttachment(@Path("id") id: Long, @Path("attachmentId") attachmentId: Long): ItemResponse<FirmDto>
+
+    @Multipart
+    @POST("articles/{id}/attachments")
+    suspend fun addArticleAttachment(@Path("id") id: Long, @Part file: MultipartBody.Part): ItemResponse<ArticleDto>
+
+    @DELETE("articles/{id}/attachments/{attachmentId}")
+    suspend fun deleteArticleAttachment(@Path("id") id: Long, @Path("attachmentId") attachmentId: Long): ItemResponse<ArticleDto>
 
     @POST("articles")
     suspend fun createArticle(@Body body: JsonObject): ItemResponse<ArticleDto>

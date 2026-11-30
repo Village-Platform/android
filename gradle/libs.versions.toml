@@ -1,5 +1,6 @@
 # Versions checked against official release pages on 2026-10-24 (stable channel).
 [versions]
+androidxExifinterface = "1.4.2"
 agp = "9.5.2"
 kotlin = "2.4.21"
 compose = "1.12.1"
@@ -23,6 +24,7 @@ googleFirebaseCrashlytics = "3.0.8"
 firebaseMessaging = "26.0.1"
 
 [libraries]
+androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidxExifinterface" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycle" }

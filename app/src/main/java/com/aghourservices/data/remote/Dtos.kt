@@ -82,10 +82,20 @@ data class FirmDto(
     @SerialName("rejection_reason") val rejectionReason: String? = null,
     /** What the signed-in user may do, from the server's FirmPolicy. null on older API versions. */
     val can: CanDto? = null,
+    /** Up to five images (issue #169). Empty on older API versions. */
+    val attachments: List<AttachmentDto> = emptyList(),
 ) {
     /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
     val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
 }
+
+/** An image of a firm or an article. [url] is relative to the API host (resolve with [apiAssetUrl]). */
+@Serializable
+data class AttachmentDto(
+    val id: Long,
+    val url: String,
+    @SerialName("content_type") val contentType: String? = null,
+)
 
 /** What the signed-in user may do with a firm or an article, from the server's policy. */
 @Serializable
@@ -107,6 +117,8 @@ data class ArticleDto(
     val author: AuthorDto,
     /** What the signed-in user may do, from the server's ArticlePolicy. null on older API versions. */
     val can: CanDto? = null,
+    /** Up to five images (issue #169). Empty on older API versions. */
+    val attachments: List<AttachmentDto> = emptyList(),
 )
 
 @Serializable
@@ -116,6 +128,8 @@ data class UserDto(
     val phone: String,
     val email: String? = null,
     val role: String,
+    /** Relative to the API host; null = no picture (the letter avatar is shown). */
+    @SerialName("avatar_url") val avatarUrl: String? = null,
 )
 
 /**
@@ -215,7 +229,29 @@ data class UpdateMeRequest(val user: UpdateMeUser)
 data class UpdateMeUser(
     val password: String,
     @SerialName("password_confirmation") val passwordConfirmation: String,
+    @SerialName("current_password") val currentPassword: String,
 )
+
+/**
+ * PATCH /me answer to a new password. The server revokes every token of the user, including the one
+ * that sent the request, and returns the replacement in meta.token.
+ */
+@Serializable
+data class PasswordChangedResponse(val data: UserDto, val meta: TokenMeta? = null)
+
+@Serializable
+data class TokenMeta(val token: String? = null)
+
+/**
+ * PATCH /me with the profile fields. An empty [UpdateProfileUser.email] clears it on the server.
+ * Not null: AppContainer's Json drops null fields (explicitNulls = false), so a null would leave the
+ * old email in place.
+ */
+@Serializable
+data class UpdateProfileRequest(val user: UpdateProfileUser)
+
+@Serializable
+data class UpdateProfileUser(val name: String, val email: String)
 
 @Serializable
 data class DeleteMeRequest(val password: String)

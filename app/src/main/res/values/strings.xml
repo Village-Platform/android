@@ -136,6 +136,7 @@
     <string name="no_payments">لا توجد مدفوعات بعد.</string>
     <string name="no_notifications">لا توجد إشعارات.</string>
     <string name="mark_all_read">تحديد الكل كمقروء</string>
+    <string name="current_password">كلمة المرور الحالية</string>
     <string name="new_password">كلمة المرور الجديدة</string>
     <string name="save">حفظ</string>
     <string name="password_changed">تم تغيير كلمة المرور.</string>
@@ -157,7 +158,7 @@
     <string name="unread_count">غير مقروء %1$d</string>
     <string name="settings">الإعدادات</string>
     <string name="appearance">المظهر</string>
-    <string name="appearance_menu">المظهر (فاتح / داكن)</string>
+    <string name="appearance_menu">المظهر</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="theme_system">حسب الجهاز</string>
@@ -252,6 +253,18 @@
     <string name="delete_article_title">حذف الخبر؟</string>
     <string name="delete_article_body">سيتم حذف «%1$s» نهائيًا ولا يمكن التراجع.</string>
     <string name="article_edit_review_note">تعديل خبر منشور يعيده إلى المراجعة، فيختفي من الأخبار حتى توافق الإدارة عليه.</string>
+    <string name="error_image_unreadable">تعذّرت قراءة الصورة. اختر صورة أخرى.</string>
+    <string name="edit_profile">تعديل الملف الشخصي</string>
+    <string name="section_my_content">محتواي</string>
+    <string name="section_account">الحساب</string>
+    <string name="section_app">التطبيق</string>
+    <string name="change_photo">تغيير الصورة</string>
+    <string name="remove_photo">إزالة الصورة</string>
+    <string name="attachments_label">الصور (%1$d من %2$d)</string>
+    <string name="add_images">إضافة صور</string>
+    <string name="remove_image">إزالة الصورة</string>
+    <string name="close">إغلاق</string>
+    <string name="image_counter">%1$d من %2$d</string>
 
     <!-- Create chooser entry point -->
     <string name="create_content">إضافة</string>

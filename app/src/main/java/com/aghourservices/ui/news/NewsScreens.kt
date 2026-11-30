@@ -55,6 +55,7 @@ import com.aghourservices.ui.components.articleStatusBadge
 import com.aghourservices.ui.components.isPublic
 import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
+import com.aghourservices.ui.components.AttachmentsGallery
 import com.aghourservices.ui.components.Badge
 import com.aghourservices.ui.components.FeaturedNewsCard
 import com.aghourservices.ui.components.FilterChipsRow
@@ -221,6 +222,7 @@ fun ArticleScreen(
         }
         Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
         Text(article.author.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.goldInk)
+        AttachmentsGallery(article.attachments)
         Text(article.body, style = MaterialTheme.typography.bodyLarge, color = c.ink)
 
         if (access.canEdit(article) || access.canDelete(article)) {

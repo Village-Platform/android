@@ -17,6 +17,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import retrofit2.Response
 
@@ -64,6 +67,12 @@ class AdminRepository(
     suspend fun deleteFirm(id: Long): ApiResult<Unit> =
         write(Entity.Firm, Action.Delete) { api.deleteFirm(id).orThrow() }
 
+    suspend fun addFirmAttachment(id: Long, jpeg: ByteArray): ApiResult<FirmDto> =
+        write(Entity.Firm, Action.Update) { api.addFirmAttachment(id, jpeg.imagePart()).data }
+
+    suspend fun deleteFirmAttachment(id: Long, attachmentId: Long): ApiResult<FirmDto> =
+        write(Entity.Firm, Action.Update) { api.deleteFirmAttachment(id, attachmentId).data }
+
     // ---- Articles ----
 
     suspend fun createArticle(input: ArticleInput): ApiResult<ArticleDto> =
@@ -74,6 +83,12 @@ class AdminRepository(
 
     suspend fun deleteArticle(id: Long): ApiResult<Unit> =
         write(Entity.Article, Action.Delete) { api.deleteArticle(id).orThrow() }
+
+    suspend fun addArticleAttachment(id: Long, jpeg: ByteArray): ApiResult<ArticleDto> =
+        write(Entity.Article, Action.Update) { api.addArticleAttachment(id, jpeg.imagePart()).data }
+
+    suspend fun deleteArticleAttachment(id: Long, attachmentId: Long): ApiResult<ArticleDto> =
+        write(Entity.Article, Action.Update) { api.deleteArticleAttachment(id, attachmentId).data }
 
     /** Runs a write; on success tells the screens to reload and records it for analytics. */
     private suspend fun <T> write(
@@ -116,6 +131,17 @@ private fun ArticleInput.toBody(): JsonObject = buildJsonObject {
             publishedAt?.let { put("published_at", it) }
         },
     )
+}
+
+/**
+ * One picked image (already scaled down and re-encoded by loadPhotoForUpload): WebP on Android 11+,
+ * JPEG before. The type is read from the bytes so the label always matches what is sent.
+ */
+internal fun ByteArray.imagePart(name: String = "file"): MultipartBody.Part {
+    val webp = size >= 12 && String(copyOfRange(0, 4), Charsets.US_ASCII) == "RIFF" &&
+        String(copyOfRange(8, 12), Charsets.US_ASCII) == "WEBP"
+    val (fileName, type) = if (webp) "image.webp" to "image/webp" else "image.jpg" to "image/jpeg"
+    return MultipartBody.Part.createFormData(name, fileName, toRequestBody(type.toMediaType()))
 }
 
 /** Turns a non-2xx Response into the HttpException that safeApiCall knows how to read. */
