@@ -1,7 +1,6 @@
 package com.aghourservices.ui.news
 
 import com.aghourservices.data.analytics.AnalyticsEvent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,9 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,6 +58,7 @@ import com.aghourservices.ui.components.FeaturedNewsCard
 import com.aghourservices.ui.components.FilterChipsRow
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.NewsRow
+import com.aghourservices.ui.components.LetterAvatar
 import com.aghourservices.ui.components.OverlayIconButton
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SheetLayout
@@ -81,7 +79,7 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
     val state by vm.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
-    val kinds = remember { listOf<String?>(null, "news", "announcement", "article") }
+    val kinds = remember { listOf("news", "deaths") }
     val pagerState = rememberPagerState(pageCount = { kinds.size })
 
     val targetIndex = kinds.indexOf(state.kind).coerceAtLeast(0)
@@ -91,7 +89,7 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
         }
     }
     LaunchedEffect(pagerState.settledPage) {
-        val selectedKind = kinds.getOrNull(pagerState.settledPage)
+        val selectedKind = kinds.getOrNull(pagerState.settledPage) ?: return@LaunchedEffect
         if (selectedKind != state.kind) {
             vm.selectKind(selectedKind)
         }
@@ -109,11 +107,9 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
     Column(Modifier.fillMaxSize().background(c.page)) {
         ScreenTitle(stringResource(R.string.news_title))
         FilterChipsRow(
-            options = listOf<Pair<String?, String>>(
-                null to stringResource(R.string.all),
-                "news" to stringResource(R.string.filter_news),
-                "announcement" to stringResource(R.string.filter_announcements),
-                "article" to stringResource(R.string.filter_articles),
+            options = listOf(
+                "news" to stringResource(R.string.filter_general_news),
+                "deaths" to stringResource(R.string.filter_deaths),
             ),
             selected = state.kind,
             onSelect = vm::selectKind,
@@ -188,14 +184,7 @@ fun ArticleScreen(
     SheetLayout(
         sheetPadding = PaddingValues(20.dp),
         header = {
-            Box(Modifier.fillMaxWidth().height(190.dp)) {
-                Image(
-                    painter = painterResource(R.drawable.brand_scene),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)))
+            Box(Modifier.fillMaxWidth().height(110.dp).background(c.brand)) {
                 Row(
                     Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -211,19 +200,27 @@ fun ArticleScreen(
             }
         },
     ) {
+        Row(
+            Modifier.fillMaxWidth().background(c.surface, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LetterAvatar(article.author.name, size = 44.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(article.author.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = c.ink)
+                article.publishedAt?.let {
+                    Text(formatDate(it), style = MaterialTheme.typography.labelSmall, color = c.muted)
+                }
+            }
+        }
         // Only its author can open an article that is not public yet: say where it stands.
         if (!isPublic(article)) {
             SubmissionStatusCard(articleStatusBadge(article), pending = article.reviewStatus == "pending", rejectionReason = article.rejectionReason)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Badge(kindLabel(article.kind), kindTone(article.kind))
-            Spacer(Modifier.width(8.dp))
-            Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
-        }
         Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
-        Text(article.author.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.goldInk)
         AttachmentsGallery(article.attachments)
         Text(article.body, style = MaterialTheme.typography.bodyLarge, color = c.ink)
+        Badge(kindLabel(article.kind), kindTone(article.kind))
 
         if (access.canEdit(article) || access.canDelete(article)) {
             HorizontalDivider(color = c.line, thickness = 1.dp)

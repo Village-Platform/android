@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class NewsUiState(
-    val kind: String? = null,
+    val kind: String = "news",
     val articles: List<ArticleDto> = emptyList(),
     val page: Int = 0,
     val totalPages: Int = 1,
@@ -35,6 +35,7 @@ class NewsViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow(NewsUiState())
     val state: StateFlow<NewsUiState> = _state.asStateFlow()
+    private var requestGeneration = 0L
 
     init {
         reload()
@@ -42,34 +43,43 @@ class NewsViewModel(
         viewModelScope.launch { adminChanges.drop(1).collect { refresh() } }
     }
 
-    /** null = all kinds; "news", "announcement" or "article". */
-    fun selectKind(kind: String?) {
+    /** The feed exposes the existing "news" and "deaths" API kinds. */
+    fun selectKind(kind: String) {
         if (kind == _state.value.kind) return
+        val generation = invalidateRequests()
         analytics.log(AnalyticsEvent.FilterNews(kind))
         _state.value = NewsUiState(kind = kind, loading = true)
-        viewModelScope.launch { loadPage(1) }
+        viewModelScope.launch { loadPage(1, kind, generation) }
     }
 
     fun reload() {
-        _state.value = NewsUiState(kind = _state.value.kind, loading = true)
-        viewModelScope.launch { loadPage(1) }
+        val kind = _state.value.kind
+        val generation = invalidateRequests()
+        _state.value = NewsUiState(kind = kind, loading = true)
+        viewModelScope.launch { loadPage(1, kind, generation) }
     }
 
     fun refresh() {
-        _state.update { it.copy(refreshing = true, error = null) }
-        viewModelScope.launch { loadPage(1) }
+        val kind = _state.value.kind
+        val generation = invalidateRequests()
+        _state.update { it.copy(refreshing = true, loadingMore = false, error = null) }
+        viewModelScope.launch { loadPage(1, kind, generation) }
     }
 
     fun loadMore() {
         val current = _state.value
         if (!current.canLoadMore) return
         _state.update { it.copy(loadingMore = true) }
-        viewModelScope.launch { loadPage(current.page + 1) }
+        val generation = requestGeneration
+        viewModelScope.launch { loadPage(current.page + 1, current.kind, generation) }
     }
 
-    private suspend fun loadPage(page: Int) {
-        when (val result = catalog.articles(page, kind = _state.value.kind)) {
+    private fun invalidateRequests(): Long = ++requestGeneration
+
+    private suspend fun loadPage(page: Int, kind: String, generation: Long) {
+        when (val result = catalog.articles(page, kind = kind)) {
             is ApiResult.Success -> _state.update {
+                if (it.kind != kind || generation != requestGeneration) return@update it
                 it.copy(
                     articles = if (page == 1) result.data.data else it.articles + result.data.data,
                     page = result.data.meta.page,
@@ -80,6 +90,7 @@ class NewsViewModel(
                 )
             }
             is ApiResult.Failure -> _state.update {
+                if (it.kind != kind || generation != requestGeneration) return@update it
                 it.copy(error = result.message, loading = false, refreshing = false, loadingMore = false)
             }
         }

@@ -28,11 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -139,14 +137,10 @@ fun NewsRow(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            MarkTile(size = 50.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(article.title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
-                if (!hasDescription) {
-                    ArticleMetadata(article)
-                }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(article.title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
+            if (!hasDescription) {
+                ArticleMetadata(article)
             }
         }
         if (hasDescription) {
@@ -174,37 +168,27 @@ private fun ArticleMetadata(article: ArticleDto) {
     }
 }
 
-/** Big card for the newest item: village photo, dark gradient, gold badge and title. */
+/** Big text card for the newest item. */
 @Composable
 fun FeaturedNewsCard(article: ArticleDto, badge: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Aghour.colors
-    Box(
+    Column(
         modifier
             .fillMaxWidth()
-            .height(150.dp)
+            .background(c.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, c.line, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Image(
-            painter = painterResource(R.drawable.brand_scene),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
-        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-            // Solid gold over the photo: the soft badge tint is unreadable on a dark image.
-            Row(
-                Modifier.background(c.gold, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.onGold, modifier = Modifier.size(12.dp))
-                Spacer(Modifier.width(3.dp))
-                Text(badge, color = c.onGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(article.title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(relativeTime(article.publishedAt), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Badge(badge, BadgeTone.Gold)
+            Spacer(Modifier.width(8.dp))
+            Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
+        Text(article.title, modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 14.dp), color = c.ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

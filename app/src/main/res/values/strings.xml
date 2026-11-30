@@ -44,6 +44,7 @@
     <string name="kind_news">خبر</string>
     <string name="kind_article">مقال</string>
     <string name="kind_announcement">إعلان</string>
+    <string name="kind_deaths">الوفيات</string>
 
     <!-- UI/UX v2 -->
     <string name="greeting_guest">أهلاً بك</string>
@@ -105,6 +106,8 @@
     <string name="about_firm">عن النشاط</string>
     <string name="news_title">الأخبار والإعلانات</string>
     <string name="filter_news">أخبار</string>
+    <string name="filter_general_news">الأخبار العامة</string>
+    <string name="filter_deaths">الوفيات</string>
     <string name="filter_announcements">إعلانات</string>
     <string name="filter_articles">مقالات</string>
     <string name="latest">الأحدث</string>
@@ -209,6 +212,7 @@
     <string name="saved">تم الحفظ.</string>
     <string name="add_article">إضافة خبر</string>
     <string name="article_title">العنوان</string>
+    <string name="article_title_optional">العنوان (اختياري)</string>
     <string name="article_kind">النوع</string>
     <string name="article_body">النص</string>
     <string name="draft">مسودة</string>
