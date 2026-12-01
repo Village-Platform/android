@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
 
 /** Article kinds the server accepts (Article#kind). */
-private val ArticleKinds = listOf("news", "announcement", "article")
+private val ArticleKinds = listOf("news", "deaths")
 
 data class ArticleFormUiState(
     val loading: Boolean = false,
@@ -48,7 +48,6 @@ data class ArticleFormUiState(
     /** Images: sent after the article itself is saved (one request each). */
     val attachments: AttachmentsDraft = AttachmentsDraft(),
     val imageError: Int? = null,
-    val titleError: Int? = null,
     val bodyError: Int? = null,
     val submitting: Boolean = false,
     val error: String? = null,
@@ -97,17 +96,23 @@ class ArticleFormViewModel(
     }
 
     fun update(transform: ArticleFormUiState.() -> ArticleFormUiState) =
-        _state.update { it.transform().copy(error = null, titleError = null, bodyError = null, imageError = null) }
+        _state.update {
+            it.transform().copy(
+                error = null,
+                bodyError = null,
+                imageError = null
+            )
+        }
 
-    fun onImagesUnreadable() = _state.update { it.copy(imageError = R.string.error_image_unreadable) }
+    fun onImagesUnreadable() =
+        _state.update { it.copy(imageError = R.string.error_image_unreadable) }
 
     fun submit() {
         val s = _state.value
         if (s.submitting) return
-        val titleError = if (s.title.isBlank()) R.string.error_required else null
         val bodyError = if (s.body.isBlank()) R.string.error_required else null
-        if (titleError != null || bodyError != null) {
-            _state.update { it.copy(titleError = titleError, bodyError = bodyError) }
+        if (bodyError != null) {
+            _state.update { it.copy(bodyError = bodyError) }
             return
         }
         // Users don't pick a status: the server's review decides when it goes live. A new article asks
@@ -147,7 +152,7 @@ class ArticleFormViewModel(
     }
 }
 
-/** Create ([articleId] null) or edit the user's own news item / announcement / article. */
+/** Create ([articleId] null) or edit the user's own article. */
 @Composable
 fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
     val container = appContainer()
@@ -176,10 +181,9 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
         onSave = vm::submit,
     ) {
         FormField(
-            label = stringResource(R.string.article_title),
+            label = stringResource(R.string.article_title_optional),
             value = state.title,
             onChange = { v -> vm.update { copy(title = v) } },
-            error = state.titleError,
         )
         FieldLabel(stringResource(R.string.article_kind))
         Row {

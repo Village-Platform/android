@@ -85,12 +85,13 @@ fun notificationIcon(kind: String): ImageVector = when {
 @Composable
 fun kindLabel(kind: String): String = when (kind) {
     "article" -> stringResource(R.string.kind_article)
+    "deaths" -> stringResource(R.string.kind_deaths)
     "announcement" -> stringResource(R.string.kind_announcement)
     else -> stringResource(R.string.kind_news)
 }
 
 fun kindTone(kind: String): BadgeTone = when (kind) {
-    "announcement" -> BadgeTone.Gold
+    "announcement", "deaths" -> BadgeTone.Gold
     "article" -> BadgeTone.Gray
     else -> BadgeTone.Green
 }
