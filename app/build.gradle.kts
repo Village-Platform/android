@@ -1,5 +1,6 @@
 import java.util.Properties
 
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -8,8 +9,10 @@ plugins {
     alias(libs.plugins.google.firebase.crashlytics)
 }
 
-val apiUrlDebug = providers.gradleProperty("AGHOUR_API_URL_DEBUG").getOrElse("http://10.0.2.2:3000/api/v1/")
-val apiUrlRelease = providers.gradleProperty("AGHOUR_API_URL_RELEASE").getOrElse("https://api.example.com/api/v1/")
+
+val localProperties = Properties().apply {
+    load(rootProject.file("local.properties").inputStream())
+}
 
 // Upload key for Google Play (Play App Signing re-signs with the app signing key). The key and its
 // passwords live outside the repo; without the file, release builds are simply left unsigned.
@@ -53,15 +56,14 @@ android {
             // Firebase app. aghour-dev must register com.aghourservices.dev.
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            buildConfigField("String", "API_BASE_URL", "\"$apiUrlDebug\"")
-        }
+             buildConfigField("String", "API_BASE_URL", "\"${localProperties.getProperty("DEV_API_URL", "")}\"")        }
         release {
             // R8: shrink + optimize + obfuscate. Play flags bundles below 25 % obfuscation (DEX
             // optimization, enforced Feb 2027). Crashlytics uploads the mapping file automatically.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "API_BASE_URL", "\"$apiUrlRelease\"")
+            buildConfigField("String", "API_BASE_URL", "\"${localProperties.getProperty("API_URL", "")}\"")
             signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
