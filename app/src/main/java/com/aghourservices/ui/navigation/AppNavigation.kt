@@ -64,7 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aghourservices.ui.theme.Cairo
+import com.aghourservices.ui.theme.NotoSansArabic
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -116,7 +116,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import androidx.lifecycle.compose.currentStateAsState
-import com.aghourservices.ui.theme.Cairo
 import kotlin.time.Duration.Companion.milliseconds
 
 // ---- Type-safe routes ----
@@ -362,13 +361,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                                 label = {
                                     Text(
                                         text = stringResource(tab.labelRes),
-                                        fontFamily = Cairo,
+                                        fontFamily = NotoSansArabic,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = c.gold.copy(alpha = 0.15f),
+                                    // The designs mark the active tab by colour alone, with no pill behind the icon.
+                                    indicatorColor = Color.Transparent,
                                     selectedIconColor = c.goldInk,
                                     selectedTextColor = c.goldInk,
                                     unselectedIconColor = c.muted,

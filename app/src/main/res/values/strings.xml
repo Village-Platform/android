@@ -191,6 +191,8 @@
     <string name="firm_status_pending">قيد المراجعة</string>
     <string name="firm_status_suspended">موقوفة</string>
     <string name="firm_status_rejected">مرفوضة</string>
+    <string name="my_firm_note_active">ظاهرة لأهل البلد.</string>
+    <string name="my_firm_note_suspended">أوقفتها الإدارة، فلا تظهر في القوائم.</string>
     <string name="error_required">هذا الحقل مطلوب.</string>
     <string name="error_category_required">اختر القسم.</string>
     <string name="error_coordinates">أدخل خطي العرض والطول معًا بأرقام صحيحة، أو اتركهما فارغين.</string>

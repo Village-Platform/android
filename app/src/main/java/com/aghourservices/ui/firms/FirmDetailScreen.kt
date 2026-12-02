@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,6 +72,7 @@ import com.aghourservices.ui.components.ManageControls
 import com.aghourservices.ui.components.SubmissionStatusCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.asHeading
+import com.aghourservices.ui.components.categoryLine
 import com.aghourservices.ui.components.firmStatusBadge
 import com.aghourservices.ui.components.openDialer
 import com.aghourservices.ui.components.openMap
@@ -227,7 +229,16 @@ private fun FirmDetailContent(
             SubmissionStatusCard(firmStatusBadge(firm), pending = firm.status == "pending", rejectionReason = firm.rejectionReason)
         }
 
-        Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
+            Text(
+                categoryLine(firm.category.name, firm.address),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
         val phone = firm.phone?.takeIf { it.isNotBlank() }
         val whatsappNumber = firm.whatsapp?.takeIf { it.isNotBlank() } ?: phone
@@ -275,12 +286,18 @@ private fun FirmDetailContent(
             }
         }
 
-        HorizontalDivider(color = c.line, thickness = 1.dp)
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            InfoLine(Icons.Outlined.Place, firm.address)
-            InfoLine(Icons.Outlined.Schedule, firm.workingHours)
-            InfoLine(Icons.Outlined.PhoneAndroid, firm.phone)
+        // Contact details in one card, as in the designs. A missing value is left out, not shown as "—".
+        val details = listOf(
+            Icons.Outlined.Place to firm.address,
+            Icons.Outlined.Schedule to firm.workingHours,
+            Icons.Outlined.PhoneAndroid to firm.phone,
+        ).mapNotNull { (icon, value) -> value?.takeIf { it.isNotBlank() }?.let { icon to it } }
+        if (details.isNotEmpty()) {
+            SurfaceCard(padding = 12.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    details.forEach { (icon, value) -> InfoLine(icon, value) }
+                }
+            }
         }
 
         firm.description?.takeIf { it.isNotBlank() }?.let { desc ->
@@ -303,7 +320,10 @@ private val MapLight = Color(0xFFD1242F)
 private val MapDark = Color(0xFFFF7B72)
 private val WhatsAppGreen = Color(0xFF25D366)
 
-/** Call / location / WhatsApp tile: the icon in its own colour on a light tint of it; grey when unavailable. */
+/**
+ * Call / location / WhatsApp tile. The tile itself is neutral like every card in the designs; only the
+ * icon keeps its own colour, so the three actions stay recognisable. Grey when unavailable.
+ */
 @Composable
 private fun ActionTile(icon: Painter, label: String, color: Color, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Aghour.colors
@@ -311,8 +331,8 @@ private fun ActionTile(icon: Painter, label: String, color: Color, enabled: Bool
     Column(
         modifier
             .clip(shape)
-            .background(if (enabled) color.copy(alpha = if (c.isDark) 0.16f else 0.10f) else c.surface)
-            .border(1.dp, if (enabled) color.copy(alpha = 0.35f) else c.line, shape)
+            .background(c.surface)
+            .border(1.dp, c.line, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -324,10 +344,10 @@ private fun ActionTile(icon: Painter, label: String, color: Color, enabled: Bool
 }
 
 @Composable
-private fun InfoLine(icon: ImageVector, value: String?) {
+private fun InfoLine(icon: ImageVector, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = Aghour.colors.goldInk, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(value?.takeIf { it.isNotBlank() } ?: "—", style = MaterialTheme.typography.bodyMedium, color = Aghour.colors.ink)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Aghour.colors.ink)
     }
 }

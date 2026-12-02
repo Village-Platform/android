@@ -285,7 +285,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)?
 }
 
 /**
- * Filter chips row: selected = gold, others = soft grey (surface2). [icons] adds an icon per option;
+ * Filter chips row, compact as in the designs: selected = gold, others = soft grey (surface2). [icons] adds an icon per option;
  * an option mapped to null shows the app logo mark (category without an image). [imageUrls] shows
  * the category image instead, with the logo while it loads or if it fails (see [CategoryImage]).
  */
@@ -311,7 +311,7 @@ fun <T> FilterChipsRow(
     LazyRow(
         state = listState,
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(options, key = { it.first.toString() }) { (value, label) ->
             val isSelected = value == selected
@@ -321,20 +321,20 @@ fun <T> FilterChipsRow(
                     .clip(RoundedCornerShape(50))
                     .background(if (isSelected) c.gold else c.surface2)
                     .clickable { onSelect(value) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val imageUrl = imageUrls[value]
                 if (imageUrl != null) {
-                    CategoryImage(imageUrl, 32.dp, Modifier.clip(RoundedCornerShape(8.dp)))
-                    Spacer(Modifier.width(8.dp))
+                    CategoryImage(imageUrl, 22.dp, Modifier.clip(RoundedCornerShape(6.dp)))
+                    Spacer(Modifier.width(6.dp))
                 } else if (value in icons) {
                     val icon = icons[value]
-                    if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
-                    else BrandMark(Modifier.size(24.dp))
-                    Spacer(Modifier.width(8.dp))
+                    if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+                    else BrandMark(Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
                 }
-                Text(label, color = fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+                Text(label, color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -200,7 +200,6 @@ private fun BellButton(unread: Int, onClick: () -> Unit) {
                 .size(42.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(c.surface2)
-                .border(1.dp, c.line, RoundedCornerShape(14.dp))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
