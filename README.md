@@ -68,7 +68,7 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
   light = white page, black text, grey fields, mint green `#10B981` actions;
   dark = GitHub Dark greys (page `#0D1117`, cards `#161B22`, borders `#30363D`, text `#E6EDF3`), mint green `#34D399` actions.
 - Theme: follows the phone's dark mode by default ("حسب الجهاز"); Light or Dark can be forced in
-  Settings (Profile → المظهر). Saved on the device in `SettingsStore` (survives logout).
+  a dialog from حسابي → المظهر (`ui/settings/ThemeDialog.kt`). Saved on the device in `SettingsStore` (survives logout).
 - Font: Noto Sans Arabic, as on the admin dashboard; one static file per weight
   (`res/font/noto_sans_arabic_regular.ttf` … `noto_sans_arabic_black.ttf`, cut from
   the variable font, because Android rendered the variable file as Regular for every weight; SIL Open
@@ -122,7 +122,7 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 | Pay | InstaPay / Vodafone Cash account with copy button, transfer reference → sends the request |
 | Profile | Subscription progress (days left) or "subscribe now", menu, logout with confirmation |
 | Notifications | All / unread chips, unread rows tinted gold, mark one or all as read |
-| Settings | Appearance: light / dark / follow the phone |
+| Appearance (dialog from حسابي) | Light / dark / follow the phone |
 | Payments / My firms / My articles / Change password | From the profile menu. My firms and My articles list the user's own submissions in every state (pending, rejected, draft, scheduled, published) with a status badge |
 | Firm form | Any signed-in user: create from the + button or the profile, edit from their own firm's page (which also has delete with confirmation). New and edited firms go to review |
 | Article form | Any signed-in user: create from the + button, the profile or My articles; edit from their own article's page (which also has delete with confirmation). Title, kind and text only: users never set a status (the server's review decides when it goes live). New articles, and edits of approved or rejected ones, go to review |

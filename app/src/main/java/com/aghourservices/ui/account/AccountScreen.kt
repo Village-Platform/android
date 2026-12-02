@@ -61,6 +61,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.BuildConfig
 import com.aghourservices.R
+import com.aghourservices.ui.settings.ThemeDialog
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.UserDto
@@ -129,7 +130,6 @@ fun AccountScreen(
     onChangePassword: () -> Unit,
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
-    onSettings: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
     val container = appContainer()
@@ -140,13 +140,14 @@ fun AccountScreen(
     val c = Aghour.colors
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showTheme by rememberSaveable { mutableStateOf(false) }
     StatusBarIcons()
 
     LaunchedEffect(user?.id) { if (user != null) vm.refresh() }
 
     val current = user
     if (current == null) {
-        GuestProfile(onLogin, onRegister, onSettings, onNotifications = onNotifications, onAbout = { showAbout = true })
+        GuestProfile(onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
     } else {
         // Adding a firm or an article lives on the main + button and in My firms / My articles, and
         // the subscription card opens the plans, so none of those repeat here as rows.
@@ -169,7 +170,7 @@ fun AccountScreen(
                 MenuGroup(R.string.section_app) {
                     MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
                     MenuDivider()
-                    MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onSettings)
+                    MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null) { showTheme = true }
                     MenuDivider()
                     MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null) { showAbout = true }
                 }
@@ -202,6 +203,7 @@ fun AccountScreen(
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.cancel), color = c.ink) } },
         )
     }
+    if (showTheme) ThemeDialog(onDismiss = { showTheme = false })
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
@@ -285,7 +287,7 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
 }
 
 @Composable
-private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onSettings: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
+private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onAppearance: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
     val c = Aghour.colors
     Column(
         Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState()).statusBarsPadding().padding(20.dp),
@@ -302,7 +304,7 @@ private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onSettings
         MenuGroup(R.string.section_app) {
             MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
             MenuDivider()
-            MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onSettings)
+            MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
             MenuDivider()
             MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
         }

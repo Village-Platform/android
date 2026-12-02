@@ -99,7 +99,7 @@ ViewModel.
 - **Colors** come from the design tokens: `val c = Aghour.colors`, then `c.page`, `c.surface`,
   `c.surface2`, `c.ink`, `c.muted`, `c.line`, `c.gold`, `c.goldInk`, `c.brand`, `c.ok`, `c.bad`
   (`ui/theme/Theme.kt`). Light and dark palettes exist; the user picks Light / Dark / System in
-  Settings (`SettingsStore`). Never hard-code a colour for page content. The fixed `Forest`, `Gold`,
+  the appearance dialog in حسابي (`ThemeDialog`, saved by `SettingsStore`). Never hard-code a colour for page content. The fixed `Forest`, `Gold`,
   `Cream` vals are only for the welcome artwork and text drawn over photos.
 - **Icons** are Material icons (`Icons.Outlined.*`, `material-icons-extended`), tinted with a token —
   never emoji. Notification icons map server keys in `Common.kt` (`notificationIcon`).

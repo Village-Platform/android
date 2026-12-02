@@ -108,7 +108,6 @@ import com.aghourservices.ui.owner.NotificationsScreen
 import com.aghourservices.ui.owner.PaymentsScreen
 import com.aghourservices.ui.owner.PayScreen
 import com.aghourservices.ui.owner.PlansScreen
-import com.aghourservices.ui.settings.SettingsScreen
 import com.aghourservices.ui.theme.Aghour
 import com.aghourservices.ui.welcome.LaunchScreen
 import com.aghourservices.ui.welcome.WelcomeScreen
@@ -158,8 +157,6 @@ data object DeleteAccountRoute
 data object MyFirmsRoute
 @Serializable
 data object MyArticlesRoute
-@Serializable
-data object SettingsRoute
 
 // Submissions by signed-in users: their own firms and articles. Moderation lives in the dashboard.
 @Serializable
@@ -465,7 +462,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onChangePassword = { nav.go(ChangePasswordRoute) },
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
-                    onSettings = { nav.go(SettingsRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                 )
             }
@@ -565,10 +561,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
                     onAddArticle = { nav.go(NewArticleRoute) },
                 )
-            }
-            composable<SettingsRoute> {
-                SettingsScreen(
-                    onBack = { nav.back() })
             }
 
             // ---- Submissions: the user's own firms and articles; both go to review in the dashboard ----
