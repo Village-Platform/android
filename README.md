@@ -66,7 +66,8 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 
 - Design tokens in `ui/theme/Theme.kt` (`Aghour.colors`), one palette per theme:
   light = white page, black text, grey fields, mint green `#10B981` actions;
-  dark = GitHub Dark greys (page `#0D1117`, cards `#161B22`, borders `#30363D`, text `#E6EDF3`), mint green `#34D399` actions.
+  dark = GitHub Dark (page `#0D1117`, cards `#161B22`, fields `#21262D`, borders `#30363D`, text `#E6EDF3` / `#9198A1`),
+  GitHub green `#238636` actions (`#3FB950` green text), `#D29922` gold, `#F85149` errors — same values in the admin dashboard and the PWA.
 - Theme: follows the phone's dark mode by default ("حسب الجهاز"); Light or Dark can be forced in
   a dialog from حسابي → المظهر (`ui/settings/ThemeDialog.kt`). Saved on the device in `SettingsStore` (survives logout).
 - Font: Noto Sans Arabic, as on the admin dashboard; one static file per weight

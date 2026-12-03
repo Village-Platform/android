@@ -333,8 +333,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 FloatingActionButton(
                     onClick = { showCreateSheet = true },
                     shape = RoundedCornerShape(16.dp),
-                    containerColor = c.gold,
-                    contentColor = c.onGold,
+                    containerColor = c.primary,
+                    contentColor = c.onPrimary,
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.create_content))
                 }
@@ -366,8 +366,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                                 colors = NavigationBarItemDefaults.colors(
                                     // The designs mark the active tab by colour alone, with no pill behind the icon.
                                     indicatorColor = Color.Transparent,
-                                    selectedIconColor = c.goldInk,
-                                    selectedTextColor = c.goldInk,
+                                    selectedIconColor = c.brand,
+                                    selectedTextColor = c.brand,
                                     unselectedIconColor = c.muted,
                                     unselectedTextColor = c.muted,
                                 ),
@@ -697,10 +697,10 @@ private fun CreateOptionCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(c.gold.copy(alpha = 0.14f)),
+                    .background(c.primary.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = c.goldInk, modifier = Modifier.size(22.dp))
+                Icon(icon, contentDescription = null, tint = c.brand, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Palette from the screen designs (ajhour_screens.html) -->
+    <!-- Fixed brand colours (logo green and gold, cream), as Forest / LogoGold / Cream in Theme.kt -->
     <color name="brand_green">#FF0B3727</color>
     <color name="brand_green_dark">#FF031F17</color>
-    <color name="brand_gold">#FF10B981</color>
-    <color name="brand_cream">#FFFAF5EC</color>
+    <color name="brand_gold">#FFC48A34</color>
+    <color name="brand_cream">#FFF4ECD9</color>
     <color name="ic_launcher_background">#FFFFFFFF</color>
     <!-- Window backgrounds = the "page" design token in each theme -->
-    <color name="page_light">#FFFFFFFF</color>
+    <color name="page_light">#FFF6F7F5</color>
     <color name="page_dark">#FF0D1117</color>
 </resources>

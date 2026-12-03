@@ -163,7 +163,7 @@ fun NotificationsScreen(
                 TextButton(onClick = {
                     container.analytics.log(AnalyticsEvent.MarkAllNotificationsRead)
                     vm.markAllRead()
-                }) { Text(stringResource(R.string.mark_all_read), color = c.goldInk) }
+                }) { Text(stringResource(R.string.mark_all_read), color = c.brand) }
             }
         })
         if (state.items.isNotEmpty()) {
@@ -200,7 +200,7 @@ fun NotificationsScreen(
                     if (state.loadingMore) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(28.dp), color = c.gold)
+                                CircularProgressIndicator(Modifier.size(28.dp), color = c.primary)
                             }
                         }
                     }
@@ -220,7 +220,7 @@ private fun NotificationRow(n: NotificationDto, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (n.read) c.surface else c.gold.copy(alpha = 0.10f))
+            .background(if (n.read) c.surface else c.highlight)
             .border(1.dp, if (n.read) c.line else c.gold.copy(alpha = 0.40f), shape)
             .clickable(onClick = onClick)
             .padding(12.dp),

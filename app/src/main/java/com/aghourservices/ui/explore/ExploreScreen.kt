@@ -117,9 +117,9 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, bottomClearance: androidx.comp
                     unfocusedContainerColor = c.surface2,
                     focusedTextColor = c.ink,
                     unfocusedTextColor = c.ink,
-                    focusedBorderColor = c.gold,
+                    focusedBorderColor = c.primary,
                     unfocusedBorderColor = c.line,
-                    cursorColor = c.gold,
+                    cursorColor = c.primary,
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); vm.reload() }),
@@ -177,7 +177,7 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, bottomClearance: androidx.comp
                         if (state.loadingMore) {
                             item {
                                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(Modifier.size(28.dp), color = c.gold)
+                                    CircularProgressIndicator(Modifier.size(28.dp), color = c.primary)
                                 }
                             }
                         }

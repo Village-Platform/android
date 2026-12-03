@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -212,13 +211,13 @@ private fun BellButton(unread: Int, onClick: () -> Unit) {
                     .offset(x = 6.dp, y = (-6).dp)
                     .size(20.dp)
                     .clip(CircleShape)
-                    .background(c.bad)
+                    .background(c.gold)
                     .border(1.5.dp, c.surface, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = if (unread > 9) "9+" else "$unread",
-                    color = Color.White,
+                    color = c.onGold,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
                     maxLines = 1,

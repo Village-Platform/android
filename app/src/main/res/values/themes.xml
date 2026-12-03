@@ -4,7 +4,7 @@
         <item name="android:windowBackground">@color/page_light</item>
     </style>
 
-    <!-- Splash: the logo mark on the page colour (white / GitHub-dark). Mark has no icon background:
+    <!-- Splash: the logo mark on the page colour (Theme.kt LightPalette / DarkPalette page). Mark has no icon background:
          288dp canvas, content inside the central 192dp circle (drawable[-night]-nodpi/splash_mark). -->
     <style name="Theme.Aghour.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/page_light</item>

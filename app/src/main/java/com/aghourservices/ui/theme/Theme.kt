@@ -25,18 +25,29 @@ import androidx.core.view.WindowCompat
 import com.aghourservices.data.settings.ThemeMode
 
 // Fixed brand colours: used where the colour must not follow the theme
-// (welcome artwork, text and buttons drawn over photos).
+// (welcome artwork, text and buttons drawn over photos). A button over a photo uses
+// LightPalette.primary / onPrimary, so it reads the same in both themes.
 val Forest = Color(0xFF0B3727)
-val MintGreen = Color(0xFF10B981)
-val Gold = MintGreen // Alias for green/mint green across the app
+val LogoGold = Color(0xFFC48A34)
 val Cream = Color(0xFFF4ECD9)
 
 /**
- * Design tokens from the screen designs (light / dark). Screens use these names,
- * never raw colours, so both themes stay correct:
- * page = screen background, surface = cards, surface2 = fields/chips/tiles,
- * ink = text, muted = secondary text, line = borders, gold = call to action,
- * goldInk = gold text, brand = tinted icon tiles, ok / bad = status.
+ * Design tokens, shared with the admin dashboard and the PWA (light / dark). Screens use these
+ * names, never raw colours, so both themes stay correct. Each colour means one thing:
+ *
+ * - Neutrals: page = screen background, surface = cards, surface2 = fields/chips/tiles,
+ *   ink = text, muted = secondary text, line = borders.
+ * - Green = action and selection: primary fills buttons, the selected chip/tab/segment, switches,
+ *   radios, spinners, focus rings and FABs, with onPrimary for text/icons on it; brand is green
+ *   text or an icon on a surface (links, the active tab label, tinted icons).
+ * - Gold = "waiting for you", used sparingly: unread counts and dots, pending review, a scheduled
+ *   or expiring subscription. gold fills, onGold is text on it, goldInk is gold text on a surface
+ *   or on highlight, highlight is the soft gold wash.
+ * - ok = success (approved, active, saved). bad = errors and destructive actions only; a pending
+ *   count is never red.
+ *
+ * Text pairs with checked contrast: ink/muted on page, surface, surface2; onPrimary on primary;
+ * onGold on gold; goldInk on surface and highlight; brand on surface. Do not pair others for text.
  */
 @Immutable
 data class AghourColors(
@@ -46,43 +57,52 @@ data class AghourColors(
     val ink: Color,
     val muted: Color,
     val line: Color,
+    val primary: Color,
+    val onPrimary: Color,
+    val brand: Color,
     val gold: Color,
     val goldInk: Color,
-    val brand: Color,
+    val onGold: Color,
+    val highlight: Color,
     val ok: Color,
     val bad: Color,
     val isDark: Boolean,
-) {
-    /** Text on an action button (black in both themes). */
-    val onGold: Color get() = Color.Black
-}
+)
 
 val LightPalette = AghourColors(
-    page = Color(0xFFFFFFFF),
+    page = Color(0xFFF6F7F5),
     surface = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFF5F5F5),
-    ink = Color(0xFF000000),
-    muted = Color(0xFF525252),
-    line = Color(0xFFE2E2E2),
-    gold = MintGreen,
-    goldInk = Color(0xFF047857),
-    brand = Forest,
+    surface2 = Color(0xFFF0F2EF),
+    ink = Color(0xFF161B18),
+    muted = Color(0xFF5A625D),
+    line = Color(0xFFE0E4E0),
+    primary = Color(0xFF0E6648),
+    onPrimary = Color(0xFFFFFFFF),
+    brand = Color(0xFF0B573E),
+    gold = Color(0xFFC48A34),
+    goldInk = Color(0xFF855814),
+    onGold = Color(0xD9000000),
+    highlight = Color(0xFFFAF3E4),
     ok = Color(0xFF1F7A4D),
     bad = Color(0xFFB3402F),
     isDark = false,
 )
 
-/** GitHub Dark greys (canvas #0D1117, subtle #161B22, border #30363D…) with the brand mint green for actions. */
+/** GitHub Dark (Primer dark default): its canvas greys, borders and text, with its green, yellow and red for the roles. */
 val DarkPalette = AghourColors(
     page = Color(0xFF0D1117),
     surface = Color(0xFF161B22),
     surface2 = Color(0xFF21262D),
     ink = Color(0xFFE6EDF3),
-    muted = Color(0xFF8B949E),
+    muted = Color(0xFF9198A1),
     line = Color(0xFF30363D),
-    gold = Color(0xFF34D399),
-    goldInk = Color(0xFF6EE7B7),
-    brand = Forest,
+    primary = Color(0xFF238636),
+    onPrimary = Color(0xFFFFFFFF),
+    brand = Color(0xFF3FB950),
+    gold = Color(0xFFD29922),
+    goldInk = Color(0xFFE3B341),
+    onGold = Color(0xD9000000),
+    highlight = Color(0xFF2E2A1E),
     ok = Color(0xFF3FB950),
     bad = Color(0xFFF85149),
     isDark = true,
@@ -99,7 +119,8 @@ object Aghour {
 /** Material components (dialogs, radio buttons, pull-to-refresh…) take their colours from the same tokens. */
 private fun AghourColors.toMaterial() = if (isDark) {
     darkColorScheme(
-        primary = gold, onPrimary = onGold, secondary = gold, onSecondary = onGold,
+        primary = primary, onPrimary = onPrimary, secondary = primary, onSecondary = onPrimary,
+        tertiary = gold, onTertiary = onGold,
         background = page, onBackground = ink, surface = surface, onSurface = ink,
         surfaceVariant = surface2, onSurfaceVariant = muted,
         surfaceContainerLowest = page, surfaceContainerLow = surface, surfaceContainer = surface,
@@ -108,7 +129,8 @@ private fun AghourColors.toMaterial() = if (isDark) {
     )
 } else {
     lightColorScheme(
-        primary = gold, onPrimary = onGold, secondary = gold, onSecondary = onGold,
+        primary = primary, onPrimary = onPrimary, secondary = primary, onSecondary = onPrimary,
+        tertiary = gold, onTertiary = onGold,
         background = page, onBackground = ink, surface = surface, onSurface = ink,
         surfaceVariant = surface2, onSurfaceVariant = muted,
         surfaceContainerLowest = page, surfaceContainerLow = surface, surfaceContainer = surface,

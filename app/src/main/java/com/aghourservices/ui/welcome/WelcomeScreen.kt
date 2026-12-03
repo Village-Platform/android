@@ -27,7 +27,7 @@ import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.StatusBarIcons
 import com.aghourservices.ui.theme.Cream
 import com.aghourservices.ui.theme.Forest
-import com.aghourservices.ui.theme.Gold
+import com.aghourservices.ui.theme.LightPalette
 import com.aghourservices.ui.theme.Tajawal
 
 /** First launch only: the splash artwork with a "start" button between the logo and the village skyline. */
@@ -58,9 +58,12 @@ fun WelcomeScreen(onStart: () -> Unit, onLogin: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(14.dp))
-            GoldButton(stringResource(R.string.start_now), onStart, fontFamily = Tajawal, modifier = Modifier.height(54.dp))
+            GoldButton(
+                stringResource(R.string.start_now), onStart, fontFamily = Tajawal, modifier = Modifier.height(54.dp),
+                containerColor = LightPalette.primary, contentColor = LightPalette.onPrimary,
+            )
             TextButton(onClick = onLogin) {
-                Text(stringResource(R.string.have_account_login), color = Gold, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.have_account_login), color = Cream, fontFamily = Tajawal, fontWeight = FontWeight.Bold)
             }
         }
     }
