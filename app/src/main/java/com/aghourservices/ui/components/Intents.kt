@@ -26,6 +26,10 @@ fun Context.openWhatsApp(number: String) {
 fun Context.openMap(lat: Double, lng: Double, label: String) =
     startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(label)})")))
 
+/** Open a URL already validated by its caller, using the platform's normal browser chooser. */
+fun Context.openWebUrl(url: String) =
+    startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
 fun Context.shareText(text: String) =
     startSafely(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
 

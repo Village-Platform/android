@@ -51,6 +51,8 @@ class HomeViewModel(
             val categories = async { catalog.categories(refresh) }
             val firms = async { catalog.featuredFirms(count = 4) }
             val news = async { catalog.articles(page = 1, perPage = 3) }
+            val banners = async { catalog.homeBanners() }
+            val ads = async { catalog.firmAds() }
 
             when (val result = categories.await()) {
                 is ApiResult.Success -> _state.update { it.copy(categories = result.data) }
@@ -61,6 +63,8 @@ class HomeViewModel(
                 _state.update { it.copy(featuredFirms = r.data.data.distinctBy(FirmDto::id)) }
             }
             (news.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(latestNews = r.data.data) } }
+            (banners.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(banners = r.data) } }
+            (ads.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(ads = r.data) } }
             _state.update { it.copy(loading = false, refreshing = false) }
         }
     }

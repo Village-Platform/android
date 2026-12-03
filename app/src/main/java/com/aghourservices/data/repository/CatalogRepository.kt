@@ -5,9 +5,13 @@ import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.remote.FirmAdDto
+import com.aghourservices.data.remote.HomeBannerDto
 import com.aghourservices.data.remote.ListResponse
 import com.aghourservices.data.remote.safeApiCall
 import kotlinx.serialization.json.Json
+import com.aghourservices.BuildConfig
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /** Public browsing data: categories, firms and news. */
 class CatalogRepository(private val api: AghourApi, private val json: Json) {
@@ -22,6 +26,51 @@ class CatalogRepository(private val api: AghourApi, private val json: Json) {
         cachedCategories?.takeIf { !refresh }?.let { return ApiResult.Success(it) }
         return safeApiCall(json) { api.categories().data }
             .also { if (it is ApiResult.Success) cachedCategories = it.data }
+    }
+
+    suspend fun homeBanners(): ApiResult<List<com.aghourservices.ui.home.HomeBannerItem>> =
+        safeApiCall(json) { api.homeBanners().data }
+            .mapData { banners ->
+                banners.sortedBy(HomeBannerDto::position).map { banner ->
+                    com.aghourservices.ui.home.HomeBannerItem(
+                        id = banner.id.toString(),
+                        imageUrl = resolveImageUrl(banner.imageUrl),
+                        title = banner.title,
+                        description = banner.description,
+                        destination = banner.destination?.takeIf(String::isNotBlank),
+                    )
+                }
+            }
+
+    suspend fun firmAds(): ApiResult<List<com.aghourservices.ui.home.HomeAdItem>> =
+        safeApiCall(json) { api.firmAds().data }
+            .mapData { ads ->
+                ads.sortedBy(FirmAdDto::position).map { ad ->
+                    val firm = ad.firm
+                    com.aghourservices.ui.home.HomeAdItem(
+                        firm = FirmDto(
+                            id = firm.id,
+                            name = firm.name,
+                            description = firm.description,
+                            phone = firm.phone,
+                            whatsapp = firm.whatsapp,
+                            address = firm.address,
+                            latitude = firm.latitude,
+                            longitude = firm.longitude,
+                            workingHours = firm.workingHours,
+                            category = firm.category,
+                            // Ads expose public firms, and this endpoint omits the status property.
+                        ),
+                    )
+                }
+            }
+
+    private fun resolveImageUrl(path: String): String =
+        BuildConfig.API_BASE_URL.toHttpUrl().resolve(path)?.toString() ?: path
+
+    private inline fun <T, R> ApiResult<T>.mapData(transform: (T) -> R): ApiResult<R> = when (this) {
+        is ApiResult.Success -> ApiResult.Success(transform(data))
+        is ApiResult.Failure -> this
     }
 
     suspend fun categoryFirms(categoryId: Long, query: String?, page: Int): ApiResult<ListResponse<FirmDto>> =

@@ -15,6 +15,18 @@ import retrofit2.http.Query
 /** Rails API under /api/v1 (see aghour_services README). Null query params are omitted. */
 interface AghourApi {
 
+    @GET("home_banners")
+    suspend fun homeBanners(
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 12,
+    ): ListResponse<HomeBannerDto>
+
+    @GET("firm_ads")
+    suspend fun firmAds(
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 12,
+    ): ListResponse<FirmAdDto>
+
     @GET("categories")
     suspend fun categories(
         @Query("page") page: Int = 1,

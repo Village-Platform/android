@@ -76,6 +76,7 @@ fun HomeScreen(
     onExplore: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
     onArticleClick: (ArticleDto) -> Unit,
+    onBannerClick: (String?) -> Unit,
     onSeeAllNews: () -> Unit,
     /** Extra space under the content for the floating create button. */
     bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
@@ -168,7 +169,11 @@ fun HomeScreen(
             )
 
             // Data-driven banners are hidden until a real banner source is connected.
-            HomeBannersSection(state.banners, Modifier.padding(horizontal = 16.dp))
+            HomeBannersSection(
+                banners = state.banners,
+                onBannerClick = onBannerClick,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
 
             // Advertisements have their own section and remain hidden until real ad data exists.
             HomeAdsSection(
