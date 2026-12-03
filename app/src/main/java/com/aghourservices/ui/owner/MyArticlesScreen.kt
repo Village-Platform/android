@@ -131,7 +131,7 @@ fun MyArticlesScreen(onBack: () -> Unit, onArticleClick: (ArticleDto) -> Unit, o
 
     Column(Modifier.fillMaxSize().background(Aghour.colors.page)) {
         ScreenTitle(stringResource(R.string.my_articles), onBack = onBack) {
-            IconButton(onClick = onAddArticle) { Icon(Icons.Filled.Add, stringResource(R.string.add_article), tint = Aghour.colors.goldInk) }
+            IconButton(onClick = onAddArticle) { Icon(Icons.Filled.Add, stringResource(R.string.add_article), tint = Aghour.colors.brand) }
         }
         PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
             when {
@@ -154,7 +154,7 @@ fun MyArticlesScreen(onBack: () -> Unit, onArticleClick: (ArticleDto) -> Unit, o
                     if (state.loadingMore) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(28.dp), color = Aghour.colors.gold)
+                                CircularProgressIndicator(Modifier.size(28.dp), color = Aghour.colors.primary)
                             }
                         }
                     }

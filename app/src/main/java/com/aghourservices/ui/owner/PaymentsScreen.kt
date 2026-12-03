@@ -162,7 +162,7 @@ fun PaymentsScreen(onBack: () -> Unit) {
                     if (state.loadingMore) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(28.dp), color = c.gold)
+                                CircularProgressIndicator(Modifier.size(28.dp), color = c.primary)
                             }
                         }
                     }

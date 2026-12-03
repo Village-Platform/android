@@ -64,7 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aghourservices.ui.theme.Cairo
+import com.aghourservices.ui.theme.NotoSansArabic
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -108,7 +108,6 @@ import com.aghourservices.ui.owner.NotificationsScreen
 import com.aghourservices.ui.owner.PaymentsScreen
 import com.aghourservices.ui.owner.PayScreen
 import com.aghourservices.ui.owner.PlansScreen
-import com.aghourservices.ui.settings.SettingsScreen
 import com.aghourservices.ui.theme.Aghour
 import com.aghourservices.ui.welcome.LaunchScreen
 import com.aghourservices.ui.welcome.WelcomeScreen
@@ -116,7 +115,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import androidx.lifecycle.compose.currentStateAsState
-import com.aghourservices.ui.theme.Cairo
 import kotlin.time.Duration.Companion.milliseconds
 
 // ---- Type-safe routes ----
@@ -159,8 +157,6 @@ data object DeleteAccountRoute
 data object MyFirmsRoute
 @Serializable
 data object MyArticlesRoute
-@Serializable
-data object SettingsRoute
 
 // Submissions by signed-in users: their own firms and articles. Moderation lives in the dashboard.
 @Serializable
@@ -337,8 +333,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 FloatingActionButton(
                     onClick = { showCreateSheet = true },
                     shape = RoundedCornerShape(16.dp),
-                    containerColor = c.gold,
-                    contentColor = c.onGold,
+                    containerColor = c.primary,
+                    contentColor = c.onPrimary,
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.create_content))
                 }
@@ -362,15 +358,16 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                                 label = {
                                     Text(
                                         text = stringResource(tab.labelRes),
-                                        fontFamily = Cairo,
+                                        fontFamily = NotoSansArabic,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(
-                                    indicatorColor = c.gold.copy(alpha = 0.15f),
-                                    selectedIconColor = c.goldInk,
-                                    selectedTextColor = c.goldInk,
+                                    // The designs mark the active tab by colour alone, with no pill behind the icon.
+                                    indicatorColor = Color.Transparent,
+                                    selectedIconColor = c.brand,
+                                    selectedTextColor = c.brand,
                                     unselectedIconColor = c.muted,
                                     unselectedTextColor = c.muted,
                                 ),
@@ -465,7 +462,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onChangePassword = { nav.go(ChangePasswordRoute) },
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
-                    onSettings = { nav.go(SettingsRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                 )
             }
@@ -565,10 +561,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
                     onAddArticle = { nav.go(NewArticleRoute) },
                 )
-            }
-            composable<SettingsRoute> {
-                SettingsScreen(
-                    onBack = { nav.back() })
             }
 
             // ---- Submissions: the user's own firms and articles; both go to review in the dashboard ----
@@ -705,10 +697,10 @@ private fun CreateOptionCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(c.gold.copy(alpha = 0.14f)),
+                    .background(c.primary.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = c.goldInk, modifier = Modifier.size(22.dp))
+                Icon(icon, contentDescription = null, tint = c.brand, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

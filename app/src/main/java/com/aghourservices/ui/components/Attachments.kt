@@ -3,25 +3,33 @@ package com.aghourservices.ui.components
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
+import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.os.Build
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -29,13 +37,19 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,15 +58,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlin.math.min
 import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import coil3.compose.AsyncImage
@@ -153,7 +178,7 @@ private fun encodeForUpload(photo: Bitmap): ByteArray {
 
 private fun onWhite(photo: Bitmap): Bitmap =
     createBitmap(photo.width, photo.height).also {
-        Canvas(it).apply {
+        AndroidCanvas(it).apply {
             drawColor(android.graphics.Color.WHITE)
             drawBitmap(photo, 0f, 0f, null)
         }
@@ -275,7 +300,7 @@ fun AttachmentsEditor(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.add_images), tint = c.goldInk)
+                        Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.add_images), tint = c.brand)
                     }
                 }
             }
@@ -349,14 +374,318 @@ private fun ImageViewer(attachments: List<AttachmentDto>, start: Int, onClose: (
 
 /** The user's picture, or the letter avatar when there is none (or it fails to load). */
 @Composable
-fun UserAvatar(name: String, avatarUrl: String?, size: Dp = 56.dp) {
+fun UserAvatar(
+    name: String,
+    avatarUrl: String?,
+    size: Dp = 56.dp,
+    onClick: (() -> Unit)? = null,
+) {
     val url = apiAssetUrl(avatarUrl)
+    val shape = RoundedCornerShape(size * 0.28f)
+    val baseModifier = Modifier
+        .size(size)
+        .clip(shape)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+
     if (url == null) {
-        LetterAvatar(name, size)
+        Box(baseModifier) {
+            LetterAvatar(name, size)
+        }
         return
     }
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.28f))) {
+    Box(baseModifier) {
         LetterAvatar(name, size)
         AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
+}
+
+/** Decodes a Uri into an upright Bitmap (max 2048px) for cropping/editing. */
+suspend fun loadBitmapFromUri(context: Context, uri: Uri, maxPx: Int = 2048): Bitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+        val resolver = context.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        val largest = max(bounds.outWidth, bounds.outHeight)
+        if (largest <= 0) return@runCatching null
+
+        var sample = 1
+        while (largest / (sample * 2) >= maxPx) sample *= 2
+        val decoded = resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: return@runCatching null
+
+        val rotation = resolver.openInputStream(uri)?.use { exifRotation(it) } ?: 0
+        upright(decoded, 1f, rotation)
+    }.getOrNull()
+}
+
+/** Full-screen viewer for a single image (e.g. avatar) with pinch-to-zoom and pan. */
+@Composable
+fun SingleImageViewer(imageUrl: String?, onClose: () -> Unit) {
+    val url = apiAssetUrl(imageUrl) ?: return
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        var scale by remember { mutableFloatStateOf(1f) }
+        var offset by remember { mutableStateOf(Offset.Zero) }
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 4f)
+                        if (scale == 1f) {
+                            offset = Offset.Zero
+                        } else {
+                            offset += pan
+                        }
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offset.x,
+                        translationY = offset.y,
+                    ),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(16.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.2f))
+                    .clickable(onClick = onClose),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.Close, stringResource(R.string.close), tint = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+fun AvatarCropDialog(
+    bitmap: Bitmap,
+    onConfirm: (ByteArray) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var rotationDegrees by remember { mutableIntStateOf(0) }
+    var userScale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var processing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val c = Aghour.colors
+
+    val rotatedBitmap = remember(bitmap, rotationDegrees) {
+        if (rotationDegrees % 360 == 0) bitmap
+        else {
+            val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.95f))
+                .statusBarsPadding()
+                .navigationBarsPadding()
+        ) {
+            val screenWidthPx = constraints.maxWidth.toFloat()
+            val screenHeightPx = constraints.maxHeight.toFloat()
+            val cropSizePx = (min(screenWidthPx, screenHeightPx) * 0.75f).coerceAtMost(320.dp.value * density.density)
+
+            val bmpW = rotatedBitmap.width.toFloat()
+            val bmpH = rotatedBitmap.height.toFloat()
+
+            val baseScale = max(cropSizePx / bmpW, cropSizePx / bmpH)
+            val currentTotalScale = baseScale * userScale
+
+            val dispW = bmpW * currentTotalScale
+            val dispH = bmpH * currentTotalScale
+
+            val maxOffsetX = max(0f, (dispW - cropSizePx) / 2f)
+            val maxOffsetY = max(0f, (dispH - cropSizePx) / 2f)
+
+            val clampedOffset = Offset(
+                x = offset.x.coerceIn(-maxOffsetX, maxOffsetX),
+                y = offset.y.coerceIn(-maxOffsetY, maxOffsetY),
+            )
+
+            Column(Modifier.fillMaxSize()) {
+                // Header
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onCancel) {
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
+                    }
+                    Text(
+                        stringResource(R.string.crop_photo),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(48.dp))
+                }
+
+                // Interactive Crop Area
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .pointerInput(rotatedBitmap) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                userScale = (userScale * zoom).coerceIn(1f, 4f)
+                                offset += pan
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = rotatedBitmap.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size((cropSizePx / density.density).dp)
+                            .graphicsLayer(
+                                scaleX = userScale,
+                                scaleY = userScale,
+                                translationX = clampedOffset.x,
+                                translationY = clampedOffset.y,
+                            ),
+                    )
+
+                    Canvas(Modifier.fillMaxSize()) {
+                        val centerX = size.width / 2f
+                        val centerY = size.height / 2f
+                        val radius = cropSizePx / 2f
+
+                        val circlePath = Path().apply {
+                            addOval(Rect(center = Offset(centerX, centerY), radius = radius))
+                        }
+                        clipPath(circlePath, clipOp = ClipOp.Difference) {
+                            drawRect(Color.Black.copy(alpha = 0.7f))
+                        }
+
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.8f),
+                            radius = radius,
+                            center = Offset(centerX, centerY),
+                            style = Stroke(width = 2.dp.toPx()),
+                        )
+                    }
+                }
+
+                // Controls Footer
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = {
+                        rotationDegrees = (rotationDegrees + 90) % 360
+                        userScale = 1f
+                        offset = Offset.Zero
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.AutoMirrored.Outlined.RotateRight, contentDescription = null, tint = Color.White)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.rotate), color = Color.White)
+                        }
+                    }
+
+                    if (processing) {
+                        CircularProgressIndicator(color = c.primary)
+                    } else {
+                        GoldButton(
+                            text = stringResource(R.string.confirm),
+                            onClick = {
+                                processing = true
+                                scope.launch(Dispatchers.Default) {
+                                    val bytes = cropBitmapAndEncode(
+                                        rotatedBitmap = rotatedBitmap,
+                                        userScale = userScale,
+                                        offset = clampedOffset,
+                                        cropSizePx = cropSizePx,
+                                    )
+                                    withContext(Dispatchers.Main) {
+                                        processing = false
+                                        if (bytes != null) onConfirm(bytes) else onCancel()
+                                    }
+                                }
+                            },
+                            modifier = Modifier.width(130.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun cropBitmapAndEncode(
+    rotatedBitmap: Bitmap,
+    userScale: Float,
+    offset: Offset,
+    cropSizePx: Float,
+): ByteArray? {
+    return runCatching {
+        val bmpW = rotatedBitmap.width.toFloat()
+        val bmpH = rotatedBitmap.height.toFloat()
+
+        val baseScale = max(cropSizePx / bmpW, cropSizePx / bmpH)
+        val totalScale = baseScale * userScale
+
+        val dispW = bmpW * totalScale
+        val dispH = bmpH * totalScale
+
+        val dispX = (cropSizePx - dispW) / 2f + offset.x
+        val dispY = (cropSizePx - dispH) / 2f + offset.y
+
+        val cropW = (cropSizePx / totalScale).coerceAtMost(bmpW)
+        val cropH = (cropSizePx / totalScale).coerceAtMost(bmpH)
+
+        val cropX = (-dispX / totalScale).coerceIn(0f, bmpW - cropW)
+        val cropY = (-dispY / totalScale).coerceIn(0f, bmpH - cropH)
+
+        val intX = cropX.toInt().coerceIn(0, rotatedBitmap.width - 1)
+        val intY = cropY.toInt().coerceIn(0, rotatedBitmap.height - 1)
+        val intW = cropW.toInt().coerceIn(1, rotatedBitmap.width - intX)
+        val intH = cropH.toInt().coerceIn(1, rotatedBitmap.height - intY)
+
+        val cropped = Bitmap.createBitmap(rotatedBitmap, intX, intY, intW, intH)
+
+        val maxPx = 512f
+        val scale = (maxPx / max(cropped.width, cropped.height)).coerceAtMost(1f)
+        val scaled = if (scale < 1f) {
+            Bitmap.createScaledBitmap(cropped, (cropped.width * scale).toInt(), (cropped.height * scale).toInt(), true)
+        } else {
+            cropped
+        }
+
+        encodeForUpload(scaled)
+    }.getOrNull()
 }

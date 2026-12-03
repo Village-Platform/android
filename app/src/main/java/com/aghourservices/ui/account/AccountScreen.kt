@@ -61,6 +61,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.BuildConfig
 import com.aghourservices.R
+import com.aghourservices.ui.settings.ThemeDialog
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.UserDto
@@ -73,6 +74,7 @@ import com.aghourservices.ui.components.CheckLine
 import com.aghourservices.ui.components.Chevron
 import com.aghourservices.ui.components.GhostButton
 import com.aghourservices.ui.components.GoldButton
+import com.aghourservices.ui.components.SingleImageViewer
 import com.aghourservices.ui.components.UserAvatar
 import com.aghourservices.ui.components.MutedText
 import com.aghourservices.ui.components.ScreenTitle
@@ -129,7 +131,6 @@ fun AccountScreen(
     onChangePassword: () -> Unit,
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
-    onSettings: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
     val container = appContainer()
@@ -140,18 +141,24 @@ fun AccountScreen(
     val c = Aghour.colors
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var showTheme by rememberSaveable { mutableStateOf(false) }
+    var showFullAvatar by rememberSaveable { mutableStateOf(false) }
     StatusBarIcons()
 
     LaunchedEffect(user?.id) { if (user != null) vm.refresh() }
 
     val current = user
     if (current == null) {
-        GuestProfile(onLogin, onRegister, onSettings, onNotifications = onNotifications, onAbout = { showAbout = true })
+        GuestProfile(onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
     } else {
         // Adding a firm or an article lives on the main + button and in My firms / My articles, and
         // the subscription card opens the plans, so none of those repeat here as rows.
         Column(Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState())) {
-            ProfileHeader(current, onEditProfile)
+            ProfileHeader(
+                user = current,
+                onEdit = onEditProfile,
+                onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
+            )
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onPlans != null) SubscriptionCard(state, onPlans)
                 MenuGroup(R.string.section_my_content) {
@@ -169,7 +176,7 @@ fun AccountScreen(
                 MenuGroup(R.string.section_app) {
                     MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
                     MenuDivider()
-                    MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onSettings)
+                    MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null) { showTheme = true }
                     MenuDivider()
                     MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null) { showAbout = true }
                 }
@@ -202,19 +209,28 @@ fun AccountScreen(
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.cancel), color = c.ink) } },
         )
     }
+    if (showTheme) ThemeDialog(onDismiss = { showTheme = false })
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
             icon = { BrandLogo(Modifier.size(110.dp)) },
             text = { Text(stringResource(R.string.about_app_body, BuildConfig.VERSION_NAME), textAlign = TextAlign.Center) },
-            confirmButton = { TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.ok), color = c.goldInk) } },
+            confirmButton = { TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.ok), color = c.brand) } },
         )
+    }
+    val avatarUrl = current?.avatarUrl
+    if (showFullAvatar && avatarUrl != null) {
+        SingleImageViewer(imageUrl = avatarUrl, onClose = { showFullAvatar = false })
     }
 }
 
 /** Name, phone and picture; the whole header opens the profile editor. */
 @Composable
-private fun ProfileHeader(user: UserDto, onEdit: () -> Unit) {
+private fun ProfileHeader(
+    user: UserDto,
+    onEdit: () -> Unit,
+    onAvatarClick: (() -> Unit)? = null,
+) {
     val c = Aghour.colors
     Column(Modifier.statusBarsPadding()) {
         Row(
@@ -224,12 +240,15 @@ private fun ProfileHeader(user: UserDto, onEdit: () -> Unit) {
                 .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UserAvatar(user.name, user.avatarUrl, size = 56.dp)
+            UserAvatar(user.name, user.avatarUrl, size = 56.dp, onClick = onAvatarClick)
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(user.name, color = c.ink, style = MaterialTheme.typography.titleMedium)
                 Text("\u2066${user.phone}\u2069", color = c.muted, style = MaterialTheme.typography.bodySmall)
-                Text(stringResource(R.string.edit_profile), color = c.goldInk, style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.edit_profile), color = c.brand, style = MaterialTheme.typography.labelMedium)
             }
             Chevron()
         }
@@ -259,7 +278,7 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
         if (current != null) {
             val total = current.plan.durationDays.coerceAtLeast(1)
             val left = (current.daysLeft ?: 0).coerceIn(0, total)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.gold.copy(alpha = 0.10f)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.primary.copy(alpha = 0.10f)).padding(12.dp)) {
                 Row {
                     Text("باقة ${current.plan.name}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink, modifier = Modifier.weight(1f))
                     Text(stringResource(R.string.days_left, left), style = MaterialTheme.typography.labelMedium, color = c.ink)
@@ -268,7 +287,7 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
                 LinearProgressIndicator(
                     progress = { left.toFloat() / total },
                     modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-                    color = c.gold,
+                    color = c.primary,
                     trackColor = c.line,
                     strokeCap = StrokeCap.Round,
                     drawStopIndicator = {},
@@ -285,7 +304,7 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
 }
 
 @Composable
-private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onSettings: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
+private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onAppearance: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
     val c = Aghour.colors
     Column(
         Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState()).statusBarsPadding().padding(20.dp),
@@ -302,7 +321,7 @@ private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onSettings
         MenuGroup(R.string.section_app) {
             MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
             MenuDivider()
-            MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onSettings)
+            MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
             MenuDivider()
             MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
         }
@@ -332,7 +351,7 @@ private fun MenuRow(icon: ImageVector, title: String, trailing: String?, onClick
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = c.goldInk, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = c.brand, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink, modifier = Modifier.weight(1f))
         if (trailing != null) {

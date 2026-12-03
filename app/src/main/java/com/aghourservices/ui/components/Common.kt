@@ -90,7 +90,7 @@ fun kindLabel(kind: String): String = when (kind) {
 }
 
 fun kindTone(kind: String): BadgeTone = when (kind) {
-    "announcement" -> BadgeTone.Gold
+    "announcement" -> BadgeTone.Brand
     "article" -> BadgeTone.Gray
     else -> BadgeTone.Green
 }

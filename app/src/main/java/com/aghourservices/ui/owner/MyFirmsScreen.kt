@@ -1,6 +1,14 @@
 package com.aghourservices.ui.owner
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +47,11 @@ import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.ui.components.Badge
-import com.aghourservices.ui.components.FirmRow
+import com.aghourservices.ui.components.IconTile
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
+import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.firmIconUrl
 import com.aghourservices.ui.components.firmStatusBadge
@@ -142,7 +151,7 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
     Column(Modifier.fillMaxSize().background(Aghour.colors.page)) {
         ScreenTitle(stringResource(R.string.my_firms), onBack = onBack) {
             if (onAddFirm != null) {
-                IconButton(onClick = onAddFirm) { Icon(Icons.Filled.Add, stringResource(R.string.add_firm), tint = Aghour.colors.goldInk) }
+                IconButton(onClick = onAddFirm) { Icon(Icons.Filled.Add, stringResource(R.string.add_firm), tint = Aghour.colors.brand) }
             }
         }
         PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
@@ -157,21 +166,55 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(state.firms, key = { it.id }) { firm ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val (label, tone) = firmStatusBadge(firm)
-                            Badge(label, tone)
-                            FirmRow(firm, firmIconUrl(firm, state.categories), onClick = { onFirmClick(firm) })
-                        }
+                        MyFirmCard(firm, firmIconUrl(firm, state.categories), onClick = { onFirmClick(firm) })
                     }
                     if (state.loadingMore) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(28.dp), color = Aghour.colors.gold)
+                                CircularProgressIndicator(Modifier.size(28.dp), color = Aghour.colors.primary)
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * One of the owner's firms, as in the designs: icon, name and category with the status badge at the
+ * end, then a short note on what the status means for them (red when the firm was rejected).
+ */
+@Composable
+private fun MyFirmCard(firm: FirmDto, iconUrl: String?, onClick: () -> Unit) {
+    val c = Aghour.colors
+    val (label, tone) = firmStatusBadge(firm)
+    val note = when {
+        firm.isRejected -> stringResource(R.string.rejection_reason, firm.rejectionReason.orEmpty())
+        firm.status == "pending" -> stringResource(R.string.firm_review_note)
+        firm.status == "suspended" -> stringResource(R.string.my_firm_note_suspended)
+        else -> stringResource(R.string.my_firm_note_active)
+    }
+    SurfaceCard(onClick = onClick, padding = 12.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(iconUrl, size = 42.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(firm.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(firm.category.name, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
+            }
+            Spacer(Modifier.width(8.dp))
+            Badge(label, tone)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (firm.isRejected) c.bad else c.muted,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(if (firm.isRejected) c.bad.copy(alpha = 0.10f) else c.surface2, RoundedCornerShape(10.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
     }
 }
