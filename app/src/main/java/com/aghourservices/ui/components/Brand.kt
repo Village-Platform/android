@@ -233,27 +233,32 @@ fun IconTile(iconUrl: String?, size: Dp = 48.dp) {
     }
 }
 
-/** Gold rounded-square avatar with the first letter (profile). */
+/** Green rounded-square avatar with the first letter (profile). */
 @Composable
 fun LetterAvatar(text: String, size: Dp = 56.dp) {
     val c = Aghour.colors
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(c.gold),
+        Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(c.primary),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text.trim().take(1), color = c.onGold, fontWeight = FontWeight.Black, fontSize = (size.value * 0.42f).sp)
+        Text(text.trim().take(1), color = c.onPrimary, fontWeight = FontWeight.Black, fontSize = (size.value * 0.42f).sp)
     }
 }
 
-enum class BadgeTone { Green, Gold, Red, Gray }
+/**
+ * Green = success (ok), Gold = waiting for the user (pending review, scheduled), Red = errors and
+ * rejections, Brand = a green label that is not a success, Gray = neutral.
+ */
+enum class BadgeTone { Green, Gold, Red, Brand, Gray }
 
 @Composable
 fun Badge(text: String, tone: BadgeTone = BadgeTone.Green, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     val c = Aghour.colors
     val (bg, fg) = when (tone) {
         BadgeTone.Green -> c.ok.copy(alpha = 0.12f) to c.ok
-        BadgeTone.Gold -> c.gold.copy(alpha = 0.22f) to c.goldInk
+        BadgeTone.Gold -> c.highlight to c.goldInk
         BadgeTone.Red -> c.bad.copy(alpha = 0.12f) to c.bad
+        BadgeTone.Brand -> c.primary.copy(alpha = 0.12f) to c.brand
         BadgeTone.Gray -> c.surface2 to c.muted
     }
     Row(
@@ -276,7 +281,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)?
         if (action != null && onAction != null) {
             Text(
                 action,
-                color = c.goldInk,
+                color = c.brand,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(6.dp),
             )
@@ -315,11 +320,11 @@ fun <T> FilterChipsRow(
     ) {
         items(options, key = { it.first.toString() }) { (value, label) ->
             val isSelected = value == selected
-            val fg = if (isSelected) c.onGold else c.muted
+            val fg = if (isSelected) c.onPrimary else c.muted
             Row(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) c.gold else c.surface2)
+                    .background(if (isSelected) c.primary else c.surface2)
                     .clickable { onSelect(value) }
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -340,7 +345,7 @@ fun <T> FilterChipsRow(
     }
 }
 
-/** Segmented control (theme picker): selected = gold. A label may be empty when [icons] has an icon for it. */
+/** Segmented control (theme picker): selected = primary. A label may be empty when [icons] has an icon for it. */
 @Composable
 fun <T> Segmented(
     options: List<Pair<T, String>>,
@@ -359,11 +364,11 @@ fun <T> Segmented(
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
-            val fg = if (isSelected) c.onGold else c.muted
+            val fg = if (isSelected) c.onPrimary else c.muted
             Row(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) c.gold else Color.Transparent)
+                    .background(if (isSelected) c.primary else Color.Transparent)
                     .clickable { onSelect(value) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -407,22 +412,23 @@ fun GoldButton(
     loading: Boolean = false,
     enabled: Boolean = true,
     fontFamily: FontFamily? = null,
+    containerColor: Color = Aghour.colors.primary,
+    contentColor: Color = Aghour.colors.onPrimary,
 ) {
-    val c = Aghour.colors
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = modifier.fillMaxWidth().height(50.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = c.gold,
-            contentColor = c.onGold,
-            disabledContainerColor = c.gold.copy(alpha = 0.5f),
-            disabledContentColor = c.onGold.copy(alpha = 0.6f),
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor.copy(alpha = 0.5f),
+            disabledContentColor = contentColor.copy(alpha = 0.6f),
         ),
     ) {
         if (loading) {
-            CircularProgressIndicator(Modifier.size(22.dp), color = c.onGold, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(22.dp), color = contentColor, strokeWidth = 2.dp)
         } else {
             Text(
                 text,

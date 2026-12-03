@@ -154,13 +154,13 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(c.gold.copy(alpha = 0.15f))
-                        .border(1.dp, c.gold.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
+                        .background(c.primary.copy(alpha = 0.15f))
+                        .border(1.dp, c.primary.copy(alpha = 0.40f), RoundedCornerShape(16.dp))
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.plan_label), color = c.goldInk, style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(R.string.plan_label), color = c.brand, style = MaterialTheme.typography.labelSmall)
                         Text("${plan.name} · ${plan.durationDays} يوم", color = c.ink, style = MaterialTheme.typography.titleSmall)
                     }
                     Text(egp(plan.priceCents), color = c.ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
@@ -174,7 +174,7 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
                             .background(c.surface)
-                            .border(if (selected) 2.dp else 1.dp, if (selected) c.gold else c.line, RoundedCornerShape(16.dp))
+                            .border(if (selected) 2.dp else 1.dp, if (selected) c.primary else c.line, RoundedCornerShape(16.dp))
                             .clickable { vm.update { copy(method = pm.key) } }
                             .padding(12.dp),
                     ) {
@@ -182,7 +182,7 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                             Icon(
                                 if (pm.key == "instapay") Icons.Outlined.AccountBalance else Icons.Outlined.PhoneAndroid,
                                 contentDescription = null,
-                                tint = c.goldInk,
+                                tint = c.brand,
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.width(8.dp))
@@ -195,7 +195,7 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                             RadioButton(
                                 selected = selected,
                                 onClick = { vm.update { copy(method = pm.key) } },
-                                colors = RadioButtonDefaults.colors(selectedColor = c.goldInk, unselectedColor = c.muted),
+                                colors = RadioButtonDefaults.colors(selectedColor = c.primary, unselectedColor = c.muted),
                             )
                         }
                         if (selected && pm.account != null) {
@@ -214,7 +214,7 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                                     TextButton(onClick = {
                                         context.copyToClipboard(pm.name, pm.account)
                                         Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                                    }) { Text(stringResource(R.string.copy), color = c.goldInk) }
+                                    }) { Text(stringResource(R.string.copy), color = c.brand) }
                                 }
                                 Text(stringResource(R.string.amount, egp(plan.priceCents)), style = MaterialTheme.typography.bodySmall, color = c.ink)
                             }
@@ -257,7 +257,7 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
             onDismissRequest = onDone,
             title = { Text(stringResource(R.string.payment_sent_title)) },
             text = { Text(stringResource(R.string.payment_sent_body)) },
-            confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.ok), color = c.goldInk) } },
+            confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.ok), color = c.brand) } },
         )
     }
 }

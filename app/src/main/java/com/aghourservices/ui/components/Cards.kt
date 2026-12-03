@@ -49,6 +49,7 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.ui.theme.Aghour
+import com.aghourservices.ui.theme.LightPalette
 
 /**
  * Firm row (Explore / Home / My firms): category icon tile, name, "category · address", hours, quick call.
@@ -97,7 +98,7 @@ fun FirmRow(firm: FirmDto, iconUrl: String?, onClick: () -> Unit, modifier: Modi
                     .clickable { context.openDialer(phone) },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Call, contentDescription = stringResource(R.string.call), tint = c.goldInk, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.Call, contentDescription = stringResource(R.string.call), tint = c.brand, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -174,10 +175,9 @@ private fun ArticleMetadata(article: ArticleDto) {
     }
 }
 
-/** Big card for the newest item: village photo, dark gradient, gold badge and title. */
+/** Big card for the newest item: village photo, dark gradient, green badge and title. */
 @Composable
 fun FeaturedNewsCard(article: ArticleDto, badge: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Aghour.colors
     Box(
         modifier
             .fillMaxWidth()
@@ -193,14 +193,14 @@ fun FeaturedNewsCard(article: ArticleDto, badge: String, onClick: () -> Unit, mo
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))))
         Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-            // Solid gold over the photo: the soft badge tint is unreadable on a dark image.
+            // Solid fixed green over the photo: the soft badge tint is unreadable on a dark image.
             Row(
-                Modifier.background(c.gold, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp),
+                Modifier.background(LightPalette.primary, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.PushPin, contentDescription = null, tint = c.onGold, modifier = Modifier.size(12.dp))
+                Icon(Icons.Outlined.PushPin, contentDescription = null, tint = LightPalette.onPrimary, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(3.dp))
-                Text(badge, color = c.onGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text(badge, color = LightPalette.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(6.dp))
             Text(article.title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)

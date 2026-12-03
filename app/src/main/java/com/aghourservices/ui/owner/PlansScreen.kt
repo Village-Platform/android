@@ -110,18 +110,18 @@ private fun PlanCard(plan: SubscriptionPlanDto, highlighted: Boolean, onSubscrib
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (highlighted) c.gold.copy(alpha = 0.10f) else c.surface)
-            .border(2.dp, if (highlighted) c.gold else c.line, shape)
+            .background(if (highlighted) c.primary.copy(alpha = 0.10f) else c.surface)
+            .border(2.dp, if (highlighted) c.primary else c.line, shape)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 plan.name,
-                color = if (highlighted) c.goldInk else c.ink,
+                color = if (highlighted) c.brand else c.ink,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
-            if (highlighted) Badge(stringResource(R.string.most_popular), BadgeTone.Gold)
+            if (highlighted) Badge(stringResource(R.string.most_popular), BadgeTone.Brand)
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Text(egp(plan.priceCents), color = c.ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)

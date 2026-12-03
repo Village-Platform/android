@@ -273,7 +273,7 @@ fun LocationPicker(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.goldInk),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.brand),
                 ) {
                     Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -319,11 +319,11 @@ fun LocationPicker(
                     if (isFetchingLocation) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = c.gold,
+                            color = c.primary,
                             strokeWidth = 2.dp,
                         )
                     } else {
-                        Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.gold)
+                        Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.brand)
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
@@ -344,7 +344,7 @@ fun LocationPicker(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
                 ) {
-                    Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.gold)
+                    Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.brand)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.open_map_picker),
@@ -390,7 +390,7 @@ fun LocationPicker(
                     trailingIcon = {
                         if (pasteInput.isNotBlank()) {
                             TextButton(onClick = { applyPastedText(pasteInput) }) {
-                                Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.gold)
+                                Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.brand)
                             }
                         }
                     },
@@ -407,7 +407,7 @@ fun LocationPicker(
                         unfocusedContainerColor = c.surface2,
                         focusedTextColor = c.ink,
                         unfocusedTextColor = c.ink,
-                        focusedBorderColor = c.gold,
+                        focusedBorderColor = c.primary,
                         unfocusedBorderColor = c.line,
                         errorBorderColor = c.bad,
                     ),

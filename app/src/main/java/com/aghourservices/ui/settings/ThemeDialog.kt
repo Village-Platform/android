@@ -78,6 +78,6 @@ fun ThemeDialog(onDismiss: () -> Unit) {
                 MutedText(stringResource(R.string.theme_system_hint))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok), color = c.goldInk) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok), color = c.brand) } },
     )
 }

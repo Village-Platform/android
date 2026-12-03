@@ -88,7 +88,7 @@ fun FormField(
             trailingIcon = if (isPassword) {
                 {
                     TextButton(onClick = { visible = !visible }) {
-                        Text(stringResource(if (visible) R.string.hide_password else R.string.show_password), color = c.goldInk)
+                        Text(stringResource(if (visible) R.string.hide_password else R.string.show_password), color = c.brand)
                     }
                 }
             } else {
@@ -112,11 +112,11 @@ fun FormField(
                 errorContainerColor = c.surface2,
                 focusedTextColor = c.ink,
                 unfocusedTextColor = c.ink,
-                focusedBorderColor = c.gold,
+                focusedBorderColor = c.primary,
                 unfocusedBorderColor = c.line,
                 errorBorderColor = c.bad,
                 errorSupportingTextColor = c.bad,
-                cursorColor = c.gold,
+                cursorColor = c.primary,
             ),
         )
     }

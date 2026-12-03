@@ -245,7 +245,7 @@ private fun FirmDetailContent(
         val hasCoords = firm.latitude != null && firm.longitude != null
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val callColor = if (isDark) CallDark else CallLight
+            val callColor = c.brand
             val mapColor = if (isDark) MapDark else MapLight
 
             ActionTile(
@@ -313,9 +313,7 @@ private fun FirmDetailContent(
     }
 }
 
-// Action colours (light / dark shade): green call, red map pin, WhatsApp brand green.
-private val CallLight = Color(0xFF1A7F37)
-private val CallDark = Color(0xFF3FB950)
+// Action colours (light / dark shade): red map pin, WhatsApp brand green. Call uses the brand token.
 private val MapLight = Color(0xFFD1242F)
 private val MapDark = Color(0xFFFF7B72)
 private val WhatsAppGreen = Color(0xFF25D366)
@@ -346,7 +344,7 @@ private fun ActionTile(icon: Painter, label: String, color: Color, enabled: Bool
 @Composable
 private fun InfoLine(icon: ImageVector, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = Aghour.colors.goldInk, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, tint = Aghour.colors.brand, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Aghour.colors.ink)
     }

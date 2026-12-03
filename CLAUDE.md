@@ -96,11 +96,14 @@ ViewModel.
 - **Arabic text goes in `res/values/strings.xml`** and is read with `stringResource`. The only
   literals in Kotlin are the formatting/mapping helpers in `ui/components/Common.kt`
   (relative time, category / notification icons, status labels) and the fallbacks in `ApiResult.kt`.
-- **Colors** come from the design tokens: `val c = Aghour.colors`, then `c.page`, `c.surface`,
-  `c.surface2`, `c.ink`, `c.muted`, `c.line`, `c.gold`, `c.goldInk`, `c.brand`, `c.ok`, `c.bad`
-  (`ui/theme/Theme.kt`). Light and dark palettes exist; the user picks Light / Dark / System in
-  the appearance dialog in حسابي (`ThemeDialog`, saved by `SettingsStore`). Never hard-code a colour for page content. The fixed `Forest`, `Gold`,
-  `Cream` vals are only for the welcome artwork and text drawn over photos.
+- **Colors** come from the design tokens (shared with the admin dashboard and the PWA):
+  `val c = Aghour.colors`, then `c.page`, `c.surface`, `c.surface2`, `c.ink`, `c.muted`, `c.line`,
+  `c.primary`/`c.onPrimary`/`c.brand`, `c.gold`/`c.onGold`/`c.goldInk`/`c.highlight`, `c.ok`, `c.bad`
+  (`ui/theme/Theme.kt`). Green (`primary`, `brand` for text/icons) = action and selection; gold =
+  "waiting for you" (unread, pending review, scheduled); `bad` = errors only; `ok` = success. Light and dark palettes exist; the user picks Light / Dark / System in
+  the appearance dialog in حسابي (`ThemeDialog`, saved by `SettingsStore`). Never hard-code a colour for page content. The fixed `Forest`, `LogoGold`,
+  `Cream` vals (and `LightPalette.primary` for a button over a photo) are only for the welcome
+  artwork and text drawn over photos.
 - **Icons** are Material icons (`Icons.Outlined.*`, `material-icons-extended`), tinted with a token —
   never emoji. Notification icons map server keys in `Common.kt` (`notificationIcon`).
 - **Category icons are images from the API** (`icon_url`, relative to the API host → resolve with

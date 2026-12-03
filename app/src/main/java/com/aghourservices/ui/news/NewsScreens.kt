@@ -142,7 +142,7 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
                         if (state.loadingMore) {
                             item {
                                 Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(Modifier.size(28.dp), color = c.gold)
+                                    CircularProgressIndicator(Modifier.size(28.dp), color = c.primary)
                                 }
                             }
                         }
@@ -221,7 +221,7 @@ fun ArticleScreen(
             Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
         Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
-        Text(article.author.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.goldInk)
+        Text(article.author.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.brand)
         AttachmentsGallery(article.attachments)
         Text(article.body, style = MaterialTheme.typography.bodyLarge, color = c.ink)
 

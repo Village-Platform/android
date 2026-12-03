@@ -1,5 +1,6 @@
 package com.aghourservices.ui.owner
 
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -21,7 +22,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,14 +40,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.R
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.repository.AuthRepository
+import com.aghourservices.ui.components.AvatarCropDialog
 import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.GhostButton
 import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.ScreenTitle
+import com.aghourservices.ui.components.SingleImageViewer
 import com.aghourservices.ui.components.UserAvatar
 import com.aghourservices.ui.components.appContainer
-import com.aghourservices.ui.components.loadPhotoForUpload
+import com.aghourservices.ui.components.loadBitmapFromUri
 import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -110,6 +116,9 @@ fun EditProfileScreen(onBack: () -> Unit) {
     val unreadable = stringResource(R.string.error_image_unreadable)
     val c = Aghour.colors
 
+    var pendingBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var showFullAvatar by remember { mutableStateOf(false) }
+
     LaunchedEffect(state.done) {
         if (state.done) {
             Toast.makeText(context, saved, Toast.LENGTH_SHORT).show()
@@ -117,11 +126,10 @@ fun EditProfileScreen(onBack: () -> Unit) {
         }
     }
 
-    // A square-ish profile picture does not need more than 512px.
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            val jpeg = loadPhotoForUpload(context, uri, maxPx = 512)
-            if (jpeg == null) vm.onAvatarUnreadable(unreadable) else vm.setAvatar(jpeg)
+            val bitmap = loadBitmapFromUri(context, uri)
+            if (bitmap == null) vm.onAvatarUnreadable(unreadable) else pendingBitmap = bitmap
         }
     }
 
@@ -132,11 +140,16 @@ fun EditProfileScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                UserAvatar(state.name.ifBlank { user?.name.orEmpty() }, user?.avatarUrl, size = 80.dp)
+                UserAvatar(
+                    name = state.name.ifBlank { user?.name.orEmpty() },
+                    avatarUrl = user?.avatarUrl,
+                    size = 80.dp,
+                    onClick = if (user?.avatarUrl != null) { { showFullAvatar = true } } else null,
+                )
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (state.avatarBusy) {
-                        CircularProgressIndicator(color = c.gold)
+                        CircularProgressIndicator(color = c.primary)
                     } else {
                         GhostButton(
                             stringResource(R.string.change_photo),
@@ -168,5 +181,23 @@ fun EditProfileScreen(onBack: () -> Unit) {
             ErrorBanner(state.error)
             GoldButton(stringResource(R.string.save), vm::submit, loading = state.submitting)
         }
+    }
+
+    pendingBitmap?.let { bitmap ->
+        AvatarCropDialog(
+            bitmap = bitmap,
+            onConfirm = { croppedBytes ->
+                pendingBitmap = null
+                vm.setAvatar(croppedBytes)
+            },
+            onCancel = { pendingBitmap = null },
+        )
+    }
+
+    if (showFullAvatar && user?.avatarUrl != null) {
+        SingleImageViewer(
+            imageUrl = user?.avatarUrl,
+            onClose = { showFullAvatar = false },
+        )
     }
 }

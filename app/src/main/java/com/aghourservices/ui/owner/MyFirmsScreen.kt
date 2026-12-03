@@ -151,7 +151,7 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
     Column(Modifier.fillMaxSize().background(Aghour.colors.page)) {
         ScreenTitle(stringResource(R.string.my_firms), onBack = onBack) {
             if (onAddFirm != null) {
-                IconButton(onClick = onAddFirm) { Icon(Icons.Filled.Add, stringResource(R.string.add_firm), tint = Aghour.colors.goldInk) }
+                IconButton(onClick = onAddFirm) { Icon(Icons.Filled.Add, stringResource(R.string.add_firm), tint = Aghour.colors.brand) }
             }
         }
         PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
@@ -171,7 +171,7 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
                     if (state.loadingMore) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(Modifier.size(28.dp), color = Aghour.colors.gold)
+                                CircularProgressIndicator(Modifier.size(28.dp), color = Aghour.colors.primary)
                             }
                         }
                     }
