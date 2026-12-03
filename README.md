@@ -5,15 +5,15 @@ Native Android app for the village services platform. It talks to the Rails API 
 
 ## Stack
 
-| Part | Choice |
-|------|--------|
-| Language / UI | Kotlin 2.4.21, Jetpack Compose (Material 3), right-to-left Arabic |
-| Build | Android Gradle Plugin 9.4.1 (built-in Kotlin), Gradle 9.8.2, JDK 17+ |
-| SDK | minSdk 26, targetSdk 36 (Google Play requirement), compileSdk 37 |
-| Networking | Retrofit 3 + OkHttp + kotlinx.serialization |
-| Navigation | Navigation Compose with type-safe routes |
-| Session | DataStore (JWT + signed-in user) |
-| DI | Manual `AppContainer` (simple; can move to Hilt later) |
+| Part          | Choice                                                               |
+| ------------- | -------------------------------------------------------------------- |
+| Language / UI | Kotlin 2.4.21, Jetpack Compose (Material 3), right-to-left Arabic    |
+| Build         | Android Gradle Plugin 9.4.1 (built-in Kotlin), Gradle 9.8.2, JDK 17+ |
+| SDK           | minSdk 26, targetSdk 36 (Google Play requirement), compileSdk 37     |
+| Networking    | Retrofit 3 + OkHttp + kotlinx.serialization                          |
+| Navigation    | Navigation Compose with type-safe routes                             |
+| Session       | DataStore (JWT + signed-in user)                                     |
+| DI            | Manual `AppContainer` (simple; can move to Hilt later)               |
 
 Versions live in `gradle/libs.versions.toml`.
 
@@ -111,22 +111,22 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 
 ## Screens
 
-| Screen | What it does |
-|--------|--------------|
-| Welcome | First launch: start, or go straight to login |
-| Login / Register | Phone + password; checks the phone (11 digits, 01…), password length and match |
-| Home | Greeting, notifications bell with unread count, search, categories, cover banner (→ plans), featured firms, latest news, pull-to-refresh |
-| Explore | Search while typing + category chips, results count, paging |
-| Firm | Photo header, share, call / location / WhatsApp tiles, hours, phone, address, about |
-| News | Kind chips (all, news, announcements, articles), featured first item, paging |
-| Plans | Plans from the API, middle one highlighted; guests are asked to log in first |
-| Pay | InstaPay / Vodafone Cash account with copy button, transfer reference → sends the request |
-| Profile | Subscription progress (days left) or "subscribe now", menu, logout with confirmation |
-| Notifications | All / unread chips, unread rows tinted gold, mark one or all as read |
-| Appearance (dialog from حسابي) | Light / dark / follow the phone |
-| Payments / My firms / My articles / Change password | From the profile menu. My firms and My articles list the user's own submissions in every state (pending, rejected, draft, scheduled, published) with a status badge |
-| Firm form | Any signed-in user: create from the + button or the profile, edit from their own firm's page (which also has delete with confirmation). New and edited firms go to review |
-| Article form | Any signed-in user: create from the + button, the profile or My articles; edit from their own article's page (which also has delete with confirmation). Title, kind and text only: users never set a status (the server's review decides when it goes live). New articles, and edits of approved or rejected ones, go to review |
+| Screen                                              | What it does                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome                                             | First launch: start, or go straight to login                                                                                                                                                                                                                                                                                    |
+| Login / Register                                    | Phone + password; checks the phone (11 digits, 01…), password length and match                                                                                                                                                                                                                                                  |
+| Home                                                | Greeting, notifications bell with unread count, search, categories, cover banner (→ plans), featured firms, latest news, pull-to-refresh                                                                                                                                                                                        |
+| Explore                                             | Search while typing + category chips, results count, paging                                                                                                                                                                                                                                                                     |
+| Firm                                                | Photo header, share, call / location / WhatsApp tiles, hours, phone, address, about                                                                                                                                                                                                                                             |
+| News                                                | Kind chips (all, news, announcements, articles), featured first item, paging                                                                                                                                                                                                                                                    |
+| Plans                                               | Plans from the API, middle one highlighted; guests are asked to log in first                                                                                                                                                                                                                                                    |
+| Pay                                                 | InstaPay / Vodafone Cash account with copy button, transfer reference → sends the request                                                                                                                                                                                                                                       |
+| Profile                                             | Subscription progress (days left) or "subscribe now", menu, logout with confirmation                                                                                                                                                                                                                                            |
+| Notifications                                       | All / unread chips, unread rows tinted gold, mark one or all as read                                                                                                                                                                                                                                                            |
+| Appearance (dialog from حسابي)                      | Light / dark / follow the phone                                                                                                                                                                                                                                                                                                 |
+| Payments / My firms / My articles / Change password | From the profile menu. My firms and My articles list the user's own submissions in every state (pending, rejected, draft, scheduled, published) with a status badge                                                                                                                                                             |
+| Firm form                                           | Any signed-in user: create from the + button or the profile, edit from their own firm's page (which also has delete with confirmation). New and edited firms go to review                                                                                                                                                       |
+| Article form                                        | Any signed-in user: create from the + button, the profile or My articles; edit from their own article's page (which also has delete with confirmation). Title, kind and text only: users never set a status (the server's review decides when it goes live). New articles, and edits of approved or rejected ones, go to review |
 
 The app is for end users only, whatever the account's role: it shows no role badge and no
 moderation. Approving / suspending firms, reviewing articles, and managing categories and plans
