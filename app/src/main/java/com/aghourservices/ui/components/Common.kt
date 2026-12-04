@@ -5,6 +5,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -98,6 +99,14 @@ fun listingCountLabel(count: Int): String = when {
     else -> stringResource(R.string.listing_count_many, arabicNumber(count.toLong()))
 }
 
+/** The price as TalkBack should say it: the full word for pounds instead of the short sign. */
+@Composable
+fun listingPriceSpoken(price: Int?, priceType: String): String = when (PriceType.fromKey(priceType)) {
+    PriceType.FREE -> stringResource(R.string.price_spoken_free)
+    PriceType.NEGOTIABLE -> price?.let { stringResource(R.string.price_spoken_negotiable, it.toString()) } ?: stringResource(R.string.price_type_negotiable)
+    else -> price?.let { stringResource(R.string.price_spoken, it.toString()) }.orEmpty()
+}
+
 @Composable
 fun listingStatusLabel(status: ListingStatus): String = stringResource(
     when (status) {
@@ -180,6 +189,7 @@ fun firmIconUrl(firm: FirmDto, categories: List<CategoryDto>): String? =
 
 /** Icon for a notification row, from the server's `kind` (unknown kinds get a bell). */
 fun notificationIcon(kind: String): ImageVector = when {
+    "listing" in kind -> Icons.Outlined.ShoppingBag
     "payment" in kind || "subscription" in kind -> Icons.Outlined.CreditCard
     "firm" in kind -> Icons.Outlined.Storefront
     "article" in kind || "news" in kind -> Icons.Outlined.Newspaper

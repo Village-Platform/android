@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Verified
@@ -133,6 +134,7 @@ fun AccountScreen(
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
     onMyListings: () -> Unit,
+    onFavorites: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
     val container = appContainer()
@@ -167,6 +169,8 @@ fun AccountScreen(
                     MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
                     MenuDivider()
                     MenuRow(Icons.Outlined.ShoppingBag, stringResource(R.string.market_my_listings), null, onMyListings)
+                    MenuDivider()
+                    MenuRow(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorites_title), null, onFavorites)
                     MenuDivider()
                     MenuRow(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.my_articles), null, onMyArticles)
                 }

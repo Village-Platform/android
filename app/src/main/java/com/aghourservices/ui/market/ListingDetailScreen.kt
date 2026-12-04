@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.aghourservices.R
+import com.aghourservices.data.analytics.AnalyticsEvent
 import com.aghourservices.data.remote.ListingDetailsDto
 import com.aghourservices.data.remote.ListingReportReason
 import com.aghourservices.data.remote.ListingStatus
@@ -96,6 +98,7 @@ import com.aghourservices.ui.components.conditionLabel
 import com.aghourservices.ui.components.formatMonthYear
 import com.aghourservices.ui.components.listingCountLabel
 import com.aghourservices.ui.components.listingPrice
+import com.aghourservices.ui.components.listingPriceSpoken
 import com.aghourservices.ui.components.listingStatusLabel
 import com.aghourservices.ui.components.openDialer
 import com.aghourservices.ui.components.openLink
@@ -118,7 +121,7 @@ fun ListingDetailScreen(
     onManage: (Long) -> Unit,
 ) {
     val container = appContainer()
-    val vm: ListingDetailViewModel = viewModel(key = "listing-$listingId") { ListingDetailViewModel(container.marketplace, listingId) }
+    val vm: ListingDetailViewModel = viewModel(key = "listing-$listingId") { ListingDetailViewModel(container.marketplace, container.analytics, listingId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -177,11 +180,17 @@ fun ListingDetailScreen(
             listing = listing,
             onManage = { onManage(listing.id) },
             onCall = {
-                requireLogin(loginToContact) { listing.contact?.let { context.openDialer(it.phone) } }
+                requireLogin(loginToContact) {
+                    listing.contact?.let {
+                        container.analytics.log(AnalyticsEvent.ListingContact(listing.id, listing.category.id, AnalyticsEvent.ContactChannel.Call))
+                        context.openDialer(it.phone)
+                    }
+                }
             },
             onWhatsApp = {
                 requireLogin(loginToContact) {
                     listing.contact?.let {
+                        container.analytics.log(AnalyticsEvent.ListingContact(listing.id, listing.category.id, AnalyticsEvent.ContactChannel.WhatsApp))
                         context.openLink("${it.whatsappLink}?text=${Uri.encode(whatsappMessage)}")
                     }
                 }
@@ -311,7 +320,12 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.asHeading(),
             )
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
+            Row(
+                Modifier.clearAndSetSemantics { contentDescription = spokenPrice },
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     listingPrice(listing.price, listing.priceType, withNegotiableNote = false).ifEmpty { stringResource(R.string.price_type_negotiable) },
                     color = c.brand,
@@ -434,7 +448,7 @@ private fun BottomBar(listing: ListingDetailsDto, onManage: () -> Unit, onCall: 
                 val shape = RoundedCornerShape(14.dp)
                 Button(
                     onClick = onCall,
-                    modifier = Modifier.weight(1f).height(54.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
                     shape = shape,
                     colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
                 ) {
@@ -444,7 +458,7 @@ private fun BottomBar(listing: ListingDetailsDto, onManage: () -> Unit, onCall: 
                 }
                 OutlinedButton(
                     onClick = onWhatsApp,
-                    modifier = Modifier.weight(1f).height(54.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
                     shape = shape,
                     border = BorderStroke(1.5.dp, c.primary),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = c.primary.copy(alpha = 0.10f), contentColor = c.brand),
