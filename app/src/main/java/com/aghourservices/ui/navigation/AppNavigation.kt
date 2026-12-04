@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import com.aghourservices.ui.market.ListingDetailScreen
 import com.aghourservices.ui.market.ListingFormScreen
 import com.aghourservices.ui.market.MarketScreen
+import com.aghourservices.ui.market.MyListingsScreen
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Add
@@ -139,6 +140,8 @@ data object MarketRoute
 data class ListingRoute(val listingId: Long)
 @Serializable
 data object NewListingRoute
+@Serializable
+data object MyListingsRoute
 @Serializable
 data class EditListingRoute(val listingId: Long)
 @Serializable
@@ -474,8 +477,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             composable<MarketRoute> {
                 MarketScreen(
                     onListingClick = { nav.go(ListingRoute(it.id)) },
-                    // TODO(A5): open my listings.
-                    onMyListings = {},
+                    onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
                     // Posting needs an account: the seller's phone is the contact.
                     onSell = { if (user == null) nav.go(LoginRoute) else nav.go(NewListingRoute) },
                 )
@@ -492,17 +494,31 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onChangePassword = { nav.go(ChangePasswordRoute) },
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
+                    onMyListings = { nav.go(MyListingsRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                 )
             }
 
             // ---- Details ----
+            composable<MyListingsRoute> {
+                MyListingsScreen(
+                    onBack = { nav.back() },
+                    onNewListing = { nav.go(NewListingRoute) },
+                    onOpen = { nav.go(ListingRoute(it)) },
+                    onEdit = { nav.go(EditListingRoute(it)) },
+                )
+            }
             composable<NewListingRoute> {
                 ListingFormScreen(
                     listingId = null,
                     onBack = { nav.back() },
-                    // TODO(A5): open my listings.
-                    onViewMyListings = { nav.back() },
+                    // Replace the form; when it was opened from my listings, land back on that same screen.
+                    onViewMyListings = {
+                        nav.go(MyListingsRoute) {
+                            popUpTo<NewListingRoute> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
                     onSaved = { nav.back() },
                 )
             }
@@ -519,8 +535,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     listingId = entry.toRoute<ListingRoute>().listingId,
                     onBack = { nav.back() },
                     onLogin = { nav.go(LoginRoute) },
-                    // TODO(A5): open the listing in my listings; until then, straight to its edit form.
-                    onManage = { nav.go(EditListingRoute(it)) },
+                    onManage = { nav.go(MyListingsRoute) },
                 )
             }
             composable<FirmRoute> { entry ->

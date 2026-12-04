@@ -374,4 +374,26 @@
     <string name="listing_form_add_another">إضافة إعلان تاني</string>
     <string name="listing_form_saved">اتحفظت التعديلات</string>
     <string name="listing_form_sent_back">اتحفظت التعديلات والإعلان رجع للمراجعة</string>
+    <string name="my_listings_new">إعلان جديد</string>
+    <string name="my_listings_empty">مفيش إعلانات هنا.</string>
+    <string name="my_listings_note_pending">هيجيلك إشعار أول ما الإدارة توافق على الإعلان.</string>
+    <string name="my_listings_note_rejected">سبب الرفض: %1$s. عدّل الإعلان وابعته تاني.</string>
+    <string name="my_listings_note_expired">الإعلان اتقفل بعد ٣٠ يوم. جدّده لو لسه عايز تبيع.</string>
+    <string name="my_listings_mark_sold">اتباع ✓</string>
+    <string name="my_listings_renew">تجديد ٣٠ يوم</string>
+    <string name="my_listings_more">خيارات الإعلان</string>
+    <string name="my_listings_delete">مسح الإعلان</string>
+    <string name="my_listings_sold_title">الحاجة اتباعت؟</string>
+    <string name="my_listings_sold_body">الإعلان هيتقفل ويتشال من السوق، ومش هينفع ترجّعه.</string>
+    <string name="my_listings_sold_confirm">أيوه، اتباعت</string>
+    <string name="my_listings_delete_title">تمسح الإعلان؟</string>
+    <string name="my_listings_delete_body">«%1$s» وصوره هيتمسحوا خالص.</string>
+    <string name="my_listings_done_sold">مبروك! الإعلان اتقفل على إنه اتباع</string>
+    <string name="my_listings_done_renewed">اتجدد الإعلان ٣٠ يوم</string>
+    <string name="my_listings_done_deleted">اتمسح الإعلان</string>
+    <string name="my_listings_meta_days_left">باقي %1$s يوم</string>
+    <string name="my_listings_meta_last_day">آخر يوم</string>
+    <string name="my_listings_meta_sent">اتبعت %1$s</string>
+    <string name="my_listings_meta_expired">انتهى %1$s</string>
+    <string name="my_listings_meta_sold">اتباعت %1$s</string>
 </resources>
