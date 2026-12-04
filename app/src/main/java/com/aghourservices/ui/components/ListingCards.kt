@@ -1,0 +1,147 @@
+package com.aghourservices.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import com.aghourservices.data.remote.ListingDto
+import com.aghourservices.ui.theme.Aghour
+
+private val CardShape = RoundedCornerShape(16.dp)
+private val ImageHeight = 120.dp
+
+/**
+ * A listing in the market grid, the Home row and favorites: cover photo with the condition on it,
+ * the title on two lines, the price in green and how long ago it was posted.
+ */
+@Composable
+fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Aghour.colors
+    Column(
+        modifier
+            .clip(CardShape)
+            .background(c.surface)
+            .border(1.dp, c.line, CardShape)
+            .clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Box(Modifier.fillMaxWidth().height(ImageHeight)) {
+            ListingCover(apiAssetUrl(listing.coverThumbUrl))
+            listing.conditionEnum?.let { condition ->
+                Text(
+                    conditionLabel(condition),
+                    color = c.ink,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .background(c.page.copy(alpha = 0.85f), RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        }
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                listing.title,
+                color = c.ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 20.sp,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listingPrice(listing.price, listing.priceType),
+                color = c.brand,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(relativeTime(listing.createdAt), color = c.muted, fontSize = 12.sp, maxLines = 1)
+        }
+    }
+}
+
+/** The cover photo, with a neutral tile and a picture icon while it loads, when it fails, or without one. */
+@Composable
+private fun ListingCover(url: String?) {
+    val c = Aghour.colors
+    var loaded by remember(url) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(c.surface2), contentAlignment = Alignment.Center) {
+        if (!loaded) Icon(Icons.Outlined.Image, contentDescription = null, tint = c.muted, modifier = Modifier.size(34.dp))
+        if (url != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = { loaded = it is AsyncImagePainter.State.Success },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** Placeholder cards shaped like [ListingCard], in rows of [columns]. */
+@Composable
+fun ListingGridSkeleton(rows: Int = 3, columns: Int = 2, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        repeat(rows) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(columns) { ListingCardSkeleton(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun ListingCardSkeleton(modifier: Modifier = Modifier, width: Dp? = null) {
+    val c = Aghour.colors
+    Column(
+        modifier
+            .then(if (width != null) Modifier.width(width) else Modifier)
+            .clip(CardShape)
+            .background(c.surface)
+            .border(1.dp, c.line, CardShape),
+    ) {
+        Box(Modifier.fillMaxWidth().height(ImageHeight).shimmer())
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(6.dp)).shimmer())
+            Box(Modifier.width(70.dp).height(14.dp).clip(RoundedCornerShape(6.dp)).shimmer())
+            Box(Modifier.width(50.dp).height(10.dp).clip(RoundedCornerShape(6.dp)).shimmer())
+        }
+    }
+}

@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.aghourservices.ui.market.MarketScreen
+import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -129,6 +132,8 @@ data object HomeRoute
 @Serializable
 data object ExploreRoute
 @Serializable
+data object MarketRoute
+@Serializable
 data object NewsRoute
 @Serializable
 data object AccountRoute
@@ -190,6 +195,12 @@ private val tabs = listOf(
         Icons.Filled.Explore,
         Icons.Outlined.Explore
     ) { it.hasRoute<ExploreRoute>() },
+    Tab(
+        MarketRoute,
+        R.string.tab_market,
+        Icons.Filled.ShoppingBag,
+        Icons.Outlined.ShoppingBag
+    ) { it.hasRoute<MarketRoute>() },
     Tab(
         NewsRoute,
         R.string.tab_news,
@@ -317,7 +328,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         }
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
-    val showCreateFab = currentTab != null && currentTab.route != AccountRoute && (canManageFirms || canManageArticles)
+    val showCreateFab = currentTab != null && currentTab.route != AccountRoute && currentTab.route != MarketRoute && (canManageFirms || canManageArticles)
     var showCreateSheet by remember { mutableStateOf(false) }
     // The button can vanish while the sheet is open (deep link, logout): drop the request so the sheet
     // does not pop back up when the user returns to a tab.
@@ -438,6 +449,9 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
                     onSeeAllNews = { nav.navigateToTab(NewsRoute) },
+                    // TODO(A3): open the listing details.
+                    onListingClick = {},
+                    onSeeAllMarket = { nav.navigateToTab(MarketRoute) },
                     // Firm admins add a firm directly (the server answers if their subscription ended);
                     // everyone else is sent to the plans first.
                     onAddFirm = when {
@@ -450,6 +464,16 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 )
             }
             composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, bottomClearance = fabClearance) }
+            composable<MarketRoute> {
+                MarketScreen(
+                    // TODO(A3): open the listing details.
+                    onListingClick = {},
+                    // TODO(A5): open my listings.
+                    onMyListings = {},
+                    // TODO(A4): open the add-listing form.
+                    onSell = {},
+                )
+            }
             composable<NewsRoute> { NewsScreen(onArticleClick = { nav.go(ArticleRoute(it.id)) }, bottomClearance = fabClearance) }
             composable<AccountRoute> {
                 AccountScreen(

@@ -58,6 +58,8 @@ import com.aghourservices.ui.components.IconTile
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.NewsRow
 import com.aghourservices.ui.components.SearchPill
+import com.aghourservices.ui.components.ListingCard
+import com.aghourservices.data.remote.ListingDto
 import com.aghourservices.ui.components.SectionHeader
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.StatusBarIcons
@@ -76,6 +78,8 @@ fun HomeScreen(
     onFirmClick: (FirmDto) -> Unit,
     onArticleClick: (ArticleDto) -> Unit,
     onSeeAllNews: () -> Unit,
+    onListingClick: (ListingDto) -> Unit,
+    onSeeAllMarket: () -> Unit,
     /** Extra space under the content for the floating create button. */
     bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
     /** null while plans are switched off: the banner stays, but is not a link. */
@@ -83,7 +87,7 @@ fun HomeScreen(
     onNotifications: () -> Unit,
 ) {
     val container = appContainer()
-    val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.admin.changes) }
+    val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.marketplace, container.admin.changes) }
     val state by vm.state.collectAsStateWithLifecycle()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
     val c = Aghour.colors
@@ -171,6 +175,22 @@ fun HomeScreen(
                     SectionHeader(stringResource(R.string.featured_firms), stringResource(R.string.see_all), onExplore)
                     state.featuredFirms.forEach { firm ->
                         FirmRow(firm, onClick = { onFirmClick(firm) }, iconUrl = firmIconUrl(firm, state.categories))
+                    }
+                }
+            }
+
+            if (state.newListings.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.padding(horizontal = 16.dp)) {
+                        SectionHeader(stringResource(R.string.market_new_in_market), stringResource(R.string.see_all), onSeeAllMarket)
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(state.newListings, key = { it.id }) { listing ->
+                            ListingCard(listing, onClick = { onListingClick(listing) }, modifier = Modifier.width(160.dp))
+                        }
                     }
                 }
             }

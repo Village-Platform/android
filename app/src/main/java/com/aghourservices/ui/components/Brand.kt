@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -302,6 +303,8 @@ fun <T> FilterChipsRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     icons: Map<T, ImageVector?> = emptyMap(),
     imageUrls: Map<out T, String> = emptyMap(),
+    /** Grows each chip's touch area to 48dp without changing how it looks. */
+    minTouchTarget: Boolean = false,
 ) {
     val c = Aghour.colors
     val listState = rememberLazyListState()
@@ -323,6 +326,7 @@ fun <T> FilterChipsRow(
             val fg = if (isSelected) c.onPrimary else c.muted
             Row(
                 Modifier
+                    .then(if (minTouchTarget) Modifier.minimumInteractiveComponentSize() else Modifier)
                     .clip(RoundedCornerShape(50))
                     .background(if (isSelected) c.primary else c.surface2)
                     .clickable { onSelect(value) }
