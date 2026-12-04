@@ -38,6 +38,8 @@ interface AghourApi {
         @Query("q") query: String? = null,
         @Query("category_id") categoryId: Long? = null,
         @Query("mine") mine: Boolean? = null,
+        /** One owner's visible firms (a public profile), through the API's filter allowlist. */
+        @Query("f[owner_id_eq]") ownerId: Long? = null,
         @Query("page") page: Int = 1,
         @Query("per_page") perPage: Int = 20,
         /** "random" = a fresh sample each call; read page 1 only. Older servers ignore it (name order). */
@@ -52,12 +54,18 @@ interface AghourApi {
     suspend fun articles(
         @Query("kind") kind: String? = null,
         @Query("mine") mine: Boolean? = null,
+        /** One author's published articles (a public profile), through the API's filter allowlist. */
+        @Query("f[author_id_eq]") authorId: Long? = null,
         @Query("page") page: Int = 1,
         @Query("per_page") perPage: Int = 20,
     ): ListResponse<ArticleDto>
 
     @GET("articles/{id}")
     suspend fun article(@Path("id") id: Long): ItemResponse<ArticleDto>
+
+    /** A public profile. 404 for users with nothing public (the server hides that they exist). */
+    @GET("users/{id}")
+    suspend fun user(@Path("id") id: Long): ItemResponse<PublicUserDto>
 
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): ItemResponse<AuthPayload>

@@ -104,7 +104,6 @@
     <string name="filter_news">أخبار</string>
     <string name="filter_announcements">إعلانات</string>
     <string name="filter_articles">مقالات</string>
-    <string name="latest">الأحدث</string>
     <string name="add_your_firm">أضف نشاطك</string>
     <string name="plans_title">اختر باقتك</string>
     <string name="plans_subtitle">فعّل نشاطك وأضف بياناتك</string>
@@ -253,8 +252,6 @@
     <string name="article_edit_review_note">تعديل خبر منشور يعيده إلى المراجعة، فيختفي من الأخبار حتى توافق الإدارة عليه.</string>
     <string name="error_image_unreadable">تعذّرت قراءة الصورة. اختر صورة أخرى.</string>
     <string name="edit_profile">تعديل الملف الشخصي</string>
-    <string name="section_my_content">محتواي</string>
-    <string name="section_account">الحساب</string>
     <string name="section_app">التطبيق</string>
     <string name="change_photo">تغيير الصورة</string>
     <string name="remove_photo">إزالة الصورة</string>
@@ -274,4 +271,40 @@
     <string name="add_firm_hint">أضف نشاطًا أو خدمة لدليل القرية</string>
     <string name="add_article_option">إضافة خبر / مقال</string>
     <string name="add_article_hint">انشر خبرًا أو إعلانًا أو مقالًا لأهل القرية</string>
+
+    <!-- Redesign: home, explore, news posts, firm gallery, social profile -->
+    <string name="village_name">أجهور الكبرى</string>
+    <string name="profile">حسابي</string>
+    <string name="add_your_firm_body">سجّل نشاطك ليظهر لأهل القرية في الدليل</string>
+    <string name="explore_title">استكشف</string>
+    <string name="favorite_add">إضافة إلى المفضلة</string>
+    <string name="favorite_remove">إزالة من المفضلة</string>
+    <string name="photos_count">%1$d صور</string>
+    <string name="show_more">عرض المزيد</string>
+    <string name="show_less">عرض أقل</string>
+    <string name="react_like">أعجبني</string>
+    <string name="react_love">أحببته</string>
+    <string name="react_pray">دعاء</string>
+    <string name="comment">تعليق</string>
+    <string name="more_images">+%1$d</string>
+    <string name="directions">الطريق</string>
+    <string name="no_working_hours">لم يضف صاحب النشاط المواعيد بعد</string>
+    <string name="settings">الإعدادات</string>
+    <string name="stat_firms">أنشطة</string>
+    <string name="stat_favorites">مفضلة</string>
+    <string name="stat_posts">منشورات</string>
+    <string name="tab_my_firms">أنشطتي</string>
+    <string name="tab_favorites">المفضلة</string>
+    <string name="tab_my_posts">منشوراتي</string>
+    <string name="manage">إدارة</string>
+    <string name="empty_my_firms">لم تضف أي نشاط بعد</string>
+    <string name="empty_favorites">اضغط على القلب في أي نشاط ليظهر هنا</string>
+    <string name="empty_my_posts">لم تنشر أي خبر بعد</string>
+    <string name="open_in_maps">فتح في الخرائط</string>
+    <string name="owner_section">صاحب النشاط</string>
+    <string name="view_profile">عرض الملف الشخصي</string>
+    <string name="joined_on">انضم في %1$s</string>
+    <string name="profile_unavailable">هذا الملف الشخصي غير متاح</string>
+    <string name="no_public_firms">لا توجد أنشطة منشورة</string>
+    <string name="no_public_posts">لا توجد منشورات</string>
 </resources>

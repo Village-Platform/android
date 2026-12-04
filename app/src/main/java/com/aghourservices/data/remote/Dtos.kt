@@ -84,6 +84,8 @@ data class FirmDto(
     val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
+    /** The owner's public card; null for staff-owned directory entries and on older API versions. */
+    val owner: PublicUserDto? = null,
 ) {
     /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
     val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
@@ -102,7 +104,27 @@ data class AttachmentDto(
 data class CanDto(val update: Boolean = false, val destroy: Boolean = false)
 
 @Serializable
-data class AuthorDto(val id: Long, val name: String)
+data class AuthorDto(
+    val id: Long,
+    val name: String,
+    /** Relative to the API host; null without a picture or on older API versions. */
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+)
+
+/**
+ * Someone else's public profile (GET users/{id}), or the short card embedded as a firm's owner.
+ * Never carries the phone, email or role: the server sends a separate allowlisted shape.
+ */
+@Serializable
+data class PublicUserDto(
+    val id: Long,
+    val name: String,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    /** Profile only (null in the short card). */
+    @SerialName("joined_at") val joinedAt: String? = null,
+    @SerialName("firms_count") val firmsCount: Int? = null,
+    @SerialName("articles_count") val articlesCount: Int? = null,
+)
 
 @Serializable
 data class ArticleDto(
