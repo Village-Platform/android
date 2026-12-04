@@ -2,6 +2,8 @@ package com.aghourservices.data.repository
 
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiResult
+import com.aghourservices.data.remote.CountingRequestBody
+import com.aghourservices.data.remote.UploadProgress
 import com.aghourservices.data.remote.ListResponse
 import com.aghourservices.data.remote.ListingCategoryDto
 import com.aghourservices.data.remote.ListingCondition
@@ -60,11 +62,20 @@ sealed interface ListingPhoto {
     class New(val bytes: ByteArray) : ListingPhoto
 }
 
-/** The full new photo list, in order, as images[] parts: ids for kept photos, files for new ones. */
-internal fun List<ListingPhoto>.toImageParts(): List<MultipartBody.Part> = map { photo ->
-    when (photo) {
-        is ListingPhoto.Existing -> MultipartBody.Part.createFormData(IMAGES_PART, photo.id.toString())
-        is ListingPhoto.New -> photo.bytes.imagePart(IMAGES_PART)
+/**
+ * The full new photo list, in order, as images[] parts: ids for kept photos, files for new ones.
+ * With [onProgress], the files report how much of them has been sent (0..1).
+ */
+internal fun List<ListingPhoto>.toImageParts(onProgress: ((Float) -> Unit)? = null): List<MultipartBody.Part> {
+    val progress = onProgress?.let { UploadProgress(filterIsInstance<ListingPhoto.New>().sumOf { it.bytes.size.toLong() }, it) }
+    return map { photo ->
+        when (photo) {
+            is ListingPhoto.Existing -> MultipartBody.Part.createFormData(IMAGES_PART, photo.id.toString())
+            is ListingPhoto.New -> {
+                val part = photo.bytes.imagePart(IMAGES_PART)
+                if (progress == null) part else MultipartBody.Part.create(part.headers, CountingRequestBody(part.body, progress))
+            }
+        }
     }
 }
 
@@ -128,18 +139,18 @@ class MarketplaceRepository(private val api: AghourApi, private val json: Json) 
         }
 
     /** [photos] are the picked images, in order (the first is the cover), already scaled down. */
-    suspend fun create(draft: ListingDraft, photos: List<ByteArray>): ApiResult<MyListingDto> =
+    suspend fun create(draft: ListingDraft, photos: List<ByteArray>, onProgress: ((Float) -> Unit)? = null): ApiResult<MyListingDto> =
         safeApiCall(json) {
-            api.createListing(draft.toParts(), photos.map { ListingPhoto.New(it) }.toImageParts()).data
+            api.createListing(draft.toParts(), photos.map { ListingPhoto.New(it) }.toImageParts(onProgress)).data
         }
 
     /**
      * Edits a listing. [photos] null leaves the photos as they are; otherwise it is the full new list
      * in order. At least one of [draft] and [photos] must be given.
      */
-    suspend fun update(id: Long, draft: ListingDraft?, photos: List<ListingPhoto>?): ApiResult<MyListingDto> {
+    suspend fun update(id: Long, draft: ListingDraft?, photos: List<ListingPhoto>?, onProgress: ((Float) -> Unit)? = null): ApiResult<MyListingDto> {
         require(draft != null || photos != null) { "Nothing to update" }
-        return safeApiCall(json) { api.updateListing(id, draft?.toParts().orEmpty(), photos?.toImageParts()).data }
+        return safeApiCall(json) { api.updateListing(id, draft?.toParts().orEmpty(), photos?.toImageParts(onProgress)).data }
     }
 
     suspend fun markSold(id: Long): ApiResult<MyListingDto> = safeApiCall(json) { api.markListingSold(id).data }
