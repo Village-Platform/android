@@ -84,7 +84,8 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                listingPrice(listing.price, listing.priceType),
+                // The card is too narrow for the negotiable note; the details page shows it.
+                listingPrice(listing.price, listing.priceType, withNegotiableNote = false),
                 color = c.brand,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold,

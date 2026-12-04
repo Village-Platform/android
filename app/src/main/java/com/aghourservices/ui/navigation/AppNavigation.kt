@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.aghourservices.ui.market.ListingDetailScreen
 import com.aghourservices.ui.market.MarketScreen
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBag
@@ -133,6 +134,8 @@ data object HomeRoute
 data object ExploreRoute
 @Serializable
 data object MarketRoute
+@Serializable
+data class ListingRoute(val listingId: Long)
 @Serializable
 data object NewsRoute
 @Serializable
@@ -449,8 +452,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
                     onSeeAllNews = { nav.navigateToTab(NewsRoute) },
-                    // TODO(A3): open the listing details.
-                    onListingClick = {},
+                    onListingClick = { nav.go(ListingRoute(it.id)) },
                     onSeeAllMarket = { nav.navigateToTab(MarketRoute) },
                     // Firm admins add a firm directly (the server answers if their subscription ended);
                     // everyone else is sent to the plans first.
@@ -466,8 +468,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, bottomClearance = fabClearance) }
             composable<MarketRoute> {
                 MarketScreen(
-                    // TODO(A3): open the listing details.
-                    onListingClick = {},
+                    onListingClick = { nav.go(ListingRoute(it.id)) },
                     // TODO(A5): open my listings.
                     onMyListings = {},
                     // TODO(A4): open the add-listing form.
@@ -491,6 +492,15 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             }
 
             // ---- Details ----
+            composable<ListingRoute> { entry ->
+                ListingDetailScreen(
+                    listingId = entry.toRoute<ListingRoute>().listingId,
+                    onBack = { nav.back() },
+                    onLogin = { nav.go(LoginRoute) },
+                    // TODO(A5): open the listing in my listings.
+                    onManage = {},
+                )
+            }
             composable<FirmRoute> { entry ->
                 val firmId = entry.toRoute<FirmRoute>().firmId
                 FirmDetailScreen(
