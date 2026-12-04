@@ -149,7 +149,7 @@ fun PaymentsScreen(onBack: () -> Unit) {
                                 Badge(label, tone)
                             }
                             Text(egp(s.amountCents), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = c.ink)
-                            MutedText("${paymentMethodLabel(s.paymentMethod)} · ${stringResource(R.string.reference, "⁦${s.transactionReference}⁩")}")
+                            MutedText("${paymentMethodLabel(s.paymentMethod)} · ${stringResource(R.string.reference, "\u2066${s.transactionReference}\u2069")}")
                             MutedText(
                                 listOfNotNull(
                                     formatDate(s.createdAt).takeIf { it.isNotEmpty() },

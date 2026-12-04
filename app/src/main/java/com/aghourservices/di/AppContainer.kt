@@ -3,6 +3,7 @@ package com.aghourservices.di
 import android.content.Context
 import com.aghourservices.BuildConfig
 import com.aghourservices.data.config.FeatureFlags
+import com.aghourservices.data.favorites.FavoritesStore
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiErrorReporter
 import com.aghourservices.data.remote.AuthInterceptor
@@ -82,6 +83,7 @@ class AppContainer(context: Context) {
     val owner = OwnerRepository(api, json)
     val admin = AdminRepository(api, json, analytics)
     val features = FeatureFlags(context, api, json, appScope)
+    val favorites = FavoritesStore(context, json, appScope)
 
     /** Category chosen on Home; the Explore tab reads it (tabs keep their own state otherwise). */
     val exploreCategory = MutableStateFlow<Long?>(null)

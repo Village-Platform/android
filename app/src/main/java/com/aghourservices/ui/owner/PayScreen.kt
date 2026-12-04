@@ -205,7 +205,7 @@ fun PayScreen(planId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        stringResource(R.string.transfer_to, "⁦${pm.account}⁩"),
+                                        stringResource(R.string.transfer_to, "\u2066${pm.account}\u2069"),
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Bold,
                                         color = c.ink,

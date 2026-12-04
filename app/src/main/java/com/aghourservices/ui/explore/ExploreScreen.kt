@@ -51,14 +51,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.R
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.ui.components.FilterChipsRow
-import com.aghourservices.ui.components.FirmRow
+import com.aghourservices.ui.components.FirmCard
+import com.aghourservices.ui.components.asHeading
+import com.aghourservices.ui.components.openDialer
+import com.aghourservices.ui.components.openMap
+import com.aghourservices.ui.components.openWhatsApp
+import com.aghourservices.data.analytics.AnalyticsEvent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.MutedText
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.StatusBarIcons
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.categoryIconUrl
-import com.aghourservices.ui.components.firmIconUrl
 import com.aghourservices.ui.theme.Aghour
 
 /** Pager key for the "all" page (category id null); real ids are positive. */
@@ -71,6 +78,8 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, bottomClearance: androidx.comp
     val vm: ExploreViewModel = viewModel { ExploreViewModel(container.catalog, container.exploreCategory, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle()
     val c = Aghour.colors
     StatusBarIcons()
 
@@ -99,6 +108,13 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, bottomClearance: androidx.comp
 
     Column(Modifier.fillMaxSize().background(c.page)) {
         Column(Modifier.statusBarsPadding().padding(top = 12.dp, bottom = 8.dp)) {
+            Text(
+                stringResource(R.string.explore_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = c.ink,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).asHeading(),
+            )
             OutlinedTextField(
                 value = state.query,
                 onValueChange = vm::onQueryChange,
@@ -111,10 +127,10 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, bottomClearance: androidx.comp
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = c.surface2,
-                    unfocusedContainerColor = c.surface2,
+                    focusedContainerColor = c.surface,
+                    unfocusedContainerColor = c.surface,
                     focusedTextColor = c.ink,
                     unfocusedTextColor = c.ink,
                     focusedBorderColor = c.primary,
@@ -172,7 +188,28 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, bottomClearance: androidx.comp
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(state.firms, key = { it.id }) { firm ->
-                            FirmRow(firm, onClick = { onFirmClick(firm) }, iconUrl = firmIconUrl(firm, state.categories))
+                            FirmCard(
+                                firm = firm,
+                                isFavorite = firm.id in favoriteIds,
+                                onToggleFavorite = { container.favorites.toggle(firm) },
+                                onClick = { onFirmClick(firm) },
+                                onCall = { phone ->
+                                    container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Call))
+                                    context.openDialer(phone)
+                                },
+                                onWhatsApp = { number ->
+                                    container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.WhatsApp))
+                                    context.openWhatsApp(number)
+                                },
+                                onMap = {
+                                    val lat = firm.latitude
+                                    val lng = firm.longitude
+                                    if (lat != null && lng != null) {
+                                        container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Map))
+                                        context.openMap(lat, lng, firm.name)
+                                    }
+                                },
+                            )
                         }
                         if (state.loadingMore) {
                             item {

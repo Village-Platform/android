@@ -324,27 +324,8 @@ private fun Thumb(onRemove: () -> Unit, content: @Composable () -> Unit) {
 
 // ---------------------------------------------------------------- showing (detail screens)
 
-/** A row of a firm's or article's images; a tap opens them full screen. Nothing when there are none. */
 @Composable
-fun AttachmentsGallery(attachments: List<AttachmentDto>, modifier: Modifier = Modifier, height: Dp = 150.dp) {
-    if (attachments.isEmpty()) return
-    var opened by rememberSaveable { mutableStateOf<Int?>(null) }
-    LazyRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(attachments, key = { _, a -> a.id }) { index, attachment ->
-            AsyncImage(
-                model = apiAssetUrl(attachment.url),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(width = height * 1.3f, height = height).clip(RoundedCornerShape(16.dp))
-                    .background(Aghour.colors.surface2).clickable { opened = index },
-            )
-        }
-    }
-    opened?.let { start -> ImageViewer(attachments, start) { opened = null } }
-}
-
-@Composable
-private fun ImageViewer(attachments: List<AttachmentDto>, start: Int, onClose: () -> Unit) {
+fun ImageViewer(attachments: List<AttachmentDto>, start: Int, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val pager = rememberPagerState(initialPage = start) { attachments.size }
         Box(Modifier.fillMaxSize().background(Color.Black)) {

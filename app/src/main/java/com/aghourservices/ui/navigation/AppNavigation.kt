@@ -104,6 +104,7 @@ import com.aghourservices.ui.owner.EditProfileScreen
 import com.aghourservices.ui.owner.DeleteAccountScreen
 import com.aghourservices.ui.owner.MyArticlesScreen
 import com.aghourservices.ui.owner.MyFirmsScreen
+import com.aghourservices.ui.profile.UserProfileScreen
 import com.aghourservices.ui.owner.NotificationsScreen
 import com.aghourservices.ui.owner.PaymentsScreen
 import com.aghourservices.ui.owner.PayScreen
@@ -138,6 +139,10 @@ data object AccountRoute
 data class FirmRoute(val firmId: Long)
 @Serializable
 data class ArticleRoute(val articleId: Long)
+
+/** Someone's public profile (owner of a firm, author of a post). */
+@Serializable
+data class UserRoute(val userId: Long)
 @Serializable
 data object PlansRoute
 @Serializable
@@ -446,11 +451,18 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                         else -> null
                     },
                     onNotifications = { nav.go(NotificationsRoute) },
+                    onProfile = { nav.navigateToTab(AccountRoute) },
                     bottomClearance = fabClearance,
                 )
             }
             composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, bottomClearance = fabClearance) }
-            composable<NewsRoute> { NewsScreen(onArticleClick = { nav.go(ArticleRoute(it.id)) }, bottomClearance = fabClearance) }
+            composable<NewsRoute> {
+                NewsScreen(
+                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    onOpenProfile = { nav.go(UserRoute(it)) },
+                    bottomClearance = fabClearance,
+                )
+            }
             composable<AccountRoute> {
                 AccountScreen(
                     onLogin = { nav.go(LoginRoute) },
@@ -463,6 +475,9 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
+                    onFirmClick = { nav.go(FirmRoute(it.id)) },
+                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    onAddFirm = { nav.go(NewFirmRoute) },
                 )
             }
 
@@ -474,6 +489,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onBack = { nav.back() },
                     access = contentAccess,
                     onEdit = { nav.go(EditFirmRoute(firmId)) },
+                    onOpenProfile = { nav.go(UserRoute(it)) },
                 )
             }
             composable<ArticleRoute> { entry ->
@@ -483,6 +499,15 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onBack = { nav.back() },
                     access = contentAccess,
                     onEdit = { nav.go(EditArticleRoute(articleId)) },
+                    onOpenProfile = { nav.go(UserRoute(it)) },
+                )
+            }
+            composable<UserRoute> { entry ->
+                UserProfileScreen(
+                    userId = entry.toRoute<UserRoute>().userId,
+                    onBack = { nav.back() },
+                    onFirmClick = { nav.go(FirmRoute(it.id)) },
+                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
                 )
             }
 
