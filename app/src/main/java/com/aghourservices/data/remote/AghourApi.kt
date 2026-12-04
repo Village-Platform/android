@@ -2,6 +2,7 @@ package com.aghourservices.data.remote
 
 import kotlinx.serialization.json.JsonObject
 import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -12,6 +13,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -188,4 +190,77 @@ interface AghourApi {
     /** 204 No Content. */
     @DELETE("articles/{id}")
     suspend fun deleteArticle(@Path("id") id: Long): Response<Unit>
+
+    // ---- Marketplace. Contract: docs/marketplace-api.md in the backend repo ----
+
+    @GET("listing_categories")
+    suspend fun listingCategories(@Query("per_page") perPage: Int = 100): ListResponse<ListingCategoryDto>
+
+    /** The market: active listings only, 20 per page. Unknown filter values are a 400. */
+    @GET("listings")
+    suspend fun listings(
+        @Query("category_id") categoryId: Long? = null,
+        @Query("q") query: String? = null,
+        @Query("condition") condition: String? = null,
+        @Query("price_type") priceType: String? = null,
+        @Query("min_price") minPrice: Int? = null,
+        @Query("max_price") maxPrice: Int? = null,
+        @Query("sort") sort: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 20,
+    ): ListResponse<ListingDto>
+
+    @GET("listings/{id}")
+    suspend fun listing(@Path("id") id: Long): ItemResponse<ListingDetailsDto>
+
+    @POST("listings/{id}/favorite")
+    suspend fun favoriteListing(@Path("id") id: Long): ItemResponse<FavoriteStateDto>
+
+    @DELETE("listings/{id}/favorite")
+    suspend fun unfavoriteListing(@Path("id") id: Long): ItemResponse<FavoriteStateDto>
+
+    @GET("me/favorites")
+    suspend fun favoriteListings(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 20): ListResponse<ListingDto>
+
+    /** 201 with no body; 409 already_reported, 403 for the owner's own listing. */
+    @POST("listings/{id}/report")
+    suspend fun reportListing(@Path("id") id: Long, @Body body: ReportListingRequest): Response<Unit>
+
+    /** Multipart: listing[...] fields and images[] (1–5 files, in order). Starts pending. */
+    @Multipart
+    @POST("listings")
+    suspend fun createListing(
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part images: List<MultipartBody.Part>,
+    ): ItemResponse<MyListingDto>
+
+    /** status: one value or several comma-separated (e.g. "expired,rejected"); null = all. */
+    @GET("me/listings")
+    suspend fun myListings(
+        @Query("status") status: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 20,
+    ): ListResponse<MyListingDto>
+
+    /**
+     * images: null leaves the photos alone; otherwise the full new list in order, each part the id of
+     * a photo to keep or a new file. Some edits send the listing back to review.
+     */
+    @Multipart
+    @PUT("me/listings/{id}")
+    suspend fun updateListing(
+        @Path("id") id: Long,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part images: List<MultipartBody.Part>?,
+    ): ItemResponse<MyListingDto>
+
+    @POST("me/listings/{id}/sold")
+    suspend fun markListingSold(@Path("id") id: Long): ItemResponse<MyListingDto>
+
+    @POST("me/listings/{id}/renew")
+    suspend fun renewListing(@Path("id") id: Long): ItemResponse<MyListingDto>
+
+    /** 204 No Content. */
+    @DELETE("me/listings/{id}")
+    suspend fun deleteListing(@Path("id") id: Long): Response<Unit>
 }

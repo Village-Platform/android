@@ -274,4 +274,22 @@
     <string name="add_firm_hint">أضف نشاطًا أو خدمة لدليل القرية</string>
     <string name="add_article_option">إضافة خبر / مقال</string>
     <string name="add_article_hint">انشر خبرًا أو إعلانًا أو مقالًا لأهل القرية</string>
+
+    <!-- Marketplace -->
+    <string name="listing_status_pending">قيد المراجعة</string>
+    <string name="listing_status_active">نشط</string>
+    <string name="listing_status_rejected">مرفوض</string>
+    <string name="listing_status_sold">اتباع</string>
+    <string name="listing_status_expired">منتهي</string>
+    <string name="price_type_fixed">سعر محدد</string>
+    <string name="price_type_negotiable">قابل للتفاوض</string>
+    <string name="price_type_free">ببلاش</string>
+    <string name="condition_new">جديد</string>
+    <string name="condition_like_new">كالجديد</string>
+    <string name="condition_used">مستعمل</string>
+    <string name="report_reason_fraud">احتيال</string>
+    <string name="report_reason_prohibited">ممنوع بيعه</string>
+    <string name="report_reason_wrong_info">معلومات غلط</string>
+    <string name="report_reason_duplicate">مكرر</string>
+    <string name="report_reason_other">أخرى</string>
 </resources>

@@ -14,6 +14,11 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.remote.ListingCondition
+import com.aghourservices.data.remote.ListingReportReason
+import com.aghourservices.data.remote.ListingStatus
+import com.aghourservices.data.remote.PriceType
+import java.util.Locale
 import java.time.Duration
 import java.time.LocalTime
 import java.time.OffsetDateTime
@@ -58,6 +63,67 @@ fun egp(cents: Int): String {
     val text = if (pounds % 1.0 == 0.0) pounds.toLong().toString() else "%.2f".format(pounds)
     return "$text ج.م"
 }
+
+private const val ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+
+/** Arabic-Indic digits with the Arabic thousands separator (4500 -> 4,500 in Arabic digits). */
+fun arabicNumber(value: Long): String =
+    String.format(Locale.US, "%,d", value)
+        .map { ch -> if (ch in '0'..'9') ARABIC_DIGITS[ch - '0'] else if (ch == ',') '٬' else ch }
+        .joinToString("")
+
+/**
+ * A marketplace price (whole pounds): the amount with the pound sign, the negotiable note after it,
+ * or the free label for a free item.
+ * [withNegotiableNote] false leaves the note out, for screens that show it beside the price.
+ */
+fun listingPrice(price: Int?, priceType: String, withNegotiableNote: Boolean = true): String {
+    val type = PriceType.fromKey(priceType)
+    if (type == PriceType.FREE) return "ببلاش / هدية"
+    val amount = price?.let { "${arabicNumber(it.toLong())} ج" }
+    val note = "قابل للتفاوض".takeIf { type == PriceType.NEGOTIABLE && withNegotiableNote }
+    return listOfNotNull(amount, note).joinToString(" · ")
+}
+
+@Composable
+fun listingStatusLabel(status: ListingStatus): String = stringResource(
+    when (status) {
+        ListingStatus.PENDING -> R.string.listing_status_pending
+        ListingStatus.ACTIVE -> R.string.listing_status_active
+        ListingStatus.REJECTED -> R.string.listing_status_rejected
+        ListingStatus.SOLD -> R.string.listing_status_sold
+        ListingStatus.EXPIRED -> R.string.listing_status_expired
+    },
+)
+
+@Composable
+fun priceTypeLabel(type: PriceType): String = stringResource(
+    when (type) {
+        PriceType.FIXED -> R.string.price_type_fixed
+        PriceType.NEGOTIABLE -> R.string.price_type_negotiable
+        PriceType.FREE -> R.string.price_type_free
+    },
+)
+
+@Composable
+fun conditionLabel(condition: ListingCondition): String = stringResource(
+    when (condition) {
+        ListingCondition.NEW -> R.string.condition_new
+        ListingCondition.LIKE_NEW -> R.string.condition_like_new
+        ListingCondition.USED -> R.string.condition_used
+    },
+)
+
+@Composable
+fun reportReasonLabel(reason: ListingReportReason): String = stringResource(
+    when (reason) {
+        ListingReportReason.FRAUD -> R.string.report_reason_fraud
+        ListingReportReason.PROHIBITED -> R.string.report_reason_prohibited
+        ListingReportReason.WRONG_INFO -> R.string.report_reason_wrong_info
+        ListingReportReason.DUPLICATE -> R.string.report_reason_duplicate
+        ListingReportReason.OTHER -> R.string.report_reason_other
+    },
+)
 
 fun greeting(): String = if (LocalTime.now().hour < 12) "صباح الخير" else "مساء الخير"
 

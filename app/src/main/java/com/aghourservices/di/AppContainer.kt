@@ -11,6 +11,7 @@ import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.AuthRepository
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.DeviceRepository
+import com.aghourservices.data.repository.MarketplaceRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.data.analytics.AnalyticsService
 import com.aghourservices.data.analytics.FirebaseAnalyticsService
@@ -81,6 +82,7 @@ class AppContainer(context: Context) {
     val auth = AuthRepository(api, session, { device }, json)
     val owner = OwnerRepository(api, json)
     val admin = AdminRepository(api, json, analytics)
+    val marketplace = MarketplaceRepository(api, json)
     val features = FeatureFlags(context, api, json, appScope)
 
     /** Category chosen on Home; the Explore tab reads it (tabs keep their own state otherwise). */
