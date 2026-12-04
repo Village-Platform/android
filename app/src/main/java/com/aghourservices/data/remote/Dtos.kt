@@ -30,6 +30,39 @@ data class PageMeta(
 data class AppConfigDto(val features: Map<String, Boolean> = emptyMap())
 
 @Serializable
+data class HomeBannerDto(
+    val id: Long,
+    val title: String,
+    val description: String? = null,
+    @SerialName("image_url") val imageUrl: String,
+    val destination: String? = null,
+    val position: Int,
+)
+
+@Serializable
+data class FirmAdDto(
+    val id: Long,
+    val position: Int,
+    val firm: FirmAdFirmDto,
+)
+
+/** Public firm shape returned by the firm advertisements endpoint. */
+@Serializable
+data class FirmAdFirmDto(
+    val id: Long,
+    val name: String,
+    val description: String? = null,
+    val phone: String? = null,
+    val whatsapp: String? = null,
+    val address: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    @SerialName("working_hours") val workingHours: String? = null,
+    val category: CategoryRefDto,
+    val attachments: List<JsonObject> = emptyList(),
+)
+
+@Serializable
 data class ErrorEnvelope(val error: ApiErrorBody)
 
 @Serializable
@@ -74,7 +107,8 @@ data class FirmDto(
     val latitude: Double? = null,
     val longitude: Double? = null,
     @SerialName("working_hours") val workingHours: String? = null,
-    val status: String,
+    /** Public firm feeds may omit status; those records are already publicly visible. */
+    val status: String = "approved",
     val category: CategoryRefDto,
     /** Optional so the app works with older API responses; null hides the owner controls. */
     @SerialName("owner_id") val ownerId: Long? = null,

@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,6 +91,7 @@ import com.aghourservices.ui.admin.FirmFormScreen
 import com.aghourservices.ui.components.Chevron
 import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.appContainer
+import com.aghourservices.ui.components.openWebUrl
 import com.aghourservices.data.remote.NotificationClickAction
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
@@ -270,6 +272,7 @@ fun AppNavigation() {
 @Composable
 private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     val container = appContainer()
+    val context = LocalContext.current
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
     // Server feature flag (dashboard): plans, subscribing and payment history. null = still loading.
     val plansFlag by container.features.plansEnabled.collectAsStateWithLifecycle()
@@ -442,6 +445,18 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onExplore = { nav.navigateToTab(ExploreRoute) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    onBannerClick = { rawDestination ->
+                        when (val bannerDestination = resolveBannerDestination(rawDestination)) {
+                            is BannerDestination.ExternalUrl -> context.openWebUrl(bannerDestination.url)
+                            BannerDestination.Firms, BannerDestination.Categories -> nav.navigateToTab(ExploreRoute)
+                            is BannerDestination.FirmDetails -> nav.go(FirmRoute(bannerDestination.firmId))
+                            is BannerDestination.CategoryFirms -> {
+                                container.exploreCategory.value = bannerDestination.categoryId
+                                nav.navigateToTab(ExploreRoute)
+                            }
+                            null -> Unit
+                        }
+                    },
                     onSeeAllNews = { nav.navigateToTab(NewsRoute) },
                     // Firm admins add a firm directly (the server answers if their subscription ended);
                     // everyone else is sent to the plans first.

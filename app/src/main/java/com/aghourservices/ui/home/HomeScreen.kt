@@ -80,6 +80,7 @@ fun HomeScreen(
     onExplore: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
     onArticleClick: (ArticleDto) -> Unit,
+    onBannerClick: (String?) -> Unit,
     onSeeAllNews: () -> Unit,
     /** Extra space under the content for the floating create button. */
     bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
@@ -151,6 +152,21 @@ fun HomeScreen(
             if (onAddFirm != null) {
                 AddFirmCard(onAddFirm, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp))
             }
+
+            // Data-driven banners are hidden until a real banner source is connected.
+            HomeBannersSection(
+                banners = state.banners,
+                onBannerClick = onBannerClick,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+
+            // Advertisements have their own section and remain hidden until real ad data exists.
+            HomeAdsSection(
+                ads = state.ads,
+                onFirmClick = onFirmClick,
+                categories = state.categories,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
 
             if (state.featuredFirms.isNotEmpty()) {
                 Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp)) {

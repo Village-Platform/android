@@ -21,6 +21,8 @@ data class HomeUiState(
     val refreshing: Boolean = false,
     val categories: List<CategoryDto> = emptyList(),
     val featuredFirms: List<FirmDto> = emptyList(),
+    val banners: List<HomeBannerItem> = emptyList(),
+    val ads: List<HomeAdItem> = emptyList(),
     val latestNews: List<ArticleDto> = emptyList(),
     /** Unread notifications for the bell; 0 for guests. */
     val unreadCount: Int = 0,
@@ -49,14 +51,20 @@ class HomeViewModel(
             val categories = async { catalog.categories(refresh) }
             val firms = async { catalog.featuredFirms(count = 4) }
             val news = async { catalog.articles(page = 1, perPage = 3) }
+            val banners = async { catalog.homeBanners() }
+            val ads = async { catalog.firmAds() }
 
             when (val result = categories.await()) {
                 is ApiResult.Success -> _state.update { it.copy(categories = result.data) }
                 is ApiResult.Failure -> _state.update { it.copy(error = result.message) }
             }
             // Featured firms and news are bonus sections: the page still works if they fail.
-            (firms.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(featuredFirms = r.data.data) } }
+            (firms.await() as? ApiResult.Success)?.let { r ->
+                _state.update { it.copy(featuredFirms = r.data.data.distinctBy(FirmDto::id)) }
+            }
             (news.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(latestNews = r.data.data) } }
+            (banners.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(banners = r.data) } }
+            (ads.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(ads = r.data) } }
             _state.update { it.copy(loading = false, refreshing = false) }
         }
     }
