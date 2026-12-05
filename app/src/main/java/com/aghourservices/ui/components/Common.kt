@@ -85,6 +85,19 @@ fun listingPrice(price: Int?, priceType: String, withNegotiableNote: Boolean = t
     return listOfNotNull(amount, note).joinToString(" · ")
 }
 
+/**
+ * "N listings" with Arabic counting (one, two, 3 to 10, 11 and up). Picked here rather than with
+ * <plurals>, which follow the phone's language: on an English phone Arabic would get English rules.
+ */
+@Composable
+fun listingCountLabel(count: Int): String = when {
+    count <= 0 -> stringResource(R.string.listing_count_zero)
+    count == 1 -> stringResource(R.string.listing_count_one)
+    count == 2 -> stringResource(R.string.listing_count_two)
+    count % 100 in 3..10 -> stringResource(R.string.listing_count_few, arabicNumber(count.toLong()))
+    else -> stringResource(R.string.listing_count_many, arabicNumber(count.toLong()))
+}
+
 @Composable
 fun listingStatusLabel(status: ListingStatus): String = stringResource(
     when (status) {
@@ -124,6 +137,13 @@ fun reportReasonLabel(reason: ListingReportReason): String = stringResource(
         ListingReportReason.OTHER -> R.string.report_reason_other
     },
 )
+
+/** "2026-01-05" -> the month and year in Arabic with Arabic digits; empty when it cannot be read. */
+fun formatMonthYear(date: String?): String {
+    val parsed = date?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() } ?: return ""
+    val month = parsed.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Locale.forLanguageTag("ar"))
+    return "$month ${arabicNumber(parsed.year.toLong()).replace("٬", "")}"
+}
 
 fun greeting(): String = if (LocalTime.now().hour < 12) "صباح الخير" else "مساء الخير"
 
