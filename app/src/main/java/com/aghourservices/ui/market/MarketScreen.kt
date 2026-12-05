@@ -76,7 +76,7 @@ import com.aghourservices.ui.components.asHeading
 import com.aghourservices.ui.theme.Aghour
 
 /** Space under the grid so the last cards scroll clear of the "sell something" button. */
-private val FabClearance = 96.dp
+private val FabClearance = 132.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,10 +172,14 @@ fun MarketScreen(
             containerColor = c.primary,
             contentColor = c.onPrimary,
             shape = RoundedCornerShape(26.dp),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            // Lifted clear of the bottom bar's raised + button, which rises above the bar.
+            modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + RaisedAddButton),
         )
     }
 }
+
+/** How far the bottom bar's + button rises above the bar (see MainBottomBar). */
+private val RaisedAddButton = 36.dp
 
 @Composable
 private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Unit, onLoadMore: () -> Unit) {

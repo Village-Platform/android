@@ -316,7 +316,9 @@ private fun MyListingCard(
                     color = c.brand,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
+                    // "٧٬٠٠٠ ج · قابل للتفاوض" does not fit beside the photo on a narrow phone.
+                    maxLines = 2,
+                    lineHeight = 21.sp,
                     modifier = Modifier.semantics { contentDescription = spokenPrice },
                 )
                 // Wraps like the design: a long meta line moves under the badge instead of being cut.
