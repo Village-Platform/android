@@ -1,6 +1,14 @@
 package com.aghourservices.ui.market
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,11 +57,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.R
+import com.aghourservices.data.analytics.AnalyticsEvent
 import com.aghourservices.data.remote.ListingDto
 import com.aghourservices.ui.components.FilterChipsRow
 import com.aghourservices.ui.components.ListingCard
@@ -72,6 +83,7 @@ private val FabClearance = 96.dp
 fun MarketScreen(
     onListingClick: (ListingDto) -> Unit,
     onMyListings: () -> Unit,
+    onFavorites: () -> Unit,
     onSell: () -> Unit,
 ) {
     val container = appContainer()
@@ -80,6 +92,8 @@ fun MarketScreen(
     val focus = LocalFocusManager.current
     val c = Aghour.colors
     StatusBarIcons()
+    // Each time the tab comes on screen (switching back to it re-enters the composition).
+    LaunchedEffect(Unit) { container.analytics.log(AnalyticsEvent.MarketOpened) }
 
     Box(Modifier.fillMaxSize().background(c.page)) {
         Column(Modifier.fillMaxSize()) {
@@ -98,13 +112,15 @@ fun MarketScreen(
                         )
                         Text(stringResource(R.string.market_subtitle), color = c.muted, fontSize = 13.sp)
                     }
+                    MarketMenu(onFavorites)
+                    Spacer(Modifier.width(8.dp))
                     MyListingsButton(onMyListings)
                 }
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = vm::onQueryChange,
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.market_search_hint), color = c.muted) },
+                    placeholder = { Text(stringResource(R.string.market_search_hint), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted) },
                     trailingIcon = {
                         if (state.query.isNotEmpty()) {
@@ -182,6 +198,22 @@ private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Un
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (state.offline) {
+            item(key = "offline", span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface2)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                    Text(stringResource(R.string.market_offline), color = c.ink, fontSize = 13.sp)
+                }
+            }
+        }
         item(key = "count", span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(horizontal = 2.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -203,6 +235,25 @@ private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Un
                     CircularProgressIndicator(Modifier.size(28.dp), color = c.primary)
                 }
             }
+        }
+    }
+}
+
+/** The header's overflow: favorites (more entries can join it later). */
+@Composable
+private fun MarketMenu(onFavorites: () -> Unit) {
+    val c = Aghour.colors
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.market_more), tint = c.ink)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.surface) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.favorites_title), color = c.ink) },
+                leadingIcon = { Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = c.brand) },
+                onClick = { open = false; onFavorites() },
+            )
         }
     }
 }

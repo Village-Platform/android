@@ -102,7 +102,7 @@ fun ListingFormScreen(
     val container = appContainer()
     val context = LocalContext.current
     val vm: ListingFormViewModel = viewModel(key = "listing-form-${listingId ?: "new"}") {
-        ListingFormViewModel(createSavedStateHandle(), container.marketplace, listingId, File(context.cacheDir, "listing-photos"), container.json)
+        ListingFormViewModel(createSavedStateHandle(), container.marketplace, listingId, File(context.cacheDir, "listing-photos"), container.json, container.analytics)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     var confirmLeave by rememberSaveable { mutableStateOf(false) }

@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aghourservices.R
+import com.aghourservices.data.analytics.AnalyticsEvent
+import com.aghourservices.data.analytics.AnalyticsService
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ListingCategoryDto
 import com.aghourservices.data.remote.ListingCondition
@@ -166,6 +168,7 @@ class ListingFormViewModel(
     /** Where picked photos wait as files until they are sent (the app's cache). */
     private val photoDir: File,
     private val json: Json,
+    private val analytics: AnalyticsService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ListingFormUiState(listingId = listingId))
@@ -264,6 +267,7 @@ class ListingFormViewModel(
             }
             when (result) {
                 is ApiResult.Success -> {
+                    if (listingId == null) analytics.log(AnalyticsEvent.ListingCreated(result.data.id, result.data.category.id, photos.size))
                     deletePickedFiles(s.draft)
                     handle.remove<String>(KEY_DRAFT)
                     handle.remove<String>(KEY_ORIGINAL)

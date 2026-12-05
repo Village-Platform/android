@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import com.aghourservices.ui.market.FavoritesScreen
 import com.aghourservices.ui.market.ListingDetailScreen
 import com.aghourservices.ui.market.ListingFormScreen
 import com.aghourservices.ui.market.MarketScreen
@@ -142,6 +143,8 @@ data class ListingRoute(val listingId: Long)
 data object NewListingRoute
 @Serializable
 data object MyListingsRoute
+@Serializable
+data object FavoritesRoute
 @Serializable
 data class EditListingRoute(val listingId: Long)
 @Serializable
@@ -336,6 +339,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             NotificationClickAction.OpenMyFirms -> nav.go(MyFirmsRoute)
             NotificationClickAction.OpenNews -> nav.navigateToTab(NewsRoute)
             NotificationClickAction.OpenNotifications -> nav.go(NotificationsRoute)
+            is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
+            NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
         }
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
@@ -478,6 +483,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 MarketScreen(
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
+                    onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute) },
                     // Posting needs an account: the seller's phone is the contact.
                     onSell = { if (user == null) nav.go(LoginRoute) else nav.go(NewListingRoute) },
                 )
@@ -495,11 +501,15 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
                     onMyListings = { nav.go(MyListingsRoute) },
+                    onFavorites = { nav.go(FavoritesRoute) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                 )
             }
 
             // ---- Details ----
+            composable<FavoritesRoute> {
+                FavoritesScreen(onBack = { nav.back() }, onListingClick = { nav.go(ListingRoute(it.id)) })
+            }
             composable<MyListingsRoute> {
                 MyListingsScreen(
                     onBack = { nav.back() },
@@ -612,6 +622,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             NotificationClickAction.OpenMyFirms -> nav.go(MyFirmsRoute)
                             NotificationClickAction.OpenNews -> nav.navigateToTab(NewsRoute)
                             NotificationClickAction.OpenNotifications -> {}
+                            is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
+                            NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
                         }
                     },
                 )

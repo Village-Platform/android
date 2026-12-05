@@ -103,6 +103,25 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
         mapOf("plan_id" to planId, "payment_method" to method, "value" to priceCents?.div(100.0), "currency" to CURRENCY),
     )
 
+    // ---- Marketplace ----
+
+    /** The market tab came on screen. */
+    data object MarketOpened : AnalyticsEvent("market_opened")
+
+    /** A listing page finished loading (once per visit). The title is the seller's text: not sent. */
+    data class ListingViewed(val listingId: Long, val categoryId: Long) :
+        AnalyticsEvent("listing_viewed", mapOf("listing_id" to listingId, "category_id" to categoryId))
+
+    /** Call or WhatsApp tapped on a listing: the marketplace's moment of value. */
+    data class ListingContact(val listingId: Long, val categoryId: Long, val channel: ContactChannel) :
+        AnalyticsEvent("listing_contact", mapOf("listing_id" to listingId, "category_id" to categoryId, "channel" to channel.key))
+
+    data class ListingCreated(val listingId: Long, val categoryId: Long, val photos: Int) :
+        AnalyticsEvent("listing_created", mapOf("listing_id" to listingId, "category_id" to categoryId, "photos" to photos))
+
+    data class ListingSold(val listingId: Long, val categoryId: Long) :
+        AnalyticsEvent("listing_sold", mapOf("listing_id" to listingId, "category_id" to categoryId))
+
     // ---- Content submitted from the app (firms and articles) ----
 
     data class ManageContent(val entity: Entity, val action: Action) :

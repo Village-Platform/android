@@ -396,4 +396,11 @@
     <string name="my_listings_meta_sent">اتبعت %1$s</string>
     <string name="my_listings_meta_expired">انتهى %1$s</string>
     <string name="my_listings_meta_sold">اتباعت %1$s</string>
+    <string name="favorites_title">المفضلة</string>
+    <string name="favorites_empty">لسه ما حفظتش أي إعلان. دوس على القلب في أي إعلان عشان يظهر هنا.</string>
+    <string name="market_more">خيارات السوق</string>
+    <string name="market_offline">مفيش إنترنت. ده آخر اللي اتحمّل من السوق.</string>
+    <string name="price_spoken">%1$s جنيه</string>
+    <string name="price_spoken_negotiable">%1$s جنيه، قابل للتفاوض</string>
+    <string name="price_spoken_free">ببلاش</string>
 </resources>

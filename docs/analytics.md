@@ -57,6 +57,11 @@ Every event the Android app sends to Google Analytics for Firebase. The source o
 | `mark_all_notifications_read` | "Mark all read" tapped | — |
 | `select_plan` | Subscribe tapped on a plan | `plan_id`, `plan_name`, `value`, `currency`: `EGP` |
 | `submit_payment` | Transfer reference sent | `plan_id`, `payment_method`, `value`, `currency` |
+| `market_opened` | Market tab shown | — |
+| `listing_viewed` | Listing page loaded (once per visit) | `listing_id`, `category_id` |
+| `listing_contact` | Call / WhatsApp tapped on a listing | `listing_id`, `category_id`, `channel`: `call` / `whatsapp` |
+| `listing_created` | A new listing was sent for review | `listing_id`, `category_id`, `photos` |
+| `listing_sold` | Owner marked a listing as sold | `listing_id`, `category_id` |
 | `manage_content` | A firm or article write from the app succeeded | `entity`: `firm` / `article`, `action`: `create` / `update` / `delete` |
 
 `submit_payment` is not a GA4 `purchase`: an admin still has to confirm the transfer. Revenue
