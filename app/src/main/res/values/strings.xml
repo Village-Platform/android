@@ -97,6 +97,9 @@
     <string name="explore_hint">أطباء، مطاعم، خدمات…</string>
     <string name="all">الكل</string>
     <string name="featured_firms">أنشطة مميزة</string>
+    <string name="home_banners">لافتات</string>
+    <string name="home_ads">إعلانات</string>
+    <string name="home_ad_label">إعلان</string>
     <string name="results_count">%1$d نتيجة</string>
     <string name="location">الموقع</string>
     <string name="about_firm">عن النشاط</string>

@@ -21,6 +21,8 @@ data class HomeUiState(
     val refreshing: Boolean = false,
     val categories: List<CategoryDto> = emptyList(),
     val featuredFirms: List<FirmDto> = emptyList(),
+    val banners: List<HomeBannerItem> = emptyList(),
+    val ads: List<HomeAdItem> = emptyList(),
     val latestNews: List<ArticleDto> = emptyList(),
     /** Unread notifications for the bell; 0 for guests. */
     val unreadCount: Int = 0,
@@ -55,7 +57,9 @@ class HomeViewModel(
                 is ApiResult.Failure -> _state.update { it.copy(error = result.message) }
             }
             // Featured firms and news are bonus sections: the page still works if they fail.
-            (firms.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(featuredFirms = r.data.data) } }
+            (firms.await() as? ApiResult.Success)?.let { r ->
+                _state.update { it.copy(featuredFirms = r.data.data.distinctBy(FirmDto::id)) }
+            }
             (news.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(latestNews = r.data.data) } }
             _state.update { it.copy(loading = false, refreshing = false) }
         }
