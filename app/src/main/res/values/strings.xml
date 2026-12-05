@@ -292,4 +292,15 @@
     <string name="report_reason_wrong_info">معلومات غلط</string>
     <string name="report_reason_duplicate">مكرر</string>
     <string name="report_reason_other">أخرى</string>
+    <string name="tab_market">السوق</string>
+    <string name="market_title">سوق أجهور</string>
+    <string name="market_subtitle">بيع واشتري جديد ومستعمل من أهل القرية</string>
+    <string name="market_search_hint">ابحث: تلاجة، موبايل، عجل…</string>
+    <string name="market_my_listings">إعلاناتي</string>
+    <string name="market_count">%1$s إعلان</string>
+    <string name="market_newest_first">الأحدث أولاً</string>
+    <string name="market_empty">مفيش إعلانات بالبحث ده.\nجرّب كلمة تانية أو قسم تاني.</string>
+    <string name="market_sell_something">اعرض حاجة للبيع</string>
+    <string name="market_new_in_market">جديد في السوق</string>
+    <string name="clear_search">مسح البحث</string>
 </resources>
