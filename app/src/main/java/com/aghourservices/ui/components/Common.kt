@@ -145,6 +145,25 @@ fun formatMonthYear(date: String?): String {
     return "$month ${arabicNumber(parsed.year.toLong()).replace("٬", "")}"
 }
 
+/**
+ * Days since a date as Egyptian Arabic words, for the my-listings meta line: today, yesterday, two
+ * days, N days, a week, two weeks, N weeks, then the date itself. Empty when unreadable.
+ */
+fun relativeDays(iso: String?): String {
+    val time = parse(iso) ?: return ""
+    val days = java.time.temporal.ChronoUnit.DAYS.between(time.toLocalDate(), java.time.LocalDate.now(time.offset))
+    return when {
+        days <= 0 -> "النهارده"
+        days == 1L -> "امبارح"
+        days == 2L -> "من يومين"
+        days in 3..6 -> "من ${arabicNumber(days)} أيام"
+        days in 7..13 -> "من أسبوع"
+        days in 14..20 -> "من أسبوعين"
+        days in 21..29 -> "من ${arabicNumber(days / 7)} أسابيع"
+        else -> formatDate(iso)
+    }
+}
+
 fun greeting(): String = if (LocalTime.now().hour < 12) "صباح الخير" else "مساء الخير"
 
 /**
