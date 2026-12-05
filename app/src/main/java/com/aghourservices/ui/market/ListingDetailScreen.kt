@@ -146,10 +146,16 @@ fun ListingDetailScreen(
     }
 
     val signedIn = user != null
+    // Read while composing, so they follow the current configuration.
+    val loginToSave = stringResource(R.string.listing_login_to_save)
+    val loginToReport = stringResource(R.string.listing_login_to_report)
+    val loginToContact = stringResource(R.string.listing_login_to_contact)
+    val shareText = stringResource(R.string.listing_share_text, listing.title, listingPrice(listing.price, listing.priceType))
+    val whatsappMessage = stringResource(R.string.listing_whatsapp_message, listing.title)
     // A guest is sent to sign in, with a word on why.
-    fun requireLogin(message: Int, action: () -> Unit) {
+    fun requireLogin(message: String, action: () -> Unit) {
         if (signedIn) action() else {
-            Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             onLogin()
         }
     }
@@ -162,24 +168,21 @@ fun ListingDetailScreen(
                 isFavorite = state.isFavorite,
                 showFavorite = !listing.mine,
                 onBack = onBack,
-                onShare = {
-                    context.shareText(context.getString(R.string.listing_share_text, listing.title, listingPrice(listing.price, listing.priceType)))
-                },
-                onFavorite = { requireLogin(R.string.listing_login_to_save, vm::toggleFavorite) },
+                onShare = { context.shareText(shareText) },
+                onFavorite = { requireLogin(loginToSave, vm::toggleFavorite) },
             )
-            Details(listing, onReport = if (listing.mine) null else ({ requireLogin(R.string.listing_login_to_report) { reporting = true } }))
+            Details(listing, onReport = if (listing.mine) null else ({ requireLogin(loginToReport) { reporting = true } }))
         }
         BottomBar(
             listing = listing,
             onManage = { onManage(listing.id) },
             onCall = {
-                requireLogin(R.string.listing_login_to_contact) { listing.contact?.let { context.openDialer(it.phone) } }
+                requireLogin(loginToContact) { listing.contact?.let { context.openDialer(it.phone) } }
             },
             onWhatsApp = {
-                requireLogin(R.string.listing_login_to_contact) {
+                requireLogin(loginToContact) {
                     listing.contact?.let {
-                        val message = context.getString(R.string.listing_whatsapp_message, listing.title)
-                        context.openLink("${it.whatsappLink}?text=${Uri.encode(message)}")
+                        context.openLink("${it.whatsappLink}?text=${Uri.encode(whatsappMessage)}")
                     }
                 }
             },

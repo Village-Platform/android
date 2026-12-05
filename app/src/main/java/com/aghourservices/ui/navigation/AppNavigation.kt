@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.aghourservices.ui.market.ListingDetailScreen
+import com.aghourservices.ui.market.ListingFormScreen
 import com.aghourservices.ui.market.MarketScreen
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBag
@@ -136,6 +137,10 @@ data object ExploreRoute
 data object MarketRoute
 @Serializable
 data class ListingRoute(val listingId: Long)
+@Serializable
+data object NewListingRoute
+@Serializable
+data class EditListingRoute(val listingId: Long)
 @Serializable
 data object NewsRoute
 @Serializable
@@ -471,8 +476,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     // TODO(A5): open my listings.
                     onMyListings = {},
-                    // TODO(A4): open the add-listing form.
-                    onSell = {},
+                    // Posting needs an account: the seller's phone is the contact.
+                    onSell = { if (user == null) nav.go(LoginRoute) else nav.go(NewListingRoute) },
                 )
             }
             composable<NewsRoute> { NewsScreen(onArticleClick = { nav.go(ArticleRoute(it.id)) }, bottomClearance = fabClearance) }
@@ -492,13 +497,30 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             }
 
             // ---- Details ----
+            composable<NewListingRoute> {
+                ListingFormScreen(
+                    listingId = null,
+                    onBack = { nav.back() },
+                    // TODO(A5): open my listings.
+                    onViewMyListings = { nav.back() },
+                    onSaved = { nav.back() },
+                )
+            }
+            composable<EditListingRoute> { entry ->
+                ListingFormScreen(
+                    listingId = entry.toRoute<EditListingRoute>().listingId,
+                    onBack = { nav.back() },
+                    onViewMyListings = { nav.back() },
+                    onSaved = { nav.back() },
+                )
+            }
             composable<ListingRoute> { entry ->
                 ListingDetailScreen(
                     listingId = entry.toRoute<ListingRoute>().listingId,
                     onBack = { nav.back() },
                     onLogin = { nav.go(LoginRoute) },
-                    // TODO(A5): open the listing in my listings.
-                    onManage = {},
+                    // TODO(A5): open the listing in my listings; until then, straight to its edit form.
+                    onManage = { nav.go(EditListingRoute(it)) },
                 )
             }
             composable<FirmRoute> { entry ->

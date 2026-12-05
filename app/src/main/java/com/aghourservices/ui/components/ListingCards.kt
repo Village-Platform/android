@@ -118,7 +118,7 @@ private fun ListingCover(url: String?) {
 
 /** Placeholder cards shaped like [ListingCard], in rows of [columns]. */
 @Composable
-fun ListingGridSkeleton(rows: Int = 3, columns: Int = 2, modifier: Modifier = Modifier) {
+fun ListingGridSkeleton(modifier: Modifier = Modifier, rows: Int = 3, columns: Int = 2) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

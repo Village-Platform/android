@@ -310,10 +310,14 @@ fun <T> FilterChipsRow(
     val listState = rememberLazyListState()
     val selectedIndex = options.indexOfFirst { it.first == selected }
 
+    // Bring the selected chip into view only when it is not already fully visible, with the chip
+    // before it still showing. Always scrolling it to the start made the whole row jump on every tap.
     LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0) {
-            listState.animateScrollToItem(selectedIndex)
-        }
+        if (selectedIndex < 0) return@LaunchedEffect
+        val info = listState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
+        val fullyVisible = item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset
+        if (!fullyVisible) listState.animateScrollToItem((selectedIndex - 1).coerceAtLeast(0))
     }
 
     LazyRow(
