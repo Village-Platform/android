@@ -153,7 +153,7 @@ fun PaymentsScreen(onBack: () -> Unit) {
                             MutedText(
                                 listOfNotNull(
                                     formatDate(s.createdAt).takeIf { it.isNotEmpty() },
-                                    s.endsAt?.let { "حتى ${formatDate(it)}" },
+                                    s.endsAt?.let { "لحد ${formatDate(it)}" },
                                 ).joinToString(" · "),
                             )
                             s.rejectionReason?.let { Text(it, color = c.bad, style = MaterialTheme.typography.bodySmall) }
