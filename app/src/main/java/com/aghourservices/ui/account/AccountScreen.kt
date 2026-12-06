@@ -524,7 +524,7 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
             )
             when {
                 state.current != null -> Badge("موثّق", icon = Icons.Outlined.Verified)
-                state.pending != null -> Badge("قيد المراجعة", BadgeTone.Gold)
+                state.pending != null -> Badge("تحت المراجعة", BadgeTone.Gold)
             }
         }
         Spacer(Modifier.height(10.dp))

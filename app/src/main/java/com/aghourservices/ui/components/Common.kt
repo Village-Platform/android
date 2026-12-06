@@ -27,26 +27,31 @@ private fun parse(iso: String?): OffsetDateTime? = iso?.let { runCatching { Offs
 /** Rails sends ISO-8601 with offset, e.g. 2026-10-24T19:00:00.000+03:00 */
 fun formatDate(iso: String?): String = parse(iso)?.format(DateFormat) ?: ""
 
-/** "منذ ساعتين", "منذ يوم", "منذ ٣ أيام"… falls back to the date after a month. */
+/** "من ساعتين", "من يوم", "من ٣ أيام"… (Egyptian colloquial); falls back to the date after a month. */
 fun relativeTime(iso: String?): String {
     val time = parse(iso) ?: return ""
     val minutes = Duration.between(time, OffsetDateTime.now()).toMinutes()
     return when {
         minutes < 0 -> formatDate(iso)
-        minutes < 1 -> "الآن"
-        minutes < 60 -> if (minutes == 1L) "منذ دقيقة" else "منذ $minutes دقيقة"
+        minutes < 1 -> "دلوقتي"
+        minutes < 60 -> when (minutes) {
+            1L -> "من دقيقة"
+            2L -> "من دقيقتين"
+            in 3..10 -> "من $minutes دقايق"
+            else -> "من $minutes دقيقة"
+        }
         minutes < 60 * 24 -> when (val h = minutes / 60) {
-            1L -> "منذ ساعة"
-            2L -> "منذ ساعتين"
-            in 3..10 -> "منذ $h ساعات"
-            else -> "منذ $h ساعة"
+            1L -> "من ساعة"
+            2L -> "من ساعتين"
+            in 3..10 -> "من $h ساعات"
+            else -> "من $h ساعة"
         }
         else -> when (val d = minutes / (60 * 24)) {
-            1L -> "منذ يوم"
-            2L -> "منذ يومين"
-            in 3..6 -> "منذ $d أيام"
-            in 7..13 -> "منذ أسبوع"
-            in 14..29 -> "منذ ${d / 7} أسابيع"
+            1L -> "من يوم"
+            2L -> "من يومين"
+            in 3..6 -> "من $d أيام"
+            in 7..13 -> "من أسبوع"
+            in 14..29 -> "من ${d / 7} أسابيع"
             else -> formatDate(iso)
         }
     }
@@ -142,7 +147,7 @@ fun firmStatusLabel(status: String): String = when (status) {
 fun subscriptionState(state: String): Pair<String, BadgeTone> = when (state) {
     "current" -> "ساري" to BadgeTone.Green
     "scheduled" -> "مجدول" to BadgeTone.Gold
-    "pending" -> "قيد المراجعة" to BadgeTone.Gold
+    "pending" -> "تحت المراجعة" to BadgeTone.Gold
     "rejected" -> "مرفوض" to BadgeTone.Red
     else -> "منتهي" to BadgeTone.Gray
 }
