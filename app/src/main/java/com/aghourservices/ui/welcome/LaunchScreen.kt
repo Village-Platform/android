@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aghourservices.R
@@ -63,8 +64,9 @@ fun LaunchScreen() {
 @Composable
 private fun themedPainter(@DrawableRes id: Int, dark: Boolean): Painter {
     val context = LocalContext.current
-    return remember(id, dark) {
-        val config = Configuration(context.resources.configuration).apply {
+    val current = LocalConfiguration.current
+    return remember(id, dark, current) {
+        val config = Configuration(current).apply {
             val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         }

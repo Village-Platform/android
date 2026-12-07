@@ -149,11 +149,11 @@ fun PaymentsScreen(onBack: () -> Unit) {
                                 Badge(label, tone)
                             }
                             Text(egp(s.amountCents), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black, color = c.ink)
-                            MutedText("${paymentMethodLabel(s.paymentMethod)} · ${stringResource(R.string.reference, "⁦${s.transactionReference}⁩")}")
+                            MutedText("${paymentMethodLabel(s.paymentMethod)} · ${stringResource(R.string.reference, "\u2066${s.transactionReference}\u2069")}")
                             MutedText(
                                 listOfNotNull(
                                     formatDate(s.createdAt).takeIf { it.isNotEmpty() },
-                                    s.endsAt?.let { "حتى ${formatDate(it)}" },
+                                    s.endsAt?.let { "لحد ${formatDate(it)}" },
                                 ).joinToString(" · "),
                             )
                             s.rejectionReason?.let { Text(it, color = c.bad, style = MaterialTheme.typography.bodySmall) }

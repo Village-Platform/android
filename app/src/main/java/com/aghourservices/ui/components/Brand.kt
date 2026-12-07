@@ -98,41 +98,6 @@ fun StatusBarIcons(overPhoto: Boolean = false) {
 
 // ---------------------------------------------------------------- layouts
 
-/**
- * Detail layout (firm, article): a photo header, then a page-coloured "sheet" with rounded top
- * corners that slides up over the photo. Scrolls as one piece.
- */
-@Composable
-fun SheetLayout(
-    modifier: Modifier = Modifier,
-    scrollState: ScrollState = rememberScrollState(),
-    sheetPadding: PaddingValues = PaddingValues(16.dp),
-    header: @Composable ColumnScope.() -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    StatusBarIcons(overPhoto = true)
-    val c = Aghour.colors
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(c.page)
-            .verticalScroll(scrollState),
-    ) {
-        header()
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .offset(y = (-20).dp)
-                .heightIn(min = screenHeight)
-                .background(c.page, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .padding(sheetPadding),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content,
-        )
-    }
-}
-
 /** Title area for plain screens (Explore, News, Plans, Pay, Settings…). */
 @Composable
 fun ScreenTitle(
@@ -396,12 +361,12 @@ fun SearchPill(text: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(c.surface2)
-            .border(1.dp, c.line, RoundedCornerShape(12.dp))
+            .height(50.dp)
+            .clip(RoundedCornerShape(50))
+            .background(c.surface)
+            .border(1.dp, c.line, RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))

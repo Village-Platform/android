@@ -74,6 +74,16 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.ui.components.CategoryTile
 import com.aghourservices.ui.components.FirmStatusLine
+import com.aghourservices.ui.components.FilterChipsRow
+import com.aghourservices.ui.components.FirmCard
+import com.aghourservices.ui.components.asHeading
+import com.aghourservices.ui.components.openDialer
+import com.aghourservices.ui.components.openMap
+import com.aghourservices.ui.components.openWhatsApp
+import com.aghourservices.data.analytics.AnalyticsEvent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ProfileAvatar
 import com.aghourservices.ui.components.SkeletonRows
@@ -101,6 +111,8 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val searchFocus = remember { FocusRequester() }
+    val context = LocalContext.current
+    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle()
     val c = Aghour.colors
     StatusBarIcons()
 
@@ -140,6 +152,15 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
             }
 
             val searchLabel = stringResource(R.string.explore_search_label)
+    Column(Modifier.fillMaxSize().background(c.page)) {
+        Column(Modifier.statusBarsPadding().padding(top = 12.dp, bottom = 8.dp)) {
+            Text(
+                stringResource(R.string.explore_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = c.ink,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).asHeading(),
+            )
             OutlinedTextField(
                 value = state.query,
                 onValueChange = vm::onQueryChange,
@@ -159,6 +180,7 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = c.surface,
                     unfocusedContainerColor = c.surface,
@@ -219,6 +241,28 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                         }
                         items(state.firms, key = { it.id }) { firm ->
                             DiscoverFirmCard(firm, onClick = { onFirmClick(firm) }, modifier = Modifier.padding(horizontal = 16.dp))
+                            FirmCard(
+                                firm = firm,
+                                isFavorite = firm.id in favoriteIds,
+                                onToggleFavorite = { container.favorites.toggle(firm) },
+                                onClick = { onFirmClick(firm) },
+                                onCall = { phone ->
+                                    container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Call))
+                                    context.openDialer(phone)
+                                },
+                                onWhatsApp = { number ->
+                                    container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.WhatsApp))
+                                    context.openWhatsApp(number)
+                                },
+                                onMap = {
+                                    val lat = firm.latitude
+                                    val lng = firm.longitude
+                                    if (lat != null && lng != null) {
+                                        container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Map))
+                                        context.openMap(lat, lng, firm.name)
+                                    }
+                                },
+                            )
                         }
                         if (state.loadingMore) {
                             item(key = "more") {

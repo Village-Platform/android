@@ -1,7 +1,23 @@
 package com.aghourservices.ui.news
 
 import com.aghourservices.data.analytics.AnalyticsEvent
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
+import com.aghourservices.ui.components.ImageViewer
+import com.aghourservices.ui.components.UserAvatar
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.aghourservices.ui.components.PostCard
+import com.aghourservices.ui.components.PostImages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,13 +33,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -37,10 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,15 +65,10 @@ import com.aghourservices.ui.components.articleStatusBadge
 import com.aghourservices.ui.components.isPublic
 import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
-import com.aghourservices.ui.components.AttachmentsGallery
 import com.aghourservices.ui.components.Badge
-import com.aghourservices.ui.components.FeaturedNewsCard
 import com.aghourservices.ui.components.FilterChipsRow
 import com.aghourservices.ui.components.MessageBox
-import com.aghourservices.ui.components.NewsRow
-import com.aghourservices.ui.components.OverlayIconButton
 import com.aghourservices.ui.components.ScreenTitle
-import com.aghourservices.ui.components.SheetLayout
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.asHeading
@@ -75,7 +80,7 @@ import com.aghourservices.ui.theme.Aghour
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.compose.ui.unit.Dp = 0.dp) {
+fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, onOpenProfile: (Long) -> Unit, bottomClearance: androidx.compose.ui.unit.Dp = 0.dp) {
     val container = appContainer()
     val vm: NewsViewModel = viewModel { NewsViewModel(container.catalog, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -105,6 +110,7 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
     }
     LaunchedEffect(reachedEnd, state.canLoadMore) { if (reachedEnd && state.canLoadMore) vm.loadMore() }
     val c = Aghour.colors
+    val context = LocalContext.current
 
     Column(Modifier.fillMaxSize().background(c.page)) {
         ScreenTitle(stringResource(R.string.news_title))
@@ -129,15 +135,21 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, bottomClearance: androidx.c
                     else -> LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp + bottomClearance),
+                        contentPadding = PaddingValues(bottom = 24.dp + bottomClearance),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        itemsIndexed(state.articles, key = { _, a -> a.id }) { index, article ->
-                            if (index == 0) {
-                                FeaturedNewsCard(article, stringResource(R.string.latest), onClick = { onArticleClick(article) })
-                            } else {
-                                NewsRow(article, onClick = { onArticleClick(article) })
-                            }
+                        // Posts run edge to edge, like a social feed; reactions and comments join the
+                        // bar once the API has them (see PostCard).
+                        items(state.articles, key = { it.id }) { article ->
+                            PostCard(
+                                article = article,
+                                onOpen = { onArticleClick(article) },
+                                onAuthorClick = { onOpenProfile(article.author.id) },
+                                onShare = {
+                                    container.analytics.log(AnalyticsEvent.Share("article", article.id))
+                                    context.shareText(articleShareText(article))
+                                },
+                            )
                         }
                         if (state.loadingMore) {
                             item {
@@ -161,6 +173,7 @@ fun ArticleScreen(
     access: ContentAccess = ContentAccess.Guest,
     onEdit: () -> Unit = {},
     onDeleted: () -> Unit = onBack,
+    onOpenProfile: (Long) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: ArticleViewModel = viewModel { ArticleViewModel(container.catalog, container.admin, articleId, container.analytics) }
@@ -185,57 +198,61 @@ fun ArticleScreen(
         return
     }
 
-    SheetLayout(
-        sheetPadding = PaddingValues(20.dp),
-        header = {
-            Box(Modifier.fillMaxWidth().height(190.dp)) {
-                Image(
-                    painter = painterResource(R.drawable.brand_scene),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)))
+    var viewerStart by rememberSaveable { mutableStateOf<Int?>(null) }
+    Column(Modifier.fillMaxSize().background(c.page)) {
+        ScreenTitle(title = stringResource(R.string.tab_news), onBack = onBack) {
+            IconButton(onClick = {
+                container.analytics.log(AnalyticsEvent.Share("article", article.id))
+                context.shareText(articleShareText(article))
+            }) {
+                Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = c.ink)
+            }
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Only its author can open an article that is not public yet: say where it stands.
+                if (!isPublic(article)) {
+                    SubmissionStatusCard(articleStatusBadge(article), pending = article.reviewStatus == "pending", rejectionReason = article.rejectionReason)
+                }
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    Modifier.clip(RoundedCornerShape(12.dp)).clickable { onOpenProfile(article.author.id) },
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OverlayIconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
-                    OverlayIconButton({
-                        container.analytics.log(AnalyticsEvent.Share("article", article.id))
-                        context.shareText("${article.title}\n\n${article.body}")
-                    }) {
-                        Icon(Icons.Filled.Share, stringResource(R.string.share), tint = Color.White)
+                    Box(Modifier.size(44.dp).clip(CircleShape)) { UserAvatar(article.author.name, article.author.avatarUrl, size = 44.dp) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(article.author.name, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
+                            Spacer(Modifier.width(6.dp))
+                            Badge(kindLabel(article.kind), kindTone(article.kind))
+                        }
                     }
                 }
+                Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
+                Text(article.body, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp), color = c.ink)
             }
-        },
-    ) {
-        // Only its author can open an article that is not public yet: say where it stands.
-        if (!isPublic(article)) {
-            SubmissionStatusCard(articleStatusBadge(article), pending = article.reviewStatus == "pending", rejectionReason = article.rejectionReason)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Badge(kindLabel(article.kind), kindTone(article.kind))
-            Spacer(Modifier.width(8.dp))
-            Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
-        }
-        Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
-        Text(article.author.name, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.brand)
-        AttachmentsGallery(article.attachments)
-        Text(article.body, style = MaterialTheme.typography.bodyLarge, color = c.ink)
-
-        if (access.canEdit(article) || access.canDelete(article)) {
-            HorizontalDivider(color = c.line, thickness = 1.dp)
-            ManageControls(
-                title = stringResource(R.string.manage_article),
-                busy = state.busy,
-                error = state.actionError,
-                deleteTitle = stringResource(R.string.delete_article_title),
-                deleteBody = stringResource(R.string.delete_article_body, article.title),
-                onEdit = if (access.canEdit(article)) onEdit else null,
-                onDelete = if (access.canDelete(article)) vm::delete else null,
-            )
+            PostImages(article.attachments, onOpen = { viewerStart = it })
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (access.canEdit(article) || access.canDelete(article)) {
+                    HorizontalDivider(color = c.line, thickness = 1.dp)
+                    ManageControls(
+                        title = stringResource(R.string.manage_article),
+                        busy = state.busy,
+                        error = state.actionError,
+                        deleteTitle = stringResource(R.string.delete_article_title),
+                        deleteBody = stringResource(R.string.delete_article_body, article.title),
+                        onEdit = if (access.canEdit(article)) onEdit else null,
+                        onDelete = if (access.canDelete(article)) vm::delete else null,
+                    )
+                }
+            }
         }
     }
+    viewerStart?.let { start -> ImageViewer(article.attachments, start) { viewerStart = null } }
 }
+
+private fun articleShareText(article: ArticleDto) = "${article.title}\n\n${article.body}"

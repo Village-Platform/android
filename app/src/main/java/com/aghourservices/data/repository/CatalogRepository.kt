@@ -7,6 +7,7 @@ import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.HomeDto
 import com.aghourservices.data.remote.ListResponse
+import com.aghourservices.data.remote.PublicUserDto
 import com.aghourservices.data.remote.safeApiCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -78,4 +79,13 @@ class CatalogRepository(private val api: AghourApi, private val json: Json, priv
     private companion object {
         const val HOME_FILE = "home.json"
     }
+    /** Someone's public profile; a Failure with httpStatus 404 when it is not public. */
+    suspend fun userProfile(id: Long): ApiResult<PublicUserDto> =
+        safeApiCall(json) { api.user(id).data }
+
+    suspend fun ownerFirms(ownerId: Long, page: Int, perPage: Int = 20): ApiResult<ListResponse<FirmDto>> =
+        safeApiCall(json) { api.firms(ownerId = ownerId, page = page, perPage = perPage) }
+
+    suspend fun authorArticles(authorId: Long, page: Int, perPage: Int = 20): ApiResult<ListResponse<ArticleDto>> =
+        safeApiCall(json) { api.articles(authorId = authorId, page = page, perPage = perPage) }
 }

@@ -33,6 +33,14 @@ android {
         targetSdk = 36 // Google Play requires API 36+ for new apps (since Aug 31, 2026)
         versionCode = 56
         versionName = "10.0.2"
+
+        // Google Maps SDK key (Maps on the firm page). In local.properties, never in git. Android
+        // keys ship inside the APK by design: restrict it in Google Cloud to this app's package +
+        // signing SHA-1 and to "Maps SDK for Android" only. Without it the firm page shows the
+        // plain "open in maps" card instead of a map.
+        val mapsApiKey = localProperties.getProperty("MAPS_API_KEY", "")
+        manifestPlaceholders["mapsApiKey"] = mapsApiKey
+        buildConfigField("boolean", "MAPS_ENABLED", "${mapsApiKey.isNotBlank()}")
     }
 
     signingConfigs {
@@ -116,4 +124,6 @@ dependencies {
     // Category icon images from the API (memory + disk cache, honours the server's Cache-Control).
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    // Map preview on the firm page (brings in play-services-maps).
+    implementation(libs.maps.compose)
 }

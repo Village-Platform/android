@@ -38,6 +38,10 @@ import androidx.compose.material.icons.outlined.LocalPharmacy
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.AddBusiness
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -89,6 +93,19 @@ import com.aghourservices.ui.components.FirmStatusLine
 import com.aghourservices.ui.components.ListingCardSkeleton
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ProfileAvatar
+import com.aghourservices.ui.components.Badge
+import com.aghourservices.ui.components.Chevron
+import com.aghourservices.ui.components.FirmTile
+import com.aghourservices.ui.components.IconTile
+import com.aghourservices.ui.components.MessageBox
+import com.aghourservices.ui.components.PhotoOrMark
+import com.aghourservices.ui.components.SurfaceCard
+import com.aghourservices.ui.components.UserAvatar
+import com.aghourservices.ui.components.apiAssetUrl
+import com.aghourservices.ui.components.kindLabel
+import com.aghourservices.ui.components.kindTone
+import com.aghourservices.ui.components.relativeTime
+import com.aghourservices.ui.components.SearchPill
 import com.aghourservices.ui.components.SectionHeader
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.StatusBarIcons
@@ -127,6 +144,12 @@ fun HomeScreen(
     onSeeAllMarket: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
     onAddFirm: () -> Unit,
+    /** Extra space under the content for the floating create button. */
+    bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
+    /** null while plans are switched off and the user cannot add firms: the card is hidden. */
+    onAddFirm: (() -> Unit)?,
+    onNotifications: () -> Unit,
+    onProfile: () -> Unit,
 ) {
     val container = appContainer()
     val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.admin.changes) }
@@ -200,9 +223,163 @@ fun HomeScreen(
 
             if (!home?.emergencyNumbers.isNullOrEmpty()) {
                 EmergencyNumbers(home.emergencyNumbers, Modifier.onGloballyPositioned { emergencyY = it.positionInParent().y })
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(bottom = 24.dp + bottomClearance),
+        ) {
+            // Greeting in large type, with the bell and the user's picture (opens the profile tab).
+            Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 12.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f)) {
+                        Text(greeting(), color = c.muted, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                        Text(
+                            user?.name?.substringBefore(' ') ?: stringResource(R.string.hey_guest),
+                            color = c.ink,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 30.sp,
+                            lineHeight = 40.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Place, contentDescription = null, tint = c.brand, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(stringResource(R.string.village_name), color = c.brand, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    BellButton(state.unreadCount, onNotifications)
+                    Spacer(Modifier.width(10.dp))
+                    ProfileButton(user?.name, user?.avatarUrl, onProfile)
+                }
+                Spacer(Modifier.height(16.dp))
+                SearchPill(stringResource(R.string.search_hint), onClick = onExplore)
             }
 
+            // Two rows of categories; the rest are one tap away in Explore.
+            Column(Modifier.padding(horizontal = 16.dp).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionHeader(stringResource(R.string.section_categories), stringResource(R.string.see_all), onExplore)
+                when {
+                    state.loading -> CategoriesSkeleton()
+                    state.error != null && state.categories.isEmpty() -> MessageBox(state.error!!, onRetry = { vm.load() })
+                    else -> CategoryGrid(state.categories.take(CATEGORY_SLOTS), onCategoryClick)
+                }
+            }
+
+            if (onAddFirm != null) {
+                AddFirmCard(onAddFirm, Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp))
+            }
+
+            if (state.featuredFirms.isNotEmpty()) {
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp)) {
+                    SectionHeader(stringResource(R.string.featured_firms), stringResource(R.string.see_all), onExplore)
+                }
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(state.featuredFirms, key = { it.id }) { firm ->
+                        FirmTile(firm, onClick = { onFirmClick(firm) }, modifier = Modifier.width(224.dp))
+                    }
+                }
+            }
+
+            if (state.latestNews.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(stringResource(R.string.section_latest_news), stringResource(R.string.see_all), onSeeAllNews)
+                    state.latestNews.forEach { article -> NewsPreview(article, onClick = { onArticleClick(article) }) }
+                }
+            }
+
+            if (state.loading) SkeletonRows(3, Modifier.padding(16.dp))
+        }
+    }
+}
+
+/** Eight tiles = two rows of four. */
+private const val CATEGORY_SLOTS = 8
+private const val CATEGORY_COLUMNS = 4
+
+@Composable
+private fun CategoryGrid(categories: List<CategoryDto>, onClick: (CategoryDto) -> Unit) {
+    val c = Aghour.colors
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        categories.chunked(CATEGORY_COLUMNS).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { category ->
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onClick(category) }.padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        IconTile(categoryIconUrl(category.iconUrl), size = 60.dp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            category.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = c.ink,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                // Keep the last row's tiles in their columns.
+                repeat(CATEGORY_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** Plans / add-firm entry: a plain card now that the static banner is gone. */
+@Composable
+private fun AddFirmCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Aghour.colors
+    SurfaceCard(modifier, onClick = onClick, padding = 14.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.AddBusiness, contentDescription = null, tint = c.brand, modifier = Modifier.size(24.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.add_your_firm), style = MaterialTheme.typography.titleSmall, color = c.ink)
+                Text(stringResource(R.string.add_your_firm_body), style = MaterialTheme.typography.bodySmall, color = c.muted)
+            }
+            Chevron()
+        }
+    }
+}
+
+/** Latest news on Home: first photo (or the mark), title, kind and time. */
+@Composable
+private fun NewsPreview(article: ArticleDto, onClick: () -> Unit) {
+    val c = Aghour.colors
+    SurfaceCard(onClick = onClick, padding = 12.dp) {
+        Row {
+            PhotoOrMark(
+                article.attachments.firstOrNull()?.let { apiAssetUrl(it.url) },
+                Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(article.title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Badge(kindLabel(article.kind), kindTone(article.kind))
+                    Spacer(Modifier.width(6.dp))
+                    Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
+                }
+            }
+        }
+    }
+}
+
             if (!loading) AddFirmBanner(onAddFirm)
+/** The signed-in user's picture (or letter), or a person icon for guests. Opens the profile tab. */
+@Composable
+private fun ProfileButton(name: String?, avatarUrl: String?, onClick: () -> Unit) {
+    val c = Aghour.colors
+    Box(Modifier.size(42.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        if (name != null) {
+            UserAvatar(name, avatarUrl, size = 42.dp)
+        } else {
+            Box(Modifier.fillMaxSize().background(c.surface2), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Person, contentDescription = stringResource(R.string.profile), tint = c.ink, modifier = Modifier.size(22.dp))
+            }
         }
     }
 }
@@ -235,6 +412,15 @@ private fun Header(
                     role = Role.Button
                 },
             verticalAlignment = Alignment.CenterVertically,
+    Box {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(c.surface)
+                .border(1.dp, c.line, CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
         ) {
             ProfileAvatar(name, avatarUrl, size = 52.dp, description = description, onClick = onProfile, clickable = false)
             Spacer(Modifier.width(12.dp))
@@ -683,6 +869,16 @@ private fun CategoriesSkeleton() {
 private fun MarketSkeleton() {
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         repeat(3) { ListingCardSkeleton(width = 146.dp) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        repeat(2) {
+            Row(Modifier.fillMaxWidth()) {
+                repeat(CATEGORY_COLUMNS) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(60.dp).clip(RoundedCornerShape(19.dp)).shimmer())
+                    }
+                }
+            }
+        }
     }
 }
 

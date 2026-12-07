@@ -27,8 +27,8 @@ object ApiErrorReporter {
     @Volatile var report: (Throwable) -> Unit = {}
 }
 
-private const val NETWORK_ERROR = "تعذّر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى."
-private const val UNEXPECTED_ERROR = "حدث خطأ غير متوقع. حاول مرة أخرى."
+private const val NETWORK_ERROR = "مقدرناش نوصل للسيرفر. اتأكد من النت وجرّب تاني."
+private const val UNEXPECTED_ERROR = "حصلت مشكلة مش متوقعة. جرّب تاني."
 
 /**
  * Runs an API call and turns every failure into a readable Arabic message.
