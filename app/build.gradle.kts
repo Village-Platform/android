@@ -115,6 +115,7 @@ dependencies {
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.messaging)
     debugImplementation(libs.compose.ui.tooling)
+    testImplementation(libs.junit)
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.retrofit)

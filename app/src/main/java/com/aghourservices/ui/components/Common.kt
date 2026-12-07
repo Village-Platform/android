@@ -5,6 +5,7 @@ import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -14,6 +15,11 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.remote.ListingCondition
+import com.aghourservices.data.remote.ListingReportReason
+import com.aghourservices.data.remote.ListingStatus
+import com.aghourservices.data.remote.PriceType
+import java.util.Locale
 import java.time.Duration
 import java.time.LocalTime
 import java.time.OffsetDateTime
@@ -64,6 +70,128 @@ fun egp(cents: Int): String {
     return "$text ج.م"
 }
 
+private const val ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+
+/** Arabic-Indic digits with the Arabic thousands separator (4500 -> 4,500 in Arabic digits). */
+fun arabicNumber(value: Long): String =
+    String.format(Locale.US, "%,d", value)
+        .map { ch -> if (ch in '0'..'9') ARABIC_DIGITS[ch - '0'] else if (ch == ',') '٬' else ch }
+        .joinToString("")
+
+/** Latin digits in [text] as Arabic-Indic ones ("123" -> "١٢٣"); other characters stay. */
+fun arabicDigits(text: String): String =
+    text.map { ch -> if (ch in '0'..'9') ARABIC_DIGITS[ch - '0'] else ch }.joinToString("")
+
+/**
+ * A marketplace price (whole pounds): the amount with the pound sign, the negotiable note after it,
+ * or the free label for a free item.
+ * [withNegotiableNote] false leaves the note out, for screens that show it beside the price.
+ */
+fun listingPrice(price: Int?, priceType: String, withNegotiableNote: Boolean = true): String {
+    val type = PriceType.fromKey(priceType)
+    if (type == PriceType.FREE) return "ببلاش / هدية"
+    val amount = price?.let { "${arabicNumber(it.toLong())} ج" }
+    val note = "قابل للتفاوض".takeIf { type == PriceType.NEGOTIABLE && withNegotiableNote }
+    return listOfNotNull(amount, note).joinToString(" · ")
+}
+
+/**
+ * "N listings" with Arabic counting (one, two, 3 to 10, 11 and up). Picked here rather than with
+ * <plurals>, which follow the phone's language: on an English phone Arabic would get English rules.
+ */
+@Composable
+fun listingCountLabel(count: Int): String = when {
+    count <= 0 -> stringResource(R.string.listing_count_zero)
+    count == 1 -> stringResource(R.string.listing_count_one)
+    count == 2 -> stringResource(R.string.listing_count_two)
+    count % 100 in 3..10 -> stringResource(R.string.listing_count_few, arabicNumber(count.toLong()))
+    else -> stringResource(R.string.listing_count_many, arabicNumber(count.toLong()))
+}
+
+/** The price as TalkBack should say it: the full word for pounds instead of the short sign. */
+@Composable
+fun listingPriceSpoken(price: Int?, priceType: String): String = when (PriceType.fromKey(priceType)) {
+    PriceType.FREE -> stringResource(R.string.price_spoken_free)
+    PriceType.NEGOTIABLE -> price?.let { stringResource(R.string.price_spoken_negotiable, it.toString()) } ?: stringResource(R.string.price_type_negotiable)
+    else -> price?.let { stringResource(R.string.price_spoken, it.toString()) }.orEmpty()
+}
+
+@Composable
+fun listingStatusLabel(status: ListingStatus): String = stringResource(
+    when (status) {
+        ListingStatus.PENDING -> R.string.listing_status_pending
+        ListingStatus.ACTIVE -> R.string.listing_status_active
+        ListingStatus.REJECTED -> R.string.listing_status_rejected
+        ListingStatus.SOLD -> R.string.listing_status_sold
+        ListingStatus.EXPIRED -> R.string.listing_status_expired
+    },
+)
+
+@Composable
+fun priceTypeLabel(type: PriceType): String = stringResource(
+    when (type) {
+        PriceType.FIXED -> R.string.price_type_fixed
+        PriceType.NEGOTIABLE -> R.string.price_type_negotiable
+        PriceType.FREE -> R.string.price_type_free
+    },
+)
+
+@Composable
+fun conditionLabel(condition: ListingCondition): String = stringResource(
+    when (condition) {
+        ListingCondition.NEW -> R.string.condition_new
+        ListingCondition.LIKE_NEW -> R.string.condition_like_new
+        ListingCondition.USED -> R.string.condition_used
+    },
+)
+
+@Composable
+fun reportReasonLabel(reason: ListingReportReason): String = stringResource(
+    when (reason) {
+        ListingReportReason.FRAUD -> R.string.report_reason_fraud
+        ListingReportReason.PROHIBITED -> R.string.report_reason_prohibited
+        ListingReportReason.WRONG_INFO -> R.string.report_reason_wrong_info
+        ListingReportReason.DUPLICATE -> R.string.report_reason_duplicate
+        ListingReportReason.OTHER -> R.string.report_reason_other
+    },
+)
+
+/** "2026-01-05" -> the month and year in Arabic with Arabic digits; empty when it cannot be read. */
+fun formatMonthYear(date: String?): String {
+    val parsed = date?.let { runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull() } ?: return ""
+    val month = parsed.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Locale.forLanguageTag("ar"))
+    return "$month ${arabicNumber(parsed.year.toLong()).replace("٬", "")}"
+}
+
+/**
+ * Days since a date as Egyptian Arabic words, for the my-listings meta line: today, yesterday, two
+ * days, N days, a week, two weeks, N weeks, then the date itself. Empty when unreadable.
+ */
+fun relativeDays(iso: String?): String {
+    val time = parse(iso) ?: return ""
+    val days = java.time.temporal.ChronoUnit.DAYS.between(time.toLocalDate(), java.time.LocalDate.now(time.offset))
+    return when {
+        days <= 0 -> "النهارده"
+        days == 1L -> "امبارح"
+        days == 2L -> "من يومين"
+        days in 3..6 -> "من ${arabicNumber(days)} أيام"
+        days in 7..13 -> "من أسبوع"
+        days in 14..20 -> "من أسبوعين"
+        days in 21..29 -> "من ${arabicNumber(days / 7)} أسابيع"
+        else -> formatDate(iso)
+    }
+}
+
+/** Words that do not stand alone as a first name: أم أحمد, أبو علي, عبد الله. */
+private val NAME_PREFIXES = setOf("أم", "ام", "أبو", "ابو", "عبد")
+
+/** What Home greets a user by: the first word of the name, or the first two after أم / أبو / عبد. */
+fun firstName(name: String?): String? {
+    val words = name?.trim()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
+    if (words.isEmpty()) return null
+    return if (words.size > 1 && words[0] in NAME_PREFIXES) "${words[0]} ${words[1]}" else words[0]
+}
+
 fun greeting(): String = if (LocalTime.now().hour < 12) "صباح الخير" else "مساء الخير"
 
 /**
@@ -80,6 +208,7 @@ fun firmIconUrl(firm: FirmDto, categories: List<CategoryDto>): String? =
 
 /** Icon for a notification row, from the server's `kind` (unknown kinds get a bell). */
 fun notificationIcon(kind: String): ImageVector = when {
+    "listing" in kind -> Icons.Outlined.ShoppingBag
     "payment" in kind || "subscription" in kind -> Icons.Outlined.CreditCard
     "firm" in kind -> Icons.Outlined.Storefront
     "article" in kind || "news" in kind -> Icons.Outlined.Newspaper

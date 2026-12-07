@@ -12,6 +12,7 @@ import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.AuthRepository
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.DeviceRepository
+import com.aghourservices.data.repository.MarketplaceRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.data.analytics.AnalyticsService
 import com.aghourservices.data.analytics.FirebaseAnalyticsService
@@ -32,6 +33,16 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
+
+/**
+ * Opens Explore with these filters. [focusSearch] puts the cursor in the search box with the
+ * keyboard up, and leaves the current filters alone.
+ */
+data class ExploreRequest(
+    val categoryId: Long? = null,
+    val openNow: Boolean = false,
+    val focusSearch: Boolean = false,
+)
 
 /**
  * Simple manual dependency injection: one instance per app.
@@ -77,16 +88,17 @@ class AppContainer(context: Context) {
         .build()
         .create(AghourApi::class.java)
 
-    val catalog = CatalogRepository(api, json)
+    val catalog = CatalogRepository(api, json, offlineDir = java.io.File(context.filesDir, "home"))
     val device = DeviceRepository(api, settings, json)
     val auth = AuthRepository(api, session, { device }, json)
     val owner = OwnerRepository(api, json)
     val admin = AdminRepository(api, json, analytics)
+    val marketplace = MarketplaceRepository(api, json, offlineDir = java.io.File(context.filesDir, "market"))
     val features = FeatureFlags(context, api, json, appScope)
     val favorites = FavoritesStore(context, json, appScope)
 
-    /** Category chosen on Home; the Explore tab reads it (tabs keep their own state otherwise). */
-    val exploreCategory = MutableStateFlow<Long?>(null)
+    /** Filters for the Explore tab picked elsewhere (Home, a notification); Explore applies and clears it. */
+    val exploreRequest = MutableStateFlow<ExploreRequest?>(null)
 
     /** Pending push notification tap to navigate to when the app opens or receives a deep link. */
     val pendingNotificationAction = MutableStateFlow<NotificationClickAction?>(null)

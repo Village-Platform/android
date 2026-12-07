@@ -84,6 +84,11 @@ data class FirmDto(
     val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
+    /** Open right now in Cairo time; null when the firm's hours are unknown (or an older API). */
+    @SerialName("is_open_now") val isOpenNow: Boolean? = null,
+    /** Ready to show, Egyptian Arabic: "مفتوح · يقفل ١٢ بالليل", "مقفول · يفتح ١٠ الصبح", or the firm's note. */
+    @SerialName("status_text") val statusText: String? = null,
+    @SerialName("is_featured") val isFeatured: Boolean = false,
     /** The owner's public card; null for staff-owned directory entries and on older API versions. */
     val owner: PublicUserDto? = null,
 ) {
@@ -141,7 +146,61 @@ data class ArticleDto(
     val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
+    /** خبر / إعلان / مقال / وفاة, sent only inside GET /home. */
+    @SerialName("type_label") val typeLabel: String? = null,
 )
+
+/** GET /home: the whole home screen in one call. `user` is null for a guest. */
+@Serializable
+data class HomeDto(
+    val user: HomeUserDto? = null,
+    val categories: List<CategoryDto> = emptyList(),
+    @SerialName("latest_news") val latestNews: HomeNewsDto = HomeNewsDto(),
+    @SerialName("new_in_market") val newInMarket: List<HomeListingDto> = emptyList(),
+    @SerialName("featured_businesses") val featuredBusinesses: List<FirmDto> = emptyList(),
+    @SerialName("emergency_numbers") val emergencyNumbers: List<EmergencyNumberDto> = emptyList(),
+)
+
+@Serializable
+data class HomeUserDto(
+    val id: Long,
+    @SerialName("first_name") val firstName: String = "",
+    @SerialName("avatar_initial") val avatarInitial: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("unread_notifications_count") val unreadNotificationsCount: Int = 0,
+)
+
+/** The newest article in full, then the next ones short. */
+@Serializable
+data class HomeNewsDto(
+    val featured: ArticleDto? = null,
+    val items: List<HomeArticleDto> = emptyList(),
+)
+
+@Serializable
+data class HomeArticleDto(
+    val id: Long,
+    val title: String,
+    val kind: String,
+    @SerialName("type_label") val typeLabel: String? = null,
+    val excerpt: String? = null,
+    @SerialName("cover_url") val coverUrl: String? = null,
+    @SerialName("published_at") val publishedAt: String? = null,
+)
+
+@Serializable
+data class HomeListingDto(
+    val id: Long,
+    val title: String,
+    @SerialName("cover_thumb_url") val coverThumbUrl: String? = null,
+    val price: Int? = null,
+    @SerialName("price_type") val priceType: String = "fixed",
+    /** "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض" or "ببلاش". */
+    @SerialName("price_text") val priceText: String? = null,
+)
+
+@Serializable
+data class EmergencyNumberDto(val id: Long, val name: String, val number: String)
 
 @Serializable
 data class UserDto(
@@ -305,3 +364,160 @@ data class RegisterDeviceRequest(
 
 @Serializable
 data class GuestPayload(val token: String)
+
+// ---- Marketplace. Contract: docs/marketplace-api.md in the backend repo ----
+// Enum fields stay strings, like FirmDto.status, so a value a newer server adds never breaks
+// decoding; the typed views (ListingStatus, PriceType, ListingCondition) map them.
+
+enum class ListingStatus(val key: String) {
+    PENDING("pending"), ACTIVE("active"), REJECTED("rejected"), SOLD("sold"), EXPIRED("expired");
+
+    companion object {
+        fun fromKey(key: String?): ListingStatus? = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class PriceType(val key: String) {
+    FIXED("fixed"), NEGOTIABLE("negotiable"), FREE("free");
+
+    companion object {
+        fun fromKey(key: String?): PriceType? = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class ListingCondition(val key: String) {
+    NEW("new"), LIKE_NEW("like_new"), USED("used");
+
+    companion object {
+        fun fromKey(key: String?): ListingCondition? = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class ListingReportReason(val key: String) {
+    FRAUD("fraud"), PROHIBITED("prohibited"), WRONG_INFO("wrong_info"), DUPLICATE("duplicate"), OTHER("other"),
+}
+
+enum class ListingSort(val key: String) { NEWEST("newest"), PRICE_ASC("price_asc"), PRICE_DESC("price_desc") }
+
+@Serializable
+data class ListingCategoryDto(
+    val id: Long,
+    val name: String,
+    /** Key the app maps to a built-in icon: phones, appliances, furniture, vehicles, livestock, agriculture, clothes, other. */
+    val icon: String? = null,
+    val position: Int = 0,
+)
+
+@Serializable
+data class ListingCategoryRefDto(val id: Long, val name: String, val icon: String? = null)
+
+/** A photo, in order (position 0 is the cover). Both URLs are relative to the API host and never change. */
+@Serializable
+data class ListingImageDto(
+    val id: Long,
+    val position: Int = 0,
+    /** Up to 1280 px. */
+    val url: String,
+    /** Up to 400 px, for lists and grids. */
+    @SerialName("thumb_url") val thumbUrl: String,
+)
+
+/** A listing in the market's lists (browse, favorites, home row). Never carries the seller's phone. */
+@Serializable
+data class ListingDto(
+    val id: Long,
+    val title: String,
+    /** Whole pounds; null exactly when [priceType] is free. */
+    val price: Int? = null,
+    @SerialName("price_type") val priceType: String,
+    val condition: String? = null,
+    @SerialName("cover_thumb_url") val coverThumbUrl: String? = null,
+    val category: ListingCategoryRefDto,
+    @SerialName("location_note") val locationNote: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+) {
+    val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
+    val conditionEnum: ListingCondition? get() = ListingCondition.fromKey(condition)
+}
+
+@Serializable
+data class SellerDto(
+    val id: Long,
+    @SerialName("first_name") val firstName: String? = null,
+    /** yyyy-MM-dd */
+    @SerialName("member_since") val memberSince: String? = null,
+    @SerialName("active_listings_count") val activeListingsCount: Int = 0,
+)
+
+/** The seller's account phone. Only sent to signed-in users. */
+@Serializable
+data class ContactDto(
+    val phone: String,
+    /** https://wa.me/20…, without a message; append ?text= for one. */
+    @SerialName("whatsapp_link") val whatsappLink: String,
+)
+
+/** GET listings/:id. The owner also opens their own listing in any status ([mine]). */
+@Serializable
+data class ListingDetailsDto(
+    val id: Long,
+    val title: String,
+    val description: String? = null,
+    val price: Int? = null,
+    @SerialName("price_type") val priceType: String,
+    val condition: String? = null,
+    val status: String,
+    @SerialName("cover_thumb_url") val coverThumbUrl: String? = null,
+    val category: ListingCategoryRefDto,
+    @SerialName("location_note") val locationNote: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+    val images: List<ListingImageDto> = emptyList(),
+    val mine: Boolean = false,
+    val seller: SellerDto? = null,
+    /** null for guests: ask them to sign in before calling. */
+    val contact: ContactDto? = null,
+) {
+    val statusEnum: ListingStatus? get() = ListingStatus.fromKey(status)
+    val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
+    val conditionEnum: ListingCondition? get() = ListingCondition.fromKey(condition)
+}
+
+/** The owner's view of a listing (my listings, create, edit). */
+@Serializable
+data class MyListingDto(
+    val id: Long,
+    val title: String,
+    val description: String? = null,
+    val price: Int? = null,
+    @SerialName("price_type") val priceType: String,
+    val condition: String? = null,
+    @SerialName("location_note") val locationNote: String? = null,
+    val status: String,
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
+    val category: ListingCategoryRefDto,
+    @SerialName("cover_thumb_url") val coverThumbUrl: String? = null,
+    val images: List<ListingImageDto> = emptyList(),
+    @SerialName("approved_at") val approvedAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    /** Whole days left in the market while active; null otherwise. */
+    @SerialName("days_left") val daysLeft: Int? = null,
+    @SerialName("sold_at") val soldAt: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
+) {
+    val statusEnum: ListingStatus? get() = ListingStatus.fromKey(status)
+    val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
+    val conditionEnum: ListingCondition? get() = ListingCondition.fromKey(condition)
+}
+
+@Serializable
+data class FavoriteStateDto(
+    @SerialName("listing_id") val listingId: Long,
+    @SerialName("is_favorite") val isFavorite: Boolean,
+)
+
+@Serializable
+data class ReportListingRequest(val reason: String, val note: String? = null)

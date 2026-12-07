@@ -145,6 +145,6 @@ internal fun ByteArray.imagePart(name: String = "file"): MultipartBody.Part {
 }
 
 /** Turns a non-2xx Response into the HttpException that safeApiCall knows how to read. */
-private fun Response<Unit>.orThrow() {
+internal fun Response<Unit>.orThrow() {
     if (!isSuccessful) throw HttpException(this)
 }

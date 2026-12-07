@@ -33,3 +33,11 @@ fun Context.copyToClipboard(label: String, text: String) {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
 }
+
+/** Opens a web link; a wa.me link opens WhatsApp when it is installed, the browser otherwise. */
+fun Context.openLink(url: String) =
+    startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+/** Directions to a place in Google Maps (the app when installed, the website otherwise). */
+fun Context.openDirections(lat: Double, lng: Double) =
+    startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")))
