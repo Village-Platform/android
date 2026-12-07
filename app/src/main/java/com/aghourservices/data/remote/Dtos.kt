@@ -84,6 +84,11 @@ data class FirmDto(
     val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
+    /** Open right now in Cairo time; null when the firm's hours are unknown (or an older API). */
+    @SerialName("is_open_now") val isOpenNow: Boolean? = null,
+    /** Ready to show, Egyptian Arabic: "مفتوح · يقفل ١٢ بالليل", "مقفول · يفتح ١٠ الصبح", or the firm's note. */
+    @SerialName("status_text") val statusText: String? = null,
+    @SerialName("is_featured") val isFeatured: Boolean = false,
 ) {
     /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
     val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
@@ -119,7 +124,61 @@ data class ArticleDto(
     val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
+    /** خبر / إعلان / مقال / وفاة, sent only inside GET /home. */
+    @SerialName("type_label") val typeLabel: String? = null,
 )
+
+/** GET /home: the whole home screen in one call. `user` is null for a guest. */
+@Serializable
+data class HomeDto(
+    val user: HomeUserDto? = null,
+    val categories: List<CategoryDto> = emptyList(),
+    @SerialName("latest_news") val latestNews: HomeNewsDto = HomeNewsDto(),
+    @SerialName("new_in_market") val newInMarket: List<HomeListingDto> = emptyList(),
+    @SerialName("featured_businesses") val featuredBusinesses: List<FirmDto> = emptyList(),
+    @SerialName("emergency_numbers") val emergencyNumbers: List<EmergencyNumberDto> = emptyList(),
+)
+
+@Serializable
+data class HomeUserDto(
+    val id: Long,
+    @SerialName("first_name") val firstName: String = "",
+    @SerialName("avatar_initial") val avatarInitial: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("unread_notifications_count") val unreadNotificationsCount: Int = 0,
+)
+
+/** The newest article in full, then the next ones short. */
+@Serializable
+data class HomeNewsDto(
+    val featured: ArticleDto? = null,
+    val items: List<HomeArticleDto> = emptyList(),
+)
+
+@Serializable
+data class HomeArticleDto(
+    val id: Long,
+    val title: String,
+    val kind: String,
+    @SerialName("type_label") val typeLabel: String? = null,
+    val excerpt: String? = null,
+    @SerialName("cover_url") val coverUrl: String? = null,
+    @SerialName("published_at") val publishedAt: String? = null,
+)
+
+@Serializable
+data class HomeListingDto(
+    val id: Long,
+    val title: String,
+    @SerialName("cover_thumb_url") val coverThumbUrl: String? = null,
+    val price: Int? = null,
+    @SerialName("price_type") val priceType: String = "fixed",
+    /** "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض" or "ببلاش". */
+    @SerialName("price_text") val priceText: String? = null,
+)
+
+@Serializable
+data class EmergencyNumberDto(val id: Long, val name: String, val number: String)
 
 @Serializable
 data class UserDto(

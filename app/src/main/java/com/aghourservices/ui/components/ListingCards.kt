@@ -19,6 +19,10 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -48,6 +54,7 @@ private val ImageHeight = 120.dp
 @Composable
 fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Aghour.colors
+    val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
     Column(
         modifier
             .clip(CardShape)
@@ -84,7 +91,9 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                listingPrice(listing.price, listing.priceType),
+                // The card is too narrow for the negotiable note; the details page shows it.
+                listingPrice(listing.price, listing.priceType, withNegotiableNote = false),
+                modifier = Modifier.semantics { contentDescription = spokenPrice },
                 color = c.brand,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -96,28 +105,48 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** The cover photo, with a neutral tile and a picture icon while it loads, when it fails, or without one. */
+/**
+ * The cover photo, with a neutral tile and a picture icon while it loads, when it fails, or without
+ * one. A failed load (a weak village connection) is tried again a few times, a little later each time.
+ */
 @Composable
 private fun ListingCover(url: String?) {
     val c = Aghour.colors
     var loaded by remember(url) { mutableStateOf(false) }
+    var attempt by remember(url) { mutableIntStateOf(0) }
+    var failed by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(failed, attempt) {
+        if (failed && attempt < MAX_IMAGE_RETRIES) {
+            delay((attempt + 1) * 2_000L)
+            failed = false
+            attempt++
+        }
+    }
     Box(Modifier.fillMaxSize().background(c.surface2), contentAlignment = Alignment.Center) {
         if (!loaded) Icon(Icons.Outlined.Image, contentDescription = null, tint = c.muted, modifier = Modifier.size(34.dp))
         if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                onState = { loaded = it is AsyncImagePainter.State.Success },
-                modifier = Modifier.fillMaxSize(),
-            )
+            // A new key makes a new request: Coil does not try a failed one again by itself.
+            key(attempt) {
+                AsyncImage(
+                    model = url,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onState = {
+                        loaded = it is AsyncImagePainter.State.Success
+                        if (it is AsyncImagePainter.State.Error) failed = true
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }
 
+private const val MAX_IMAGE_RETRIES = 3
+
 /** Placeholder cards shaped like [ListingCard], in rows of [columns]. */
 @Composable
-fun ListingGridSkeleton(rows: Int = 3, columns: Int = 2, modifier: Modifier = Modifier) {
+fun ListingGridSkeleton(modifier: Modifier = Modifier, rows: Int = 3, columns: Int = 2) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

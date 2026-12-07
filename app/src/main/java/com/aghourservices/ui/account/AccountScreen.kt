@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +24,8 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.automirrored.outlined.Article
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
@@ -121,6 +122,7 @@ class ProfileViewModel(private val auth: AuthRepository, private val owner: Owne
 
 @Composable
 fun AccountScreen(
+    onBack: () -> Unit,
     onLogin: () -> Unit,
     onRegister: () -> Unit,
     /** Both null while plans are switched off: the subscription card and these rows are hidden. */
@@ -131,6 +133,8 @@ fun AccountScreen(
     onChangePassword: () -> Unit,
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
+    onMyListings: () -> Unit,
+    onFavorites: () -> Unit,
     onDeleteAccount: () -> Unit,
 ) {
     val container = appContainer()
@@ -148,48 +152,56 @@ fun AccountScreen(
     LaunchedEffect(user?.id) { if (user != null) vm.refresh() }
 
     val current = user
-    if (current == null) {
-        GuestProfile(onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
-    } else {
-        // Adding a firm or an article lives on the main + button and in My firms / My articles, and
-        // the subscription card opens the plans, so none of those repeat here as rows.
-        Column(Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState())) {
-            ProfileHeader(
-                user = current,
-                onEdit = onEditProfile,
-                onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
-            )
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (onPlans != null) SubscriptionCard(state, onPlans)
-                MenuGroup(R.string.section_my_content) {
-                    MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
-                    MenuDivider()
-                    MenuRow(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.my_articles), null, onMyArticles)
-                }
-                MenuGroup(R.string.section_account) {
-                    MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
-                    if (onPayments != null) {
+    // Opened from the avatar on Home and Explore (no longer a tab), so it has a back button.
+    Column(Modifier.fillMaxSize().background(c.page)) {
+        ScreenTitle(stringResource(R.string.tab_account), onBack = onBack)
+        if (current == null) {
+            GuestProfile(onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
+        } else {
+            // Adding a firm or an article lives on the main + button and in My firms / My articles, and
+            // the subscription card opens the plans, so none of those repeat here as rows.
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                ProfileHeader(
+                    user = current,
+                    onEdit = onEditProfile,
+                    onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
+                )
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onPlans != null) SubscriptionCard(state, onPlans)
+                    MenuGroup(R.string.section_my_content) {
+                        MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
                         MenuDivider()
-                        MenuRow(Icons.Outlined.Payments, stringResource(R.string.payments_history), null, onPayments)
+                        MenuRow(Icons.Outlined.ShoppingBag, stringResource(R.string.market_my_listings), null, onMyListings)
+                        MenuDivider()
+                        MenuRow(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorites_title), null, onFavorites)
+                        MenuDivider()
+                        MenuRow(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.my_articles), null, onMyArticles)
                     }
-                }
-                MenuGroup(R.string.section_app) {
-                    MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
-                    MenuDivider()
-                    MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null) { showTheme = true }
-                    MenuDivider()
-                    MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null) { showAbout = true }
-                }
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = { confirmLogout = true },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = c.bad.copy(alpha = 0.10f), contentColor = c.bad),
-                ) { Text(stringResource(R.string.logout), fontWeight = FontWeight.Bold) }
-                // Rare and irreversible: a quiet link under logout, not a row among everyday actions.
-                TextButton(onClick = onDeleteAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(stringResource(R.string.delete_account), color = c.bad, style = MaterialTheme.typography.bodySmall)
+                    MenuGroup(R.string.section_account) {
+                        MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
+                        if (onPayments != null) {
+                            MenuDivider()
+                            MenuRow(Icons.Outlined.Payments, stringResource(R.string.payments_history), null, onPayments)
+                        }
+                    }
+                    MenuGroup(R.string.section_app) {
+                        MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
+                        MenuDivider()
+                        MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null) { showTheme = true }
+                        MenuDivider()
+                        MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null) { showAbout = true }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { confirmLogout = true },
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.bad.copy(alpha = 0.10f), contentColor = c.bad),
+                    ) { Text(stringResource(R.string.logout), fontWeight = FontWeight.Bold) }
+                    // Rare and irreversible: a quiet link under logout, not a row among everyday actions.
+                    TextButton(onClick = onDeleteAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(stringResource(R.string.delete_account), color = c.bad, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }
@@ -232,7 +244,7 @@ private fun ProfileHeader(
     onAvatarClick: (() -> Unit)? = null,
 ) {
     val c = Aghour.colors
-    Column(Modifier.statusBarsPadding()) {
+    Column {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -307,7 +319,7 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
 private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onAppearance: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
     val c = Aghour.colors
     Column(
-        Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState()).statusBarsPadding().padding(20.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         BrandLogo(Modifier.height(112.dp).align(Alignment.CenterHorizontally))
