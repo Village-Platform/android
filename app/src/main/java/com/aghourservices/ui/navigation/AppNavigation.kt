@@ -10,6 +10,33 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import com.aghourservices.di.ExploreRequest
+import com.aghourservices.ui.components.asHeading
+import com.aghourservices.ui.theme.AccentTone
+import com.aghourservices.ui.theme.accent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,37 +62,27 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Newspaper
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.AddBusiness
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Newspaper
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PostAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +104,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.aghourservices.R
 import com.aghourservices.data.analytics.AnalyticsEvent
-import com.aghourservices.data.remote.canManageArticles
 import com.aghourservices.data.remote.canManageFirms
 import com.aghourservices.ui.account.AccountScreen
 import com.aghourservices.ui.account.LoginScreen
@@ -95,7 +111,6 @@ import com.aghourservices.ui.account.RegisterScreen
 import com.aghourservices.ui.admin.ArticleFormScreen
 import com.aghourservices.ui.admin.FirmFormScreen
 import com.aghourservices.ui.components.Chevron
-import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.data.remote.NotificationClickAction
 import com.aghourservices.ui.components.MessageBox
@@ -149,10 +164,11 @@ data object FavoritesRoute
 data class EditListingRoute(val listingId: Long)
 @Serializable
 data object NewsRoute
-@Serializable
-data object AccountRoute
 
 // Pushed screens
+/** The profile: opened from the avatar on Home and Explore (it used to be a tab). */
+@Serializable
+data object AccountRoute
 @Serializable
 data class FirmRoute(val firmId: Long)
 @Serializable
@@ -182,8 +198,9 @@ data object MyArticlesRoute
 data object NewFirmRoute
 @Serializable
 data class EditFirmRoute(val firmId: Long)
+/** [kind] preselects news / announcement / article (the add sheet); null = the form's default. */
 @Serializable
-data object NewArticleRoute
+data class NewArticleRoute(val kind: String? = null)
 @Serializable
 data class EditArticleRoute(val articleId: Long)
 
@@ -221,13 +238,16 @@ private val tabs = listOf(
         Icons.Filled.Newspaper,
         Icons.Outlined.Newspaper
     ) { it.hasRoute<NewsRoute>() },
-    Tab(
-        AccountRoute,
-        R.string.tab_account,
-        Icons.Filled.Person,
-        Icons.Outlined.Person
-    ) { it.hasRoute<AccountRoute>() },
 )
+
+/** What the add sheet can open. Each needs an account: a guest signs in first, then lands on it. */
+private enum class AddTarget(val route: Any) {
+    Firm(NewFirmRoute),
+    News(NewArticleRoute("news")),
+    Announcement(NewArticleRoute("announcement")),
+    Article(NewArticleRoute("article")),
+    Sell(NewListingRoute),
+}
 
 private enum class Stage { Launch, Welcome, Main }
 
@@ -297,7 +317,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     // The app is for end users whatever their role: staff moderate from the dashboard. These only
     // pick which entry points show; the server's policies still decide every request.
     val canManageFirms = user.canManageFirms
-    val canManageArticles = user.canManageArticles
     val contentAccess = ContentAccess(userId = user?.id)
     val nav = rememberNavController()
     LaunchedEffect(openLogin) {
@@ -330,7 +349,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             is NotificationClickAction.OpenArticle -> nav.go(ArticleRoute(action.articleId))
             is NotificationClickAction.OpenFirm -> nav.go(FirmRoute(action.firmId))
             is NotificationClickAction.OpenCategory -> {
-                container.exploreCategory.value = action.categoryId
+                container.exploreRequest.value = ExploreRequest(categoryId = action.categoryId)
                 nav.navigateToTab(ExploreRoute)
             }
 
@@ -344,64 +363,52 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         }
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
-    val showCreateFab = currentTab != null && currentTab.route != AccountRoute && currentTab.route != MarketRoute && (canManageFirms || canManageArticles)
-    var showCreateSheet by remember { mutableStateOf(false) }
-    // The button can vanish while the sheet is open (deep link, logout): drop the request so the sheet
-    // does not pop back up when the user returns to a tab.
-    LaunchedEffect(showCreateFab) { if (!showCreateFab) showCreateSheet = false }
-    val fabClearance = if (showCreateFab) FAB_CLEARANCE else 0.dp
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    // The bar (and its + button) is only on the tabs: a deep link or notification that pushes a
+    // screen while the sheet is open closes it, so it does not pop back up later.
+    LaunchedEffect(currentTab) { if (currentTab == null) showAddSheet = false }
+
+    // An add option chosen by a guest: they sign in (or register) first, then land on it.
+    var pendingAdd by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(destination?.route) {
+        val route = destination ?: return@LaunchedEffect
+        if (pendingAdd != null && !route.hasRoute<LoginRoute>() && !route.hasRoute<RegisterRoute>()) pendingAdd = null
+    }
+    val openAdd: (AddTarget) -> Unit = { target ->
+        if (nav.isIdle()) {
+            showAddSheet = false
+            if (user == null) {
+                pendingAdd = target.name
+                nav.go(LoginRoute)
+            } else {
+                nav.go(target.route)
+            }
+        }
+    }
+    /** After login or register: the add screen a guest picked, in place of the auth screen; else back. */
+    val afterAuth: () -> Unit = {
+        val target = pendingAdd?.let { name -> AddTarget.entries.firstOrNull { it.name == name } }
+        pendingAdd = null
+        val authId = nav.currentDestination?.id
+        if (target != null && authId != null) {
+            nav.navigate(target.route) { popUpTo(authId) { inclusive = true } }
+        } else {
+            nav.afterAuth()
+        }
+    }
+    val openProfile: () -> Unit = { nav.go(AccountRoute) }
     val c = Aghour.colors
 
     Scaffold(
         containerColor = c.page,
         contentColor = c.ink,
-        floatingActionButton = {
-            if (showCreateFab) {
-                FloatingActionButton(
-                    onClick = { showCreateSheet = true },
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = c.primary,
-                    contentColor = c.onPrimary,
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.create_content))
-                }
-            }
-        },
         bottomBar = {
             if (currentTab != null) {
-                Column {
-                    HorizontalDivider(color = c.line)
-                    NavigationBar(containerColor = c.surface, tonalElevation = 0.dp) {
-                        tabs.forEach { tab ->
-                            NavigationBarItem(
-                                selected = tab == currentTab,
-                                onClick = { nav.navigateToTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        if (tab == currentTab) tab.selectedIcon else tab.icon,
-                                        contentDescription = stringResource(tab.labelRes)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(tab.labelRes),
-                                        fontFamily = NotoSansArabic,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    // The designs mark the active tab by colour alone, with no pill behind the icon.
-                                    indicatorColor = Color.Transparent,
-                                    selectedIconColor = c.brand,
-                                    selectedTextColor = c.brand,
-                                    unselectedIconColor = c.muted,
-                                    unselectedTextColor = c.muted,
-                                ),
-                            )
-                        }
-                    }
-                }
+                MainBottomBar(
+                    current = currentTab,
+                    onTab = { nav.navigateToTab(it.route) },
+                    onAdd = { showAddSheet = true },
+                )
             }
         },
     ) { padding ->
@@ -423,7 +430,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             composable<LoginRoute> {
                 LoginScreen(
                     onBack = { nav.back() },
-                    onDone = { nav.afterAuth() },
+                    onDone = afterAuth,
                     onGoToRegister = {
                         nav.go(RegisterRoute) {
                             popUpTo<LoginRoute> {
@@ -436,7 +443,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             composable<RegisterRoute> {
                 RegisterScreen(
                     onBack = { nav.back() },
-                    onDone = { nav.afterAuth() },
+                    onDone = afterAuth,
                     onGoToLogin = {
                         nav.go(LoginRoute) {
                             popUpTo<RegisterRoute> {
@@ -450,6 +457,12 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             // ---- Tabs ----
             composable<HomeRoute> {
                 HomeScreen(
+                    onProfile = openProfile,
+                    onNotifications = { nav.go(NotificationsRoute) },
+                    onExplore = { request ->
+                        container.exploreRequest.value = request
+                        nav.navigateToTab(ExploreRoute)
+                    },
                     onCategoryClick = { category ->
                         container.analytics.log(
                             AnalyticsEvent.SelectCategory(
@@ -458,39 +471,31 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                                 AnalyticsEvent.Source.Home
                             )
                         )
-                        container.exploreCategory.value = category.id
+                        container.exploreRequest.value = ExploreRequest(categoryId = category.id)
                         nav.navigateToTab(ExploreRoute)
                     },
-                    onExplore = { nav.navigateToTab(ExploreRoute) },
-                    onFirmClick = { nav.go(FirmRoute(it.id)) },
-                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    onArticleClick = { nav.go(ArticleRoute(it)) },
                     onSeeAllNews = { nav.navigateToTab(NewsRoute) },
-                    onListingClick = { nav.go(ListingRoute(it.id)) },
+                    onListingClick = { nav.go(ListingRoute(it)) },
                     onSeeAllMarket = { nav.navigateToTab(MarketRoute) },
-                    // Firm admins add a firm directly (the server answers if their subscription ended);
-                    // everyone else is sent to the plans first.
-                    onAddFirm = when {
-                        canManageFirms -> ({ nav.go(NewFirmRoute) })
-                        plansOn -> ({ nav.go(PlansRoute) })
-                        else -> null
-                    },
-                    onNotifications = { nav.go(NotificationsRoute) },
-                    bottomClearance = fabClearance,
+                    onFirmClick = { nav.go(FirmRoute(it.id)) },
+                    onAddFirm = { openAdd(AddTarget.Firm) },
                 )
             }
-            composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, bottomClearance = fabClearance) }
+            composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, onProfile = openProfile) }
             composable<MarketRoute> {
                 MarketScreen(
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
                     onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute) },
                     // Posting needs an account: the seller's phone is the contact.
-                    onSell = { if (user == null) nav.go(LoginRoute) else nav.go(NewListingRoute) },
+                    onSell = { openAdd(AddTarget.Sell) },
                 )
             }
-            composable<NewsRoute> { NewsScreen(onArticleClick = { nav.go(ArticleRoute(it.id)) }, bottomClearance = fabClearance) }
+            composable<NewsRoute> { NewsScreen(onArticleClick = { nav.go(ArticleRoute(it.id)) }) }
             composable<AccountRoute> {
                 AccountScreen(
+                    onBack = { nav.back() },
                     onLogin = { nav.go(LoginRoute) },
                     onRegister = { nav.go(RegisterRoute) },
                     onPlans = if (plansOn) ({ nav.go(PlansRoute) }) else null,
@@ -613,7 +618,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             is NotificationClickAction.OpenArticle -> nav.go(ArticleRoute(action.articleId))
                             is NotificationClickAction.OpenFirm -> nav.go(FirmRoute(action.firmId))
                             is NotificationClickAction.OpenCategory -> {
-                                container.exploreCategory.value = action.categoryId
+                                container.exploreRequest.value = ExploreRequest(categoryId = action.categoryId)
                                 nav.navigateToTab(ExploreRoute)
                             }
 
@@ -642,7 +647,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 MyArticlesScreen(
                     onBack = { nav.back() },
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
-                    onAddArticle = { nav.go(NewArticleRoute) },
+                    onAddArticle = { nav.go(NewArticleRoute()) },
                 )
             }
 
@@ -668,9 +673,10 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onSaved = { nav.back() },
                 )
             }
-            composable<NewArticleRoute> {
+            composable<NewArticleRoute> { entry ->
                 ArticleFormScreen(
                     articleId = null,
+                    initialKind = entry.toRoute<NewArticleRoute>().kind,
                     onBack = { nav.back() },
                     onSaved = { id ->
                         nav.go(ArticleRoute(id)) {
@@ -691,108 +697,195 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         }
     }
 
-    if (showCreateSheet && showCreateFab) {
-        CreateChooserSheet(
-            onDismiss = { showCreateSheet = false },
-            // Close the sheet only when the navigation will really happen: nav.go drops taps that arrive
-            // mid-transition, which would otherwise leave a closed sheet and no screen.
-            onAddFirm = if (canManageFirms) ({
-                if (nav.isIdle()) {
-                    showCreateSheet = false
-                    nav.go(NewFirmRoute)
-                }
-            }) else null,
-            onAddArticle = if (canManageArticles) ({
-                if (nav.isIdle()) {
-                    showCreateSheet = false
-                    nav.go(NewArticleRoute)
-                }
-            }) else null,
+    if (showAddSheet && currentTab != null) {
+        AddSheet(onDismiss = { showAddSheet = false }, onPick = openAdd)
+    }
+}
+
+/**
+ * The bottom bar: four tabs around a raised + in the middle. The + is an action, never the
+ * selected tab: it opens [AddSheet].
+ */
+@Composable
+private fun MainBottomBar(current: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit) {
+    val c = Aghour.colors
+    Column(Modifier.fillMaxWidth().background(c.page)) {
+        HorizontalDivider(color = c.line)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(BAR_HEIGHT)
+                .padding(horizontal = 4.dp),
+        ) {
+            // Right to left: الرئيسية، استكشف، (+)، السوق، الأخبار
+            BarTab(tabs[0], tabs[0] == current) { onTab(tabs[0]) }
+            BarTab(tabs[1], tabs[1] == current) { onTab(tabs[1]) }
+            AddButton(onAdd)
+            BarTab(tabs[2], tabs[2] == current) { onTab(tabs[2]) }
+            BarTab(tabs[3], tabs[3] == current) { onTab(tabs[3]) }
+        }
+    }
+}
+
+private val BAR_HEIGHT = 64.dp
+
+@Composable
+private fun RowScope.BarTab(tab: Tab, selected: Boolean, onClick: () -> Unit) {
+    val c = Aghour.colors
+    val color = if (selected) c.brand else c.muted
+    Column(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(tab.labelRes),
+            color = color,
+            fontFamily = NotoSansArabic,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = 12.sp,
+            maxLines = 1,
         )
     }
 }
 
-/** Space kept under scrolling lists so the create button never covers the last row. */
-private val FAB_CLEARANCE = 80.dp
+/**
+ * A 56dp green circle with a ring in the bar's colour, raised above the bar, over a label laid out
+ * exactly like the tabs' so the five labels line up. Both the circle and the label open the sheet.
+ */
+@Composable
+private fun RowScope.AddButton(onClick: () -> Unit) {
+    val c = Aghour.colors
+    val description = stringResource(R.string.tab_add_description)
+    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .clickable(role = Role.Button, onClick = onClick)
+                .clearAndSetSemantics { contentDescription = description; role = Role.Button }
+                .padding(bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Spacer(Modifier.height(28.dp))
+            Text(
+                stringResource(R.string.tab_add),
+                color = c.brand,
+                fontFamily = NotoSansArabic,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                maxLines = 1,
+            )
+        }
+        Box(
+            Modifier
+                .offset(y = (-34).dp)
+                .size(66.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onClick)
+                .clearAndSetSemantics {}
+                .background(c.page, CircleShape)
+                .padding(5.dp)
+                .shadow(8.dp, CircleShape, ambientColor = c.primary, spotColor = c.primary)
+                .background(c.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(28.dp))
+        }
+    }
+}
 
+/** "What do you want to add?": five options, each opening its form. Everything added goes to review. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CreateChooserSheet(
-    onDismiss: () -> Unit,
-    onAddFirm: (() -> Unit)?,
-    onAddArticle: (() -> Unit)?,
-) {
+private fun AddSheet(onDismiss: () -> Unit, onPick: (AddTarget) -> Unit) {
     val c = Aghour.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = c.surface,
         contentColor = c.ink,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = { BottomSheetDefaults.DragHandle(color = c.line) },
     ) {
         Column(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.create_choose_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = c.ink,
-            )
-            if (onAddFirm != null) {
-                CreateOptionCard(
-                    icon = Icons.Outlined.AddBusiness,
-                    title = stringResource(R.string.add_firm),
-                    subtitle = stringResource(R.string.add_firm_hint),
-                    onClick = onAddFirm,
-                )
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.add_sheet_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = c.ink,
+                        modifier = Modifier.asHeading(),
+                    )
+                    Text(stringResource(R.string.add_sheet_subtitle), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                Spacer(Modifier.width(8.dp))
+                val close = stringResource(R.string.close)
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(c.surface2)
+                        .clickable(role = Role.Button) {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                        }
+                        .semantics { contentDescription = close },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = null, tint = c.ink, modifier = Modifier.size(20.dp))
+                }
             }
-            if (onAddArticle != null) {
-                CreateOptionCard(
-                    icon = Icons.Outlined.PostAdd,
-                    title = stringResource(R.string.add_article_option),
-                    subtitle = stringResource(R.string.add_article_hint),
-                    onClick = onAddArticle,
-                )
-            }
+            AddOption(Icons.Outlined.Storefront, AccentTone.Green, R.string.add_firm, R.string.add_option_firm_hint) { onPick(AddTarget.Firm) }
+            AddOption(Icons.Outlined.Newspaper, AccentTone.Blue, R.string.add_option_news, R.string.add_option_news_hint) { onPick(AddTarget.News) }
+            AddOption(Icons.Outlined.Campaign, AccentTone.Orange, R.string.add_option_announcement, R.string.add_option_announcement_hint) { onPick(AddTarget.Announcement) }
+            AddOption(Icons.Outlined.Description, AccentTone.Purple, R.string.add_option_article, R.string.add_option_article_hint) { onPick(AddTarget.Article) }
+            AddOption(Icons.Outlined.ShoppingBag, AccentTone.Pink, R.string.add_option_sell, R.string.add_option_sell_hint) { onPick(AddTarget.Sell) }
         }
     }
 }
 
 @Composable
-private fun CreateOptionCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
+private fun AddOption(icon: ImageVector, tone: AccentTone, title: Int, subtitle: Int, onClick: () -> Unit) {
     val c = Aghour.colors
-    SurfaceCard(onClick = onClick, padding = 14.dp) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(c.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = c.brand, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
-            Spacer(Modifier.width(8.dp))
-            Chevron()
+    val a = accent(tone)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.surface2)
+            .border(1.dp, c.line, RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(a.bg), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = a.fg, modifier = Modifier.size(24.dp))
         }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = c.ink)
+            Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+        Spacer(Modifier.width(8.dp))
+        Chevron()
     }
 }
 

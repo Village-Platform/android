@@ -64,8 +64,12 @@ class ArticleFormViewModel(
     private val catalog: CatalogRepository,
     private val admin: AdminRepository,
     private val articleId: Long?,
+    /** A new article's kind, picked before the form opened (the add sheet); the user can still change it. */
+    initialKind: String? = null,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ArticleFormUiState(loading = articleId != null))
+    private val _state = MutableStateFlow(
+        ArticleFormUiState(loading = articleId != null, kind = initialKind?.takeIf { it in ArticleKinds } ?: "news"),
+    )
     val state: StateFlow<ArticleFormUiState> = _state.asStateFlow()
 
     /** The article on the server: set after a create, so a retry after a failed upload edits it instead. */
@@ -149,9 +153,9 @@ class ArticleFormViewModel(
 
 /** Create ([articleId] null) or edit the user's own news item / announcement / article. */
 @Composable
-fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
+fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit, initialKind: String? = null) {
     val container = appContainer()
-    val vm: ArticleFormViewModel = viewModel { ArticleFormViewModel(container.catalog, container.admin, articleId) }
+    val vm: ArticleFormViewModel = viewModel { ArticleFormViewModel(container.catalog, container.admin, articleId, initialKind) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val savedMessage = stringResource(R.string.saved)

@@ -44,7 +44,13 @@ interface AghourApi {
         @Query("per_page") perPage: Int = 20,
         /** "random" = a fresh sample each call; read page 1 only. Older servers ignore it (name order). */
         @Query("sort") sort: String? = null,
+        /** true = only firms open right now (Cairo time); firms with unknown hours are left out. */
+        @Query("open_now") openNow: Boolean? = null,
     ): ListResponse<FirmDto>
+
+    /** The home screen in one call: user, categories, news, market, featured firms, emergency numbers. */
+    @GET("home")
+    suspend fun home(): ItemResponse<HomeDto>
 
     @GET("firms/{id}")
     suspend fun firm(@Path("id") id: Long): ItemResponse<FirmDto>

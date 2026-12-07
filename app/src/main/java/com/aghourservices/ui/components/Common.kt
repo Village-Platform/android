@@ -73,6 +73,10 @@ fun arabicNumber(value: Long): String =
         .map { ch -> if (ch in '0'..'9') ARABIC_DIGITS[ch - '0'] else if (ch == ',') '٬' else ch }
         .joinToString("")
 
+/** Latin digits in [text] as Arabic-Indic ones ("123" -> "١٢٣"); other characters stay. */
+fun arabicDigits(text: String): String =
+    text.map { ch -> if (ch in '0'..'9') ARABIC_DIGITS[ch - '0'] else ch }.joinToString("")
+
 /**
  * A marketplace price (whole pounds): the amount with the pound sign, the negotiable note after it,
  * or the free label for a free item.
@@ -171,6 +175,16 @@ fun relativeDays(iso: String?): String {
         days in 21..29 -> "من ${arabicNumber(days / 7)} أسابيع"
         else -> formatDate(iso)
     }
+}
+
+/** Words that do not stand alone as a first name: أم أحمد, أبو علي, عبد الله. */
+private val NAME_PREFIXES = setOf("أم", "ام", "أبو", "ابو", "عبد")
+
+/** What Home greets a user by: the first word of the name, or the first two after أم / أبو / عبد. */
+fun firstName(name: String?): String? {
+    val words = name?.trim()?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
+    if (words.isEmpty()) return null
+    return if (words.size > 1 && words[0] in NAME_PREFIXES) "${words[0]} ${words[1]}" else words[0]
 }
 
 fun greeting(): String = if (LocalTime.now().hour < 12) "صباح الخير" else "مساء الخير"
