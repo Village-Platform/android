@@ -5,12 +5,35 @@ import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.remote.HomeDto
 import com.aghourservices.data.remote.ListResponse
 import com.aghourservices.data.remote.safeApiCall
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.File
 
-/** Public browsing data: categories, firms and news. */
-class CatalogRepository(private val api: AghourApi, private val json: Json) {
+/**
+ * Public browsing data: the home screen, categories, firms and news. [offlineDir] keeps the last
+ * home screen, shown first on the next start and when the network is down.
+ */
+class CatalogRepository(private val api: AghourApi, private val json: Json, private val offlineDir: File? = null) {
+
+    /** GET /home. A success is saved for [savedHome]. */
+    suspend fun home(): ApiResult<HomeDto> =
+        safeApiCall(json) { api.home().data }.also { result ->
+            if (result is ApiResult.Success) {
+                withContext(Dispatchers.IO) {
+                    offlineDir?.let { dir -> runCatching { dir.mkdirs(); dir.resolve(HOME_FILE).writeText(json.encodeToString(HomeDto.serializer(), result.data)) } }
+                }
+            }
+        }
+
+    /** The last home screen saved by [home], or null. */
+    suspend fun savedHome(): HomeDto? = withContext(Dispatchers.IO) {
+        offlineDir?.resolve(HOME_FILE)?.takeIf { it.exists() }
+            ?.let { file -> runCatching { json.decodeFromString(HomeDto.serializer(), file.readText()) }.getOrNull() }
+    }
 
     @Volatile private var cachedCategories: List<CategoryDto>? = null
 
@@ -27,10 +50,16 @@ class CatalogRepository(private val api: AghourApi, private val json: Json) {
     suspend fun categoryFirms(categoryId: Long, query: String?, page: Int): ApiResult<ListResponse<FirmDto>> =
         safeApiCall(json) { api.categoryFirms(categoryId, query?.takeIf { it.isNotBlank() }, page) }
 
-    /** Explore: all visible firms, filtered by name and/or category. */
-    suspend fun firms(query: String?, categoryId: Long?, page: Int, perPage: Int = 20): ApiResult<ListResponse<FirmDto>> =
+    /** Explore: all visible firms, filtered by name, category and open right now. */
+    suspend fun firms(query: String?, categoryId: Long?, page: Int, perPage: Int = 20, openNow: Boolean = false): ApiResult<ListResponse<FirmDto>> =
         safeApiCall(json) {
-            api.firms(query = query?.trim()?.takeIf { it.isNotEmpty() }, categoryId = categoryId, page = page, perPage = perPage)
+            api.firms(
+                query = query?.trim()?.takeIf { it.isNotEmpty() },
+                categoryId = categoryId,
+                page = page,
+                perPage = perPage,
+                openNow = openNow.takeIf { it },
+            )
         }
 
     /** Home's featured section: a random sample of visible firms, different on every load. Not pageable. */
@@ -45,4 +74,8 @@ class CatalogRepository(private val api: AghourApi, private val json: Json) {
 
     suspend fun article(id: Long): ApiResult<ArticleDto> =
         safeApiCall(json) { api.article(id).data }
+
+    private companion object {
+        const val HOME_FILE = "home.json"
+    }
 }

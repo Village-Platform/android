@@ -2,6 +2,8 @@ package com.aghourservices.ui.market
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aghourservices.data.analytics.AnalyticsEvent
+import com.aghourservices.data.analytics.AnalyticsService
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ListingDetailsDto
 import com.aghourservices.data.remote.ListingReportReason
@@ -27,8 +29,12 @@ data class ListingDetailUiState(
 
 class ListingDetailViewModel(
     private val market: MarketplaceRepository,
+    private val analytics: AnalyticsService,
     private val listingId: Long,
 ) : ViewModel() {
+
+    /** listing_viewed once per visit, not again when the page reloads after sign-in. */
+    private var viewLogged = false
 
     private val _state = MutableStateFlow(ListingDetailUiState())
     val state: StateFlow<ListingDetailUiState> = _state.asStateFlow()
@@ -41,8 +47,10 @@ class ListingDetailViewModel(
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             when (val result = market.listing(listingId)) {
-                is ApiResult.Success -> _state.update {
-                    it.copy(loading = false, listing = result.data, isFavorite = result.data.isFavorite)
+                is ApiResult.Success -> {
+                    if (!viewLogged) analytics.log(AnalyticsEvent.ListingViewed(result.data.id, result.data.category.id))
+                    viewLogged = true
+                    _state.update { it.copy(loading = false, listing = result.data, isFavorite = result.data.isFavorite) }
                 }
                 is ApiResult.Failure -> _state.update { it.copy(loading = false, error = result.message) }
             }

@@ -31,8 +31,10 @@ data class MarketUiState(
     val refreshing: Boolean = false,
     val loadingMore: Boolean = false,
     val error: String? = null,
+    /** No network: [listings] is the last page saved, shown under a banner. */
+    val offline: Boolean = false,
 ) {
-    val canLoadMore: Boolean get() = page < totalPages && !loading && !loadingMore && !refreshing
+    val canLoadMore: Boolean get() = !offline && page < totalPages && !loading && !loadingMore && !refreshing
 }
 
 /** Market tab: the newest listings, filtered by a category chip and a search box, paged like Explore. */
@@ -93,9 +95,12 @@ class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
 
     private suspend fun loadPage(page: Int) {
         val s = _state.value
-        when (val result = market.listings(ListingFilters(query = s.query, categoryId = s.categoryId), page)) {
+        // A blank search is no search, so the plain market matches ListingFilters() and is cached.
+        val filters = ListingFilters(query = s.query.trim().ifEmpty { null }, categoryId = s.categoryId)
+        when (val result = market.listings(filters, page)) {
             is ApiResult.Success -> _state.update {
                 it.copy(
+                    offline = false,
                     // Newest first with page numbers: a listing approved between two loads shifts the
                     // pages, so the next one can repeat a card. Repeated keys would crash the grid.
                     listings = if (page == 1) result.data.data else (it.listings + result.data.data).distinctBy { l -> l.id },
@@ -107,8 +112,14 @@ class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
                     loadingMore = false,
                 )
             }
-            is ApiResult.Failure -> _state.update {
-                it.copy(error = result.message, loading = false, refreshing = false, loadingMore = false)
+            is ApiResult.Failure -> {
+                // No answer at all (no network) on the first page: fall back to the last page saved.
+                val noNetwork = result.httpStatus == null && result.code == null
+                val saved = if (noNetwork && page == 1 && filters == ListingFilters() && _state.value.listings.isEmpty()) market.offlinePage() else null
+                _state.update {
+                    if (saved != null) it.copy(listings = saved.data, total = saved.meta.total, page = 1, totalPages = 1, offline = true, loading = false, refreshing = false, loadingMore = false)
+                    else it.copy(error = result.message, loading = false, refreshing = false, loadingMore = false)
+                }
             }
         }
     }

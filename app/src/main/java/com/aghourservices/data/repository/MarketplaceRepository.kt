@@ -16,7 +16,11 @@ import com.aghourservices.data.remote.MyListingDto
 import com.aghourservices.data.remote.PriceType
 import com.aghourservices.data.remote.ReportListingRequest
 import com.aghourservices.data.remote.safeApiCall
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.io.File
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
@@ -83,20 +87,51 @@ private const val IMAGES_PART = "images[]"
 
 private fun text(value: String): RequestBody = value.toRequestBody("text/plain; charset=utf-8".toMediaType())
 
-/** The marketplace: browsing, favorites, reports, and the user's own listings. */
-class MarketplaceRepository(private val api: AghourApi, private val json: Json) {
+/**
+ * The marketplace: browsing, favorites, reports, and the user's own listings. [offlineDir] keeps
+ * the last first page of the unfiltered market and the categories, shown when the network is down.
+ */
+class MarketplaceRepository(private val api: AghourApi, private val json: Json, private val offlineDir: File? = null) {
 
     @Volatile private var cachedCategories: List<ListingCategoryDto>? = null
 
     /** Eight categories that rarely change: kept in memory for the app's lifetime, like CatalogRepository's. */
     suspend fun categories(refresh: Boolean = false): ApiResult<List<ListingCategoryDto>> {
         cachedCategories?.takeIf { !refresh }?.let { return ApiResult.Success(it) }
-        return safeApiCall(json) { api.listingCategories().data.sortedBy { it.position } }
-            .also { if (it is ApiResult.Success) cachedCategories = it.data }
+        val result = safeApiCall(json) { api.listingCategories().data.sortedBy { it.position } }
+        if (result is ApiResult.Success) {
+            cachedCategories = result.data
+            writeOffline(CATEGORIES_FILE, json.encodeToString(ListSerializer(ListingCategoryDto.serializer()), result.data))
+            return result
+        }
+        // Offline: the chips the market had last time, so it does not shrink to "all" alone.
+        val saved = readOffline(CATEGORIES_FILE)?.let { runCatching { json.decodeFromString(ListSerializer(ListingCategoryDto.serializer()), it) }.getOrNull() }
+        return saved?.let { ApiResult.Success(it) } ?: result
     }
 
     /** One page of the market. Page like Explore: keep meta.page / meta.totalPages on the state. */
-    suspend fun listings(filters: ListingFilters, page: Int, perPage: Int = PAGE_SIZE): ApiResult<ListResponse<ListingDto>> =
+    suspend fun listings(filters: ListingFilters, page: Int, perPage: Int = PAGE_SIZE): ApiResult<ListResponse<ListingDto>> {
+        val result = fetchListings(filters, page, perPage)
+        if (result is ApiResult.Success && page == 1 && filters == ListingFilters()) saveOfflinePage(result.data)
+        return result
+    }
+
+    /** The last unfiltered first page saved by [listings], or null. */
+    suspend fun offlinePage(): ListResponse<ListingDto>? =
+        readOffline(PAGE_FILE)?.let { runCatching { json.decodeFromString(ListResponse.serializer(ListingDto.serializer()), it) }.getOrNull() }
+
+    private suspend fun saveOfflinePage(page: ListResponse<ListingDto>) =
+        writeOffline(PAGE_FILE, json.encodeToString(ListResponse.serializer(ListingDto.serializer()), page))
+
+    private suspend fun readOffline(name: String): String? = withContext(Dispatchers.IO) {
+        offlineDir?.resolve(name)?.takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
+    }
+
+    private suspend fun writeOffline(name: String, text: String) = withContext(Dispatchers.IO) {
+        offlineDir?.let { dir -> runCatching { dir.mkdirs(); dir.resolve(name).writeText(text) } }
+    }
+
+    private suspend fun fetchListings(filters: ListingFilters, page: Int, perPage: Int): ApiResult<ListResponse<ListingDto>> =
         safeApiCall(json) {
             api.listings(
                 categoryId = filters.categoryId,
@@ -161,5 +196,7 @@ class MarketplaceRepository(private val api: AghourApi, private val json: Json) 
 
     companion object {
         const val PAGE_SIZE = 20
+        private const val PAGE_FILE = "first_page.json"
+        private const val CATEGORIES_FILE = "categories.json"
     }
 }
