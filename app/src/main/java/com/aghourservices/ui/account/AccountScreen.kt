@@ -3,7 +3,9 @@ package com.aghourservices.ui.account
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AddBusiness
 import androidx.compose.material.icons.outlined.AddCircleOutline
@@ -189,66 +191,14 @@ fun AccountScreen(
     LaunchedEffect(user?.id) { if (user != null) vm.refresh() }
 
     val current = user
-    // Opened from the avatar on Home and Explore (no longer a tab), so it has a back button.
-    Column(Modifier.fillMaxSize().background(c.page)) {
-        ScreenTitle(stringResource(R.string.tab_account), onBack = onBack)
-        if (current == null) {
-            GuestProfile(onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
-        } else {
-            // Adding a firm or an article lives on the main + button and in My firms / My articles, and
-            // the subscription card opens the plans, so none of those repeat here as rows.
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                ProfileHeader(
-                    user = current,
-                    onEdit = onEditProfile,
-                    onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
-                )
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onPlans != null) SubscriptionCard(state, onPlans)
-                    MenuGroup(R.string.section_my_content) {
-                        MenuRow(Icons.Outlined.Storefront, stringResource(R.string.my_firms), "${state.firms.size}", onMyFirms)
-                        MenuDivider()
-                        MenuRow(Icons.Outlined.ShoppingBag, stringResource(R.string.market_my_listings), null, onMyListings)
-                        MenuDivider()
-                        MenuRow(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorites_title), null, onFavorites)
-                        MenuDivider()
-                        MenuRow(Icons.AutoMirrored.Outlined.Article, stringResource(R.string.my_articles), null, onMyArticles)
-                    }
-                    MenuGroup(R.string.section_account) {
-                        MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
-                        if (onPayments != null) {
-                            MenuDivider()
-                            MenuRow(Icons.Outlined.Payments, stringResource(R.string.payments_history), null, onPayments)
-                        }
-                    }
-                    MenuGroup(R.string.section_app) {
-                        MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
-                        MenuDivider()
-                        MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null) { showTheme = true }
-                        MenuDivider()
-                        MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null) { showAbout = true }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = { confirmLogout = true },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = c.bad.copy(alpha = 0.10f), contentColor = c.bad),
-                    ) { Text(stringResource(R.string.logout), fontWeight = FontWeight.Bold) }
-                    // Rare and irreversible: a quiet link under logout, not a row among everyday actions.
-                    TextButton(onClick = onDeleteAccount, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(stringResource(R.string.delete_account), color = c.bad, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
     if (current == null) {
-        GuestProfile(onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
+        GuestProfile(onBack, onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
     } else {
         SocialProfile(
             user = current,
             state = state,
             favorites = favorites,
+            onBack = onBack,
             onSettings = { showSettings = true },
             onEditProfile = onEditProfile,
             onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
@@ -264,6 +214,8 @@ fun AccountScreen(
     if (showSettings && current != null) {
         SettingsSheet(
             onDismiss = { showSettings = false },
+            onMyListings = { showSettings = false; onMyListings() },
+            onFavorites = { showSettings = false; onFavorites() },
             onNotifications = { showSettings = false; onNotifications() },
             onAppearance = { showSettings = false; showTheme = true },
             onChangePassword = { showSettings = false; onChangePassword() },
@@ -318,6 +270,7 @@ private fun SocialProfile(
     user: UserDto,
     state: ProfileUiState,
     favorites: List<FirmDto>,
+    onBack: () -> Unit,
     onSettings: () -> Unit,
     onEditProfile: () -> Unit,
     onAvatarClick: (() -> Unit)?,
@@ -329,8 +282,6 @@ private fun SocialProfile(
     onArticleClick: (ArticleDto) -> Unit,
 ) {
     val c = Aghour.colors
-    Column {
-        Row(
     var tab by rememberSaveable { mutableStateOf(ProfileTab.Firms) }
     StatusBarIcons(overPhoto = true)
     Column(Modifier.fillMaxSize().background(c.page).verticalScroll(rememberScrollState())) {
@@ -342,6 +293,9 @@ private fun SocialProfile(
                 .background(Brush.linearGradient(listOf(Forest, Color(0xFF1D5B3F), LogoGold.copy(alpha = 0.85f)))),
         ) {
             BrandMark(Modifier.align(Alignment.CenterStart).padding(start = 24.dp).size(96.dp), alpha = 0.10f)
+            Box(Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp)) {
+                OverlayIconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = Color.White) }
+            }
             Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp)) {
                 OverlayIconButton(onSettings) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings), tint = Color.White) }
             }
@@ -542,6 +496,8 @@ private fun EmptyTab(message: Int) {
 @Composable
 private fun SettingsSheet(
     onDismiss: () -> Unit,
+    onMyListings: () -> Unit,
+    onFavorites: () -> Unit,
     onNotifications: () -> Unit,
     onAppearance: () -> Unit,
     onChangePassword: () -> Unit,
@@ -554,6 +510,9 @@ private fun SettingsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
         Column(Modifier.padding(bottom = 16.dp)) {
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleMedium, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            MenuRow(Icons.Outlined.ShoppingBag, stringResource(R.string.market_my_listings), null, onMyListings)
+            MenuRow(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorites_title), null, onFavorites)
+            HorizontalDivider(color = c.line, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
             MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
             MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
@@ -617,26 +576,29 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
 }
 
 @Composable
-private fun GuestProfile(onLogin: () -> Unit, onRegister: () -> Unit, onAppearance: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
+private fun GuestProfile(onBack: () -> Unit, onLogin: () -> Unit, onRegister: () -> Unit, onAppearance: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
     val c = Aghour.colors
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        BrandLogo(Modifier.height(112.dp).align(Alignment.CenterHorizontally))
-        Text(stringResource(R.string.guest_profile_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = c.ink)
-        MutedText(stringResource(R.string.guest_profile_body))
-        listOf(R.string.benefit_firms, R.string.benefit_notifications, R.string.benefit_free).forEach { res ->
-            CheckLine(stringResource(res), color = c.ink)
-        }
-        GoldButton(stringResource(R.string.login), onLogin)
-        GhostButton(stringResource(R.string.register), onRegister, height = 50.dp)
-        MenuGroup(R.string.section_app) {
-            MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
-            MenuDivider()
-            MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
-            MenuDivider()
-            MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
+    Column(Modifier.fillMaxSize().background(c.page)) {
+        ScreenTitle(stringResource(R.string.tab_account), onBack = onBack)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            BrandLogo(Modifier.height(112.dp).align(Alignment.CenterHorizontally))
+            Text(stringResource(R.string.guest_profile_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = c.ink)
+            MutedText(stringResource(R.string.guest_profile_body))
+            listOf(R.string.benefit_firms, R.string.benefit_notifications, R.string.benefit_free).forEach { res ->
+                CheckLine(stringResource(res), color = c.ink)
+            }
+            GoldButton(stringResource(R.string.login), onLogin)
+            GhostButton(stringResource(R.string.register), onRegister, height = 50.dp)
+            MenuGroup(R.string.section_app) {
+                MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
+                MenuDivider()
+                MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
+                MenuDivider()
+                MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
+            }
         }
     }
 }

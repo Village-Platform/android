@@ -44,11 +44,14 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.ui.components.Badge
+import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.IconTile
 import com.aghourservices.ui.components.MessageBox
+import com.aghourservices.ui.components.OwnerItemMenu
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.SurfaceCard
@@ -72,6 +75,10 @@ data class MyFirmsUiState(
     val page: Int = 0,
     val totalPages: Int = 1,
     val error: String? = null,
+    /** The firm being deleted from its row; its menu is disabled meanwhile. */
+    val deletingId: Long? = null,
+    /** Why the last delete failed, shown above the list. */
+    val actionError: String? = null,
 ) {
     val canLoadMore: Boolean get() = page < totalPages && !loading && !loadingMore && !refreshing
 }
@@ -79,6 +86,7 @@ data class MyFirmsUiState(
 class MyFirmsViewModel(
     private val owner: OwnerRepository,
     private val catalog: CatalogRepository,
+    private val admin: AdminRepository,
     changes: StateFlow<Int>,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MyFirmsUiState())
@@ -105,6 +113,18 @@ class MyFirmsViewModel(
         if (!current.canLoadMore) return
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch { loadPage(current.page + 1) }
+    }
+
+    /** Deletes one of the owner's firms from the list; the server checks it is theirs. */
+    fun delete(id: Long) {
+        if (_state.value.deletingId != null) return
+        _state.update { it.copy(deletingId = id, actionError = null) }
+        viewModelScope.launch {
+            when (val r = admin.deleteFirm(id)) {
+                is ApiResult.Success -> _state.update { s -> s.copy(deletingId = null, firms = s.firms.filterNot { it.id == id }) }
+                is ApiResult.Failure -> _state.update { it.copy(deletingId = null, actionError = r.message) }
+            }
+        }
     }
 
     private suspend fun loadPage(page: Int) {
@@ -134,9 +154,14 @@ class MyFirmsViewModel(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm: (() -> Unit)? = null) {
+fun MyFirmsScreen(
+    onBack: () -> Unit,
+    onFirmClick: (FirmDto) -> Unit,
+    onEditFirm: (FirmDto) -> Unit,
+    onAddFirm: (() -> Unit)? = null,
+) {
     val container = appContainer()
-    val vm: MyFirmsViewModel = viewModel { MyFirmsViewModel(container.owner, container.catalog, container.admin.changes) }
+    val vm: MyFirmsViewModel = viewModel { MyFirmsViewModel(container.owner, container.catalog, container.admin, container.admin.changes) }
     val state by vm.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
@@ -165,8 +190,17 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (state.actionError != null) item(key = "error") { ErrorBanner(state.actionError) }
                     items(state.firms, key = { it.id }) { firm ->
-                        MyFirmCard(firm, firmIconUrl(firm, state.categories), onClick = { onFirmClick(firm) })
+                        MyFirmCard(
+                            firm,
+                            firmIconUrl(firm, state.categories),
+                            busy = state.deletingId == firm.id,
+                            onClick = { onFirmClick(firm) },
+                            // The server's `can` narrows it; an older API without it means "yours".
+                            onEdit = if (firm.can?.update != false) ({ onEditFirm(firm) }) else null,
+                            onDelete = if (firm.can?.destroy != false) ({ vm.delete(firm.id) }) else null,
+                        )
                     }
                     if (state.loadingMore) {
                         item {
@@ -186,7 +220,14 @@ fun MyFirmsScreen(onBack: () -> Unit, onFirmClick: (FirmDto) -> Unit, onAddFirm:
  * end, then a short note on what the status means for them (red when the firm was rejected).
  */
 @Composable
-private fun MyFirmCard(firm: FirmDto, iconUrl: String?, onClick: () -> Unit) {
+private fun MyFirmCard(
+    firm: FirmDto,
+    iconUrl: String?,
+    busy: Boolean,
+    onClick: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+) {
     val c = Aghour.colors
     val (label, tone) = firmStatusBadge(firm)
     val note = when {
@@ -205,6 +246,17 @@ private fun MyFirmCard(firm: FirmDto, iconUrl: String?, onClick: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             Badge(label, tone)
+            if (busy) {
+                CircularProgressIndicator(Modifier.padding(start = 12.dp).size(20.dp), color = c.primary, strokeWidth = 2.dp)
+            } else {
+                OwnerItemMenu(
+                    description = stringResource(R.string.my_firm_more),
+                    deleteTitle = stringResource(R.string.delete_firm_title),
+                    deleteBody = stringResource(R.string.delete_firm_body, firm.name),
+                    onEdit = onEdit,
+                    onDelete = onDelete,
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         Text(

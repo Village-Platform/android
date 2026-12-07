@@ -23,8 +23,12 @@ data class ListingDetailUiState(
     val reportSending: Boolean = false,
     val reportError: String? = null,
     val reportSent: Boolean = false,
-    /** A one-off message for a toast (a failed favorite); cleared once shown. */
+    /** A one-off message for a toast (a failed favorite or delete); cleared once shown. */
     val message: String? = null,
+    /** The owner is deleting it; the ⋮ menu is disabled meanwhile. */
+    val deleting: Boolean = false,
+    /** Deleted: the screen says so and closes. */
+    val deleted: Boolean = false,
 )
 
 class ListingDetailViewModel(
@@ -75,6 +79,18 @@ class ListingDetailViewModel(
             when (val result = market.report(listingId, reason, note)) {
                 is ApiResult.Success -> _state.update { it.copy(reportSending = false, reportSent = true) }
                 is ApiResult.Failure -> _state.update { it.copy(reportSending = false, reportError = result.message) }
+            }
+        }
+    }
+
+    /** The owner deletes their listing from its page; the server checks it is theirs. */
+    fun delete() {
+        if (_state.value.deleting) return
+        _state.update { it.copy(deleting = true) }
+        viewModelScope.launch {
+            when (val result = market.delete(listingId)) {
+                is ApiResult.Success -> _state.update { it.copy(deleting = false, deleted = true) }
+                is ApiResult.Failure -> _state.update { it.copy(deleting = false, message = result.message) }
             }
         }
     }

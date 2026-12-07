@@ -1,8 +1,6 @@
 package com.aghourservices.ui.explore
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,8 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -67,23 +63,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.R
-import com.aghourservices.data.remote.FirmDto
-import com.aghourservices.ui.components.CategoryTile
-import com.aghourservices.ui.components.FirmStatusLine
-import com.aghourservices.ui.components.FilterChipsRow
-import com.aghourservices.ui.components.FirmCard
-import com.aghourservices.ui.components.asHeading
-import com.aghourservices.ui.components.openDialer
-import com.aghourservices.ui.components.openMap
-import com.aghourservices.ui.components.openWhatsApp
 import com.aghourservices.data.analytics.AnalyticsEvent
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.ui.components.FirmCard
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ProfileAvatar
 import com.aghourservices.ui.components.SkeletonRows
@@ -91,15 +76,11 @@ import com.aghourservices.ui.components.StatusBarIcons
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.arabicNumber
 import com.aghourservices.ui.components.asHeading
-import com.aghourservices.ui.components.categoryIconUrl
-import com.aghourservices.ui.components.categoryLine
 import com.aghourservices.ui.components.openDialer
-import com.aghourservices.ui.components.openDirections
+import com.aghourservices.ui.components.openMap
 import com.aghourservices.ui.components.openWhatsApp
 import com.aghourservices.ui.components.profileDescription
-import com.aghourservices.ui.theme.AccentTone
 import com.aghourservices.ui.theme.Aghour
-import com.aghourservices.ui.theme.accent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,7 +118,7 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                 ProfileAvatar(
                     name = user?.name,
                     avatarUrl = user?.avatarUrl,
-                    size = 48.dp,
+                    size = 42.dp,
                     description = profileDescription(user?.name),
                     onClick = onProfile,
                 )
@@ -145,32 +126,24 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                 Text(
                     stringResource(R.string.tab_explore),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.ExtraBold,
                     color = c.ink,
                     modifier = Modifier.asHeading(),
                 )
             }
 
             val searchLabel = stringResource(R.string.explore_search_label)
-    Column(Modifier.fillMaxSize().background(c.page)) {
-        Column(Modifier.statusBarsPadding().padding(top = 12.dp, bottom = 8.dp)) {
-            Text(
-                stringResource(R.string.explore_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = c.ink,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).asHeading(),
-            )
             OutlinedTextField(
                 value = state.query,
                 onValueChange = vm::onQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
+                    .height(50.dp)
                     .focusRequester(searchFocus)
                     .semantics { contentDescription = searchLabel },
-                placeholder = { Text(stringResource(R.string.explore_search_hint), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted) },
+                placeholder = { Text(stringResource(R.string.explore_search_hint), color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) {
                         IconButton(onClick = { vm.onQueryChange("") }) {
@@ -179,7 +152,8 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                textStyle = MaterialTheme.typography.bodyMedium,
+                // Design system search field: a 50-high pill on surface with a line border.
                 shape = RoundedCornerShape(50),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = c.surface,
@@ -240,8 +214,8 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                             )
                         }
                         items(state.firms, key = { it.id }) { firm ->
-                            DiscoverFirmCard(firm, onClick = { onFirmClick(firm) }, modifier = Modifier.padding(horizontal = 16.dp))
                             FirmCard(
+                                modifier = Modifier.padding(horizontal = 16.dp),
                                 firm = firm,
                                 isFavorite = firm.id in favoriteIds,
                                 onToggleFavorite = { container.favorites.toggle(firm) },
@@ -312,7 +286,16 @@ private fun FilterRow(
             }
         }
         items(options, key = { it.first ?: -1L }) { (id, label) ->
-            FilterChip(label, id == selected, onClick = { onSelect(id) })
+            val isSelected = id == selected
+            if (id == null) {
+                // «الكل» leads with a grid icon (design system, filter chips).
+                FilterChip(label, isSelected, onClick = { onSelect(null) }) {
+                    Icon(Icons.Outlined.GridView, contentDescription = null, tint = if (isSelected) c.onPrimary else c.muted, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+            } else {
+                FilterChip(label, isSelected, onClick = { onSelect(id) })
+            }
         }
     }
 }
@@ -331,18 +314,17 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, le
     ) {
         Row(
             Modifier
-                .heightIn(min = 38.dp)
-                .background(if (selected) c.primary else c.surface, shape)
-                .border(1.dp, if (selected) c.primary else c.line, shape)
-                .padding(horizontal = 14.dp),
+                // Design system chip: pill, 14 x 8, primary when selected, surface2 when idle.
+                .background(if (selected) c.primary else c.surface2, shape)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading()
             Text(
                 label,
-                color = if (selected) c.onPrimary else c.ink,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                color = if (selected) c.onPrimary else c.muted,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
         }
@@ -358,76 +340,4 @@ private fun EmptyResults() {
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 40.dp),
     )
-}
-
-/** A firm with its open / closed line and call, WhatsApp and directions; each button only when it can work. */
-@Composable
-private fun DiscoverFirmCard(firm: FirmDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val c = Aghour.colors
-    val green = accent(AccentTone.Green)
-    val phone = firm.phone?.takeIf { it.isNotBlank() }
-    val whatsapp = firm.whatsapp?.takeIf { it.isNotBlank() }
-    val lat = firm.latitude
-    val lng = firm.longitude
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.surface)
-            .border(1.dp, c.line, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            CategoryTile(categoryIconUrl(firm.category.iconUrl), firm.category.icon, size = 48.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    firm.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = c.ink,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.asHeading(),
-                )
-                Text(
-                    categoryLine(firm.category.name, firm.address),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FirmStatusLine(firm)
-            }
-        }
-        if (phone != null || whatsapp != null || (lat != null && lng != null)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (phone != null) {
-                    CardButton(stringResource(R.string.call), c.primary, c.onPrimary, null) { context.openDialer(phone) }
-                }
-                if (whatsapp != null) {
-                    CardButton(stringResource(R.string.whatsapp), green.bg, green.fg, BorderStroke(1.dp, green.line)) { context.openWhatsApp(whatsapp) }
-                }
-                if (lat != null && lng != null) {
-                    CardButton(stringResource(R.string.directions), Color.Transparent, c.ink, BorderStroke(1.dp, c.line)) { context.openDirections(lat, lng) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.CardButton(text: String, container: Color, content: Color, border: BorderStroke?, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-        shape = RoundedCornerShape(12.dp),
-        border = border,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
-    ) {
-        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }

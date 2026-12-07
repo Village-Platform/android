@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,10 +37,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aghourservices.R
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ArticleDto
+import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.ui.components.Badge
+import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.NewsRow
+import com.aghourservices.ui.components.OwnerItemMenu
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.appContainer
@@ -59,12 +64,17 @@ data class MyArticlesUiState(
     val page: Int = 0,
     val totalPages: Int = 1,
     val error: String? = null,
+    /** The article being deleted from its row; its menu is disabled meanwhile. */
+    val deletingId: Long? = null,
+    /** Why the last delete failed, shown above the list. */
+    val actionError: String? = null,
 ) {
     val canLoadMore: Boolean get() = page < totalPages && !loading && !loadingMore && !refreshing
 }
 
 class MyArticlesViewModel(
     private val owner: OwnerRepository,
+    private val admin: AdminRepository,
     changes: StateFlow<Int>,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MyArticlesUiState())
@@ -93,6 +103,18 @@ class MyArticlesViewModel(
         viewModelScope.launch { loadPage(current.page + 1) }
     }
 
+    /** Deletes one of the user's articles from the list; the server checks they wrote it. */
+    fun delete(id: Long) {
+        if (_state.value.deletingId != null) return
+        _state.update { it.copy(deletingId = id, actionError = null) }
+        viewModelScope.launch {
+            when (val r = admin.deleteArticle(id)) {
+                is ApiResult.Success -> _state.update { s -> s.copy(deletingId = null, articles = s.articles.filterNot { it.id == id }) }
+                is ApiResult.Failure -> _state.update { it.copy(deletingId = null, actionError = r.message) }
+            }
+        }
+    }
+
     private suspend fun loadPage(page: Int) {
         when (val r = owner.myArticles(page = page)) {
             is ApiResult.Success -> _state.update {
@@ -115,9 +137,14 @@ class MyArticlesViewModel(
 /** The user's own articles in every state (pending, rejected, draft, scheduled, published), each with a badge. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyArticlesScreen(onBack: () -> Unit, onArticleClick: (ArticleDto) -> Unit, onAddArticle: () -> Unit) {
+fun MyArticlesScreen(
+    onBack: () -> Unit,
+    onArticleClick: (ArticleDto) -> Unit,
+    onEditArticle: (ArticleDto) -> Unit,
+    onAddArticle: () -> Unit,
+) {
     val container = appContainer()
-    val vm: MyArticlesViewModel = viewModel { MyArticlesViewModel(container.owner, container.admin.changes) }
+    val vm: MyArticlesViewModel = viewModel { MyArticlesViewModel(container.owner, container.admin, container.admin.changes) }
     val state by vm.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
 
@@ -144,10 +171,26 @@ fun MyArticlesScreen(onBack: () -> Unit, onArticleClick: (ArticleDto) -> Unit, o
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (state.actionError != null) item(key = "error") { ErrorBanner(state.actionError) }
                     items(state.articles, key = { it.id }) { article ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            val (label, tone) = articleStatusBadge(article)
-                            Badge(label, tone)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val (label, tone) = articleStatusBadge(article)
+                                Badge(label, tone)
+                                Spacer(Modifier.weight(1f))
+                                if (state.deletingId == article.id) {
+                                    CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), color = Aghour.colors.primary, strokeWidth = 2.dp)
+                                } else {
+                                    OwnerItemMenu(
+                                        description = stringResource(R.string.my_article_more),
+                                        deleteTitle = stringResource(R.string.delete_article_title),
+                                        deleteBody = stringResource(R.string.delete_article_body, article.title),
+                                        // The server's `can` narrows it; an older API without it means "yours".
+                                        onEdit = if (article.can?.update != false) ({ onEditArticle(article) }) else null,
+                                        onDelete = if (article.can?.destroy != false) ({ vm.delete(article.id) }) else null,
+                                    )
+                                }
+                            }
                             NewsRow(article, onClick = { onArticleClick(article) })
                         }
                     }

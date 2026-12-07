@@ -86,6 +86,7 @@ import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.LetterAvatar
 import com.aghourservices.ui.components.MessageBox
+import com.aghourservices.ui.components.OwnerItemMenu
 import com.aghourservices.ui.components.PhotoViewer
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
@@ -111,7 +112,8 @@ private val HeaderHeight = 290.dp
 
 /**
  * One listing. A guest sees everything but the seller's phone: calling, WhatsApp, saving and
- * reporting send them to sign in. The owner gets "manage" instead of the contact buttons.
+ * reporting send them to sign in. The owner gets a ⋮ menu (edit, delete) in the header, and
+ * "manage" (mark sold, renew) instead of the contact buttons.
  */
 @Composable
 fun ListingDetailScreen(
@@ -119,6 +121,8 @@ fun ListingDetailScreen(
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onManage: (Long) -> Unit,
+    onEdit: (Long) -> Unit,
+    onDeleted: () -> Unit = onBack,
 ) {
     val container = appContainer()
     val vm: ListingDetailViewModel = viewModel(key = "listing-$listingId") { ListingDetailViewModel(container.marketplace, container.analytics, listingId) }
@@ -130,6 +134,14 @@ fun ListingDetailScreen(
     // contact and the saved state. Reload once the listing has been shown at least once.
     LaunchedEffect(user?.id) {
         if (state.listing != null) vm.load()
+    }
+
+    val deletedMessage = stringResource(R.string.listing_deleted)
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) {
+            Toast.makeText(context, deletedMessage, Toast.LENGTH_SHORT).show()
+            onDeleted()
+        }
     }
 
     LaunchedEffect(state.message) {
@@ -173,6 +185,21 @@ fun ListingDetailScreen(
                 onBack = onBack,
                 onShare = { context.shareText(shareText) },
                 onFavorite = { requireLogin(loginToSave, vm::toggleFavorite) },
+                ownerMenu = {
+                    if (listing.mine) {
+                        // Editing follows «إعلاناتي»: not while it waits for review or once sold.
+                        val editable = listing.statusEnum in setOf(ListingStatus.ACTIVE, ListingStatus.EXPIRED, ListingStatus.REJECTED)
+                        OwnerItemMenu(
+                            description = stringResource(R.string.my_listings_more),
+                            deleteTitle = stringResource(R.string.my_listings_delete_title),
+                            deleteBody = stringResource(R.string.my_listings_delete_body, listing.title),
+                            onEdit = if (editable) ({ onEdit(listing.id) }) else null,
+                            onDelete = vm::delete,
+                            enabled = !state.deleting,
+                            overPhoto = true,
+                        )
+                    }
+                },
             )
             Details(listing, onReport = if (listing.mine) null else ({ requireLogin(loginToReport) { reporting = true } }))
         }
@@ -220,6 +247,7 @@ private fun PhotoHeader(
     onBack: () -> Unit,
     onShare: () -> Unit,
     onFavorite: () -> Unit,
+    ownerMenu: @Composable () -> Unit = {},
 ) {
     StatusBarIcons(overPhoto = true)
     val c = Aghour.colors
@@ -264,13 +292,16 @@ private fun PhotoHeader(
                     )
                 }
             }
+            Spacer(Modifier.width(8.dp))
+            ownerMenu()
         }
     }
     opened?.let { start -> PhotoViewer(urls, start) { opened = null } }
 }
 
 /** The favorite heart over a photo, light on the dark button in both themes. */
-private val FavoriteRed = Color(0xFFFF9A8F)
+/** Design system fixed colour «Favourite»: the filled heart, the same as on firms. */
+private val FavoriteRed = Color(0xFFE0455A)
 
 /** Dark rounded button over the photo, 48dp. */
 @Composable

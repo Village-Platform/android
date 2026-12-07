@@ -50,7 +50,7 @@ Every event the Android app sends to Google Analytics for Firebase. The source o
 | `view_firm` | Firm page loaded (once per visit) | `firm_id`, `firm_name`, `category_id`, `category_name` |
 | `contact_firm` | Call / WhatsApp / map tapped on a firm | `firm_id`, `category_id`, `channel`: `call` / `whatsapp` / `map` |
 | `share` | Firm or article shared | `content_type`: `firm` / `article`, `item_id` |
-| `filter_news` | News kind chip tapped | `kind`: `all` / `news` / `announcement` / `article` |
+| `filter_news` | News kind chip tapped | `kind`: `all` / `news` / `deaths` |
 | `view_article` | Article page loaded (once per visit) | `article_id`, `article_kind`, `article_title` |
 | `change_theme` | Theme changed in Settings | `theme`: `light` / `dark` / `system` |
 | `open_notification` | Notification row tapped | `kind` (server key) |

@@ -30,6 +30,8 @@ class HomeViewModel(
     private val catalog: CatalogRepository,
     private val owner: OwnerRepository,
     adminChanges: StateFlow<Int>,
+    /** MarketplaceRepository.changes: one of the user's listings was deleted. */
+    marketChanges: StateFlow<Int>,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -44,6 +46,7 @@ class HomeViewModel(
         load()
         // A firm or article was written from this app.
         viewModelScope.launch { adminChanges.drop(1).collect { refresh() } }
+        viewModelScope.launch { marketChanges.drop(1).collect { refresh() } }
     }
 
     fun load(refresh: Boolean = false) {

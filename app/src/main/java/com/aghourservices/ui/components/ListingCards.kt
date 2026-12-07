@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import com.aghourservices.data.remote.ListingCondition
 import com.aghourservices.data.remote.ListingDto
 import com.aghourservices.ui.theme.Aghour
 
@@ -52,9 +53,32 @@ private val ImageHeight = 120.dp
  * the title on two lines, the price in green and how long ago it was posted.
  */
 @Composable
-fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    ListingCard(
+        title = listing.title,
+        coverThumbUrl = listing.coverThumbUrl,
+        price = listing.price,
+        priceType = listing.priceType,
+        condition = listing.conditionEnum,
+        createdAt = listing.createdAt,
+        onClick = onClick,
+        modifier = modifier,
+    )
+
+/** [ListingCard] from its fields, for payloads lighter than [ListingDto] (Home's market row). */
+@Composable
+fun ListingCard(
+    title: String,
+    coverThumbUrl: String?,
+    price: Int?,
+    priceType: String,
+    condition: ListingCondition?,
+    createdAt: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = Aghour.colors
-    val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
+    val spokenPrice = listingPriceSpoken(price, priceType)
     Column(
         modifier
             .clip(CardShape)
@@ -63,8 +87,8 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(Modifier.fillMaxWidth().height(ImageHeight)) {
-            ListingCover(apiAssetUrl(listing.coverThumbUrl))
-            listing.conditionEnum?.let { condition ->
+            ListingCover(apiAssetUrl(coverThumbUrl))
+            condition?.let { condition ->
                 Text(
                     conditionLabel(condition),
                     color = c.ink,
@@ -81,7 +105,7 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
         }
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                listing.title,
+                title,
                 color = c.ink,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
@@ -92,7 +116,7 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
             )
             Text(
                 // The card is too narrow for the negotiable note; the details page shows it.
-                listingPrice(listing.price, listing.priceType, withNegotiableNote = false),
+                listingPrice(price, priceType, withNegotiableNote = false),
                 modifier = Modifier.semantics { contentDescription = spokenPrice },
                 color = c.brand,
                 fontSize = 16.sp,
@@ -100,7 +124,7 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(relativeTime(listing.createdAt), color = c.muted, fontSize = 12.sp, maxLines = 1)
+            Text(relativeTime(createdAt), color = c.muted, fontSize = 12.sp, maxLines = 1)
         }
     }
 }

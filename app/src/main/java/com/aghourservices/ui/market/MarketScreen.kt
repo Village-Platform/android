@@ -27,6 +27,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -37,7 +41,6 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -76,7 +79,8 @@ import com.aghourservices.ui.components.asHeading
 import com.aghourservices.ui.theme.Aghour
 
 /** Space under the grid so the last cards scroll clear of the "sell something" button. */
-private val FabClearance = 132.dp
+/** Room under the last row of the grid. */
+private val FabClearance = 24.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,7 +88,6 @@ fun MarketScreen(
     onListingClick: (ListingDto) -> Unit,
     onMyListings: () -> Unit,
     onFavorites: () -> Unit,
-    onSell: () -> Unit,
 ) {
     val container = appContainer()
     val vm: MarketViewModel = viewModel { MarketViewModel(container.marketplace) }
@@ -119,9 +122,9 @@ fun MarketScreen(
                 OutlinedTextField(
                     value = state.query,
                     onValueChange = vm::onQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.market_search_hint), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted) },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    placeholder = { Text(stringResource(R.string.market_search_hint), color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
                     trailingIcon = {
                         if (state.query.isNotEmpty()) {
                             IconButton(onClick = { vm.onQueryChange("") }) {
@@ -130,7 +133,9 @@ fun MarketScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    // Design system search field: a 50-high pill.
+                    shape = RoundedCornerShape(50),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = c.surface,
                         unfocusedContainerColor = c.surface,
@@ -164,22 +169,8 @@ fun MarketScreen(
                 }
             }
         }
-
-        ExtendedFloatingActionButton(
-            onClick = onSell,
-            text = { Text(stringResource(R.string.market_sell_something), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp) },
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            containerColor = c.primary,
-            contentColor = c.onPrimary,
-            shape = RoundedCornerShape(26.dp),
-            // Lifted clear of the bottom bar's raised + button, which rises above the bar.
-            modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + RaisedAddButton),
-        )
     }
 }
-
-/** How far the bottom bar's + button rises above the bar (see MainBottomBar). */
-private val RaisedAddButton = 36.dp
 
 @Composable
 private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Unit, onLoadMore: () -> Unit) {
@@ -262,14 +253,15 @@ private fun MarketMenu(onFavorites: () -> Unit) {
     }
 }
 
-/** The bag in the header: the user's own listings. 48dp so it is easy to hit. */
+/** The bag in the header: the user's own listings. A round icon button, like the bell on Home. */
 @Composable
 private fun MyListingsButton(onClick: () -> Unit) {
     val c = Aghour.colors
-    val shape = RoundedCornerShape(14.dp)
+    val shape = CircleShape
     Box(
         Modifier
-            .size(48.dp)
+            .minimumInteractiveComponentSize()
+            .size(42.dp)
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.line, shape)

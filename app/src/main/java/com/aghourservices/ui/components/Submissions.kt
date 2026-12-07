@@ -1,8 +1,17 @@
 package com.aghourservices.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.aghourservices.R
@@ -19,18 +29,18 @@ import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.ui.theme.Aghour
 
 /**
- * Which edit / delete controls to show on a firm or an article: its owner / author only, so a staff
- * account sees the same page as everyone else (moderation is in the dashboard). The server's `can`
- * (FirmPolicy / ArticlePolicy) can still narrow it; an older API without `can` falls back to
- * ownership alone. A UI hint only: the server still decides every request.
+ * Which edit / delete controls to show on a firm or an article: its owner / author, and a super admin
+ * (FirmPolicy / ArticlePolicy: `super_admin? || owner?`). The server's `can`, computed for the signed-in
+ * user, decides when it is sent; an older API without `can` falls back to ownership alone. A UI hint
+ * only: the server still checks every request.
  */
 data class ContentAccess(val userId: Long?) {
     private fun isMe(id: Long?) = userId != null && id == userId
 
-    fun canEdit(firm: FirmDto): Boolean = isMe(firm.ownerId) && firm.can?.update != false
-    fun canDelete(firm: FirmDto): Boolean = isMe(firm.ownerId) && firm.can?.destroy != false
-    fun canEdit(article: ArticleDto): Boolean = isMe(article.author.id) && article.can?.update != false
-    fun canDelete(article: ArticleDto): Boolean = isMe(article.author.id) && article.can?.destroy != false
+    fun canEdit(firm: FirmDto): Boolean = userId != null && (firm.can?.update ?: isMe(firm.ownerId))
+    fun canDelete(firm: FirmDto): Boolean = userId != null && (firm.can?.destroy ?: isMe(firm.ownerId))
+    fun canEdit(article: ArticleDto): Boolean = userId != null && (article.can?.update ?: isMe(article.author.id))
+    fun canDelete(article: ArticleDto): Boolean = userId != null && (article.can?.destroy ?: isMe(article.author.id))
 
     companion object {
         val Guest = ContentAccess(userId = null)
@@ -62,36 +72,59 @@ fun SubmissionStatusCard(badge: Pair<String, BadgeTone>, pending: Boolean, rejec
     }
 }
 
-/** "Manage" heading with edit and delete (after a confirmation); each shows only when its callback is set. */
+/**
+ * The owner's ⋮ menu on any of their records (firm, post, listing), in their lists and on the record's
+ * own page: edit, and delete after a confirmation. Each item shows only when its callback is set, so
+ * the server's `can` still decides; nothing shows when both are null. [overPhoto] draws the button
+ * like the other round buttons over a photo header; otherwise it is a plain icon in [tint].
+ */
 @Composable
-fun ManageControls(
-    title: String,
-    busy: Boolean,
-    error: String?,
+fun OwnerItemMenu(
+    description: String,
     deleteTitle: String,
     deleteBody: String,
     onEdit: (() -> Unit)?,
     onDelete: (() -> Unit)?,
+    enabled: Boolean = true,
+    overPhoto: Boolean = false,
+    tint: Color = Aghour.colors.muted,
 ) {
+    if (onEdit == null && onDelete == null) return
+    val c = Aghour.colors
+    var open by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = Aghour.colors.ink, modifier = Modifier.asHeading())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onEdit != null) GhostButton(stringResource(R.string.edit), onEdit, Modifier.weight(1f))
-            if (onDelete != null) DangerButton(stringResource(R.string.delete), { if (!busy) confirmDelete = true }, Modifier.weight(1f))
+    Box {
+        if (overPhoto) {
+            OverlayIconButton({ if (enabled) open = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = description, tint = Color.White)
+            }
+        } else {
+            IconButton(onClick = { open = true }, enabled = enabled) {
+                Icon(Icons.Filled.MoreVert, contentDescription = description, tint = tint)
+            }
         }
-        ErrorBanner(error)
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = c.surface) {
+            if (onEdit != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.edit), color = c.ink) },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null, tint = c.ink) },
+                    onClick = { open = false; onEdit() },
+                )
+            }
+            if (onDelete != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.delete), color = c.bad) },
+                    leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = c.bad) },
+                    onClick = { open = false; confirmDelete = true },
+                )
+            }
+        }
     }
-
     if (confirmDelete && onDelete != null) {
         ConfirmDeleteDialog(
             title = deleteTitle,
             body = deleteBody,
-            onConfirm = {
-                confirmDelete = false
-                onDelete()
-            },
+            onConfirm = { confirmDelete = false; onDelete() },
             onDismiss = { confirmDelete = false },
         )
     }

@@ -17,6 +17,10 @@ import com.aghourservices.data.remote.PriceType
 import com.aghourservices.data.remote.ReportListingRequest
 import com.aghourservices.data.remote.safeApiCall
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -92,6 +96,11 @@ private fun text(value: String): RequestBody = value.toRequestBody("text/plain; 
  * the last first page of the unfiltered market and the categories, shown when the network is down.
  */
 class MarketplaceRepository(private val api: AghourApi, private val json: Json, private val offlineDir: File? = null) {
+
+    private val _changes = MutableStateFlow(0)
+
+    /** Bumped when the user deletes one of their listings, so the market and Home drop it. */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
 
     @Volatile private var cachedCategories: List<ListingCategoryDto>? = null
 
@@ -192,7 +201,8 @@ class MarketplaceRepository(private val api: AghourApi, private val json: Json, 
 
     suspend fun renew(id: Long): ApiResult<MyListingDto> = safeApiCall(json) { api.renewListing(id).data }
 
-    suspend fun delete(id: Long): ApiResult<Unit> = safeApiCall(json) { api.deleteListing(id).orThrow() }
+    suspend fun delete(id: Long): ApiResult<Unit> =
+        safeApiCall(json) { api.deleteListing(id).orThrow() }.also { if (it is ApiResult.Success) _changes.update { n -> n + 1 } }
 
     companion object {
         const val PAGE_SIZE = 20

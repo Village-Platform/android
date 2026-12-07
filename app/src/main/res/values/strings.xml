@@ -11,7 +11,7 @@
     <string name="see_all">عرض الكل</string>
 
     <string name="search_firms">دوّر باسم المنشأة</string>
-    <string name="no_firms">مفيش أنشطة في القسم ده لسه.</string>
+    <string name="no_firms">مفيش منشآت في القسم ده لسه.</string>
     <string name="no_news">مفيش أخبار لسه.</string>
     <string name="no_categories">مفيش أقسام لسه.</string>
 
@@ -25,7 +25,7 @@
     <string name="address">العنوان</string>
     <string name="working_hours">مواعيد العمل</string>
     <string name="phone">التليفون</string>
-    <string name="about">عن النشاط</string>
+    <string name="about">عن المنشأة</string>
 
     <string name="login">تسجيل الدخول</string>
     <string name="register">إنشاء حساب</string>
@@ -38,11 +38,10 @@
     <string name="no_account">معندكش حساب؟ اعمل حساب</string>
     <string name="have_account">عندك حساب؟ سجّل دخول</string>
     <string name="account_guest_title">أهلاً بيك في أجهور الكبرى</string>
-    <string name="account_guest_body">سجّل دخول عشان تدير نشاطك وتتابع اشتراكك والإشعارات.</string>
+    <string name="account_guest_body">سجّل دخول عشان تدير منشأتك وتتابع اشتراكك والإشعارات.</string>
 
     <string name="kind_news">خبر</string>
-    <string name="kind_article">مقال</string>
-    <string name="kind_announcement">إعلان</string>
+    <string name="kind_deaths">وفاة</string>
 
     <!-- UI/UX v2 -->
     <string name="greeting_guest">أهلاً بيك</string>
@@ -50,9 +49,9 @@
     <string name="home_subtitle">دوّر على أي خدمة في البلد واتصل بيها على طول</string>
     <string name="search_hint">دوّر على دكتور، صيدلية، مطعم…</string>
     <string name="search_title">البحث</string>
-    <string name="search_start">اكتب اسم النشاط وهندوّر في كل الأقسام.</string>
+    <string name="search_start">اكتب اسم المكان وهندوّر في كل الأقسام.</string>
     <string name="search_no_results">مفيش نتايج لـ "%1$s".</string>
-    <string name="firms_count">%1$d نشاط</string>
+    <string name="firms_count">%1$d منشأة</string>
     <string name="share">مشاركة</string>
     <string name="contact_info">بيانات التواصل</string>
     <string name="share_firm_text">%1$s — %2$s
@@ -75,7 +74,7 @@
     <string name="about_app_body">تطبيق قرية أجهور الكبرى — كل خدمات قريتك في مكان واحد.
 الإصدار %1$s</string>
     <string name="ok">تمام</string>
-    <string name="benefit_firms">ضيف نشاطك عشان أهل البلد يوصلولك</string>
+    <string name="benefit_firms">ضيف منشأتك عشان أهل البلد يوصلولك</string>
     <string name="benefit_notifications">تابع إشعارات اشتراكك وأخبار البلد</string>
     <string name="benefit_free">التصفح ببلاش ومش محتاج حساب</string>
     <string name="my_account">بيانات الحساب</string>
@@ -95,25 +94,21 @@
     <string name="hey_guest">يا أهلاً بيك</string>
     <string name="explore_hint">دكاترة، مطاعم، خدمات…</string>
     <string name="all">الكل</string>
-    <string name="featured_firms">أنشطة مميزة</string>
+    <string name="featured_firms">أماكن مميزة</string>
     <string name="location">الموقع</string>
-    <string name="about_firm">عن النشاط</string>
+    <string name="about_firm">عن المنشأة</string>
     <string name="news_title">الأخبار والإعلانات</string>
     <string name="filter_news">أخبار</string>
-    <string name="filter_announcements">إعلانات</string>
-    <string name="filter_articles">مقالات</string>
+    <string name="filter_deaths">وفيات</string>
     <string name="latest">الأحدث</string>
-    <string name="plans_title">اختر باقتك</string>
-    <string name="plans_subtitle">فعّل نشاطك وأضف بياناتك</string>
-    <string name="most_popular">الأكثر طلباً</string>
-    <string name="add_your_firm">ضيف نشاطك</string>
+    <string name="add_your_firm">ضيف منشأتك</string>
     <string name="plans_title">اختار باقتك</string>
-    <string name="plans_subtitle">فعّل نشاطك وضيف بياناتك</string>
+    <string name="plans_subtitle">فعّل منشأتك وضيف بياناتها</string>
     <string name="most_popular">الأكتر طلب</string>
     <string name="subscribe">اشترك</string>
     <string name="plan_duration">مدة %1$d يوم</string>
-    <string name="plan_max_firms">لحد %1$d نشاط</string>
-    <string name="plan_visibility">نشاطك يظهر لكل أهل البلد</string>
+    <string name="plan_max_firms">لحد %1$d منشأة</string>
+    <string name="plan_visibility">منشأتك تظهر لكل أهل البلد</string>
     <string name="pay_title">كمّل الدفع</string>
     <string name="plan_label">الباقة</string>
     <string name="transfer_to">حوّل إلى: %1$s</string>
@@ -126,7 +121,7 @@
     <string name="error_reference_required">اكتب رقم العملية.</string>
     <string name="payment_sent_title">طلبك اتبعت</string>
     <string name="payment_sent_body">هنراجع التحويل ونفعّل اشتراكك، وهيوصلك إشعار لما نوافق.</string>
-    <string name="my_firms">نشاطي</string>
+    <string name="my_firms">منشآتي</string>
     <string name="subscription_and_plans">الاشتراك والباقات</string>
     <string name="payments_history">سجل المدفوعات</string>
     <string name="notifications">الإشعارات</string>
@@ -142,7 +137,7 @@
     <string name="save">حفظ</string>
     <string name="password_changed">كلمة السر اتغيرت.</string>
     <string name="delete_account">حذف الحساب</string>
-    <string name="delete_account_body">هنحذف اسمك ورقم موبايلك وإيميلك وكلمة السر، والأنشطة اللي ضفتها، والإشعارات، وصور إيصالات الدفع نهائيًا. هنحتفظ بس بسجل مدفوعات الاشتراكات من غير أي بيانات تعرّف بيك، عشان المراجعة المالية.</string>
+    <string name="delete_account_body">هنحذف اسمك ورقم موبايلك وإيميلك وكلمة السر، والمنشآت اللي ضفتها، والإشعارات، وصور إيصالات الدفع نهائيًا. هنحتفظ بس بسجل مدفوعات الاشتراكات من غير أي بيانات تعرّف بيك، عشان المراجعة المالية.</string>
     <string name="delete_account_password_hint">اكتب كلمة السر للتأكيد</string>
     <string name="delete_account_confirm_title">تحذف الحساب نهائيًا؟</string>
     <string name="delete_account_confirm_body">مش هتقدر ترجع في الخطوة دي.</string>
@@ -150,7 +145,7 @@
     <string name="account_deleted">حسابك اتحذف.</string>
     <string name="reference">المرجع: %1$s</string>
     <string name="guest_profile_title">سجّل دخولك</string>
-    <string name="guest_profile_body">عشان تضيف نشاطك وتشترك في الباقات وتتابع الإشعارات.</string>
+    <string name="guest_profile_body">عشان تضيف منشأتك وتشترك في الباقات وتتابع الإشعارات.</string>
     <string name="no_account_q">معندكش حساب؟</string>
     <string name="create_account_link">اعمل حساب</string>
     <string name="have_account_q">عندك حساب قبل كده؟</string>
@@ -168,18 +163,18 @@
     <string name="pay_activation_note">هيتفعّل بعد ما الإدارة تتأكد إن المبلغ وصل</string>
     <string name="notif_open_subscription">تفاصيل الاشتراك</string>
     <string name="notif_open_plans">الباقات</string>
-    <string name="notif_open_firm">صفحة النشاط</string>
+    <string name="notif_open_firm">صفحة المنشأة</string>
     <string name="notif_open_news">الخبر</string>
 
     <!-- Server feature flags -->
     <string name="feature_unavailable">الخدمة دي مش متاحة دلوقتي.</string>
 
     <!-- Submissions (firms and articles) -->
-    <string name="add_firm">إضافة نشاط</string>
-    <string name="edit_firm">تعديل النشاط</string>
+    <string name="add_firm">إضافة منشأة</string>
+    <string name="edit_firm">تعديل المنشأة</string>
     <string name="edit">تعديل</string>
     <string name="delete">حذف</string>
-    <string name="firm_name">اسم النشاط</string>
+    <string name="firm_name">اسم المنشأة</string>
     <string name="firm_category">القسم</string>
     <string name="description">الوصف</string>
     <string name="latitude">خط العرض</string>
@@ -193,15 +188,15 @@
     <string name="error_required">الخانة دي مطلوبة.</string>
     <string name="error_category_required">اختار القسم.</string>
     <string name="error_coordinates">اكتب خط العرض وخط الطول مع بعض بأرقام صح، أو سيبهم فاضيين.</string>
-    <string name="firm_saved">النشاط اتحفظ.</string>
-    <string name="firm_deleted">النشاط اتحذف.</string>
-    <string name="delete_firm_title">تحذف النشاط؟</string>
+    <string name="firm_saved">المنشأة اتحفظت.</string>
+    <string name="firm_deleted">المنشأة اتحذفت.</string>
+    <string name="delete_firm_title">تحذف المنشأة؟</string>
     <string name="delete_firm_body">«%1$s» هيتحذف نهائيًا ومش هتقدر ترجع فيه.</string>
-    <string name="manage_firm">إدارة النشاط</string>
-    <string name="firm_review_note">النشاط هيظهر للكل بعد ما الإدارة تراجعه وتوافق عليه.</string>
-    <string name="firm_edit_review_note">لو عدّلت نشاط متوافق عليه هيرجع للمراجعة، ويختفي من القوايم لحد ما الإدارة توافق عليه.</string>
-    <string name="firm_sent_for_review">اتحفظ. النشاط اتبعت للمراجعة وهيظهر بعد موافقة الإدارة.</string>
-    <string name="no_my_firms">لسه مضفتش أي نشاط. دوس + عشان تضيف نشاطك.</string>
+    <string name="manage_firm">إدارة المنشأة</string>
+    <string name="firm_review_note">المنشأة هتظهر للكل بعد ما الإدارة تراجعها وتوافق عليها.</string>
+    <string name="firm_edit_review_note">لو عدّلت منشأة متوافق عليها هترجع للمراجعة، وتختفي من القوايم لحد ما الإدارة توافق عليها.</string>
+    <string name="firm_sent_for_review">اتحفظت. المنشأة اتبعتت للمراجعة وهتظهر بعد موافقة الإدارة.</string>
+    <string name="no_my_firms">لسه مضفتش أي منشأة. دوس + عشان تضيف منشأتك.</string>
     <string name="saved">اتحفظ.</string>
     <string name="add_article">إضافة خبر</string>
     <string name="article_title">العنوان</string>
@@ -210,23 +205,23 @@
     <string name="draft">مسودة</string>
 
     <!-- Location Picker -->
-    <string name="firm_location">مكان النشاط على الخريطة</string>
+    <string name="firm_location">مكان المنشأة على الخريطة</string>
     <string name="location_not_set">لسه محددتش المكان على الخريطة.</string>
     <string name="location_set">المكان اتحدد على الخريطة</string>
     <string name="use_current_location">حدد مكاني دلوقتي (GPS)</string>
     <string name="open_map_picker">افتح الخريطة وحدد المكان</string>
     <string name="preview_on_map">شوفه على الخريطة</string>
     <string name="paste_location_link">الزق لينك أو إحداثيات خرائط جوجل</string>
-    <string name="paste_location_placeholder">مثلاً: https://maps.app.goo.gl/... أو 30.360, 31.217</string>
+    <string name="paste_location_placeholder">مثلاً: https://maps.app.goo.gl/… أو 30.360, 31.217</string>
     <string name="manual_coordinates">عدّل الإحداثيات بإيدك</string>
     <string name="clear_location">شيل المكان</string>
     <string name="location_permission_required">لازم تسمح بإذن الموقع عشان نحدد مكانك.</string>
-    <string name="fetching_location">بنحدد مكانك...</string>
+    <string name="fetching_location">بنحدد مكانك…</string>
     <string name="invalid_location_pasted">معرفناش نطلّع الإحداثيات. اتأكد إن اللينك أو النص صح.</string>
 
     <!-- FCM & Notifications / Topics -->
     <string name="notification_channel_name">إشعارات أجهور الكبرى</string>
-    <string name="notification_channel_description">إشعارات الأخبار والاشتراكات والأنشطة</string>
+    <string name="notification_channel_description">إشعارات الأخبار والاشتراكات والمنشآت</string>
     <string name="manage_topics">مواضيع الإشعارات</string>
     <string name="topics_subtitle">اختار المواضيع اللي عايز توصلك إشعاراتها</string>
     <string name="subscribed">مشتَرك</string>
@@ -366,6 +361,16 @@
     <string name="listing_form_done_pending">قيد المراجعة</string>
     <string name="listing_form_view_mine">عرض إعلاناتي</string>
     <string name="listing_form_add_another">إضافة إعلان تاني</string>
+    <!-- After sending a new firm / article / listing for review (SubmissionSentScreen). -->
+    <string name="back_to_home">الرجوع للرئيسية</string>
+    <string name="firm_sent_title">تم إرسال منشأتك</string>
+    <string name="firm_sent_body">منشأتك دلوقتي %1$s.\nهيجيلك إشعار أول ما الإدارة توافق عليها وتظهر في التطبيق.</string>
+    <string name="firm_sent_view">عرض المنشأة</string>
+    <string name="firm_sent_add_another">إضافة منشأة تانية</string>
+    <string name="article_sent_title">تم إرسال خبرك</string>
+    <string name="article_sent_body">خبرك دلوقتي %1$s.\nهيجيلك إشعار أول ما الإدارة توافق عليه ويظهر للكل.</string>
+    <string name="article_sent_view">عرض الخبر</string>
+    <string name="article_sent_add_another">إضافة خبر تاني</string>
     <string name="listing_form_saved">اتحفظت التعديلات</string>
     <string name="listing_form_sent_back">اتحفظت التعديلات والإعلان رجع للمراجعة</string>
     <string name="my_listings_new">إعلان جديد</string>
@@ -376,12 +381,15 @@
     <string name="my_listings_mark_sold">اتباع ✓</string>
     <string name="my_listings_renew">تجديد ٣٠ يوم</string>
     <string name="my_listings_more">خيارات الإعلان</string>
+    <string name="my_firm_more">خيارات المنشأة</string>
+    <string name="my_article_more">خيارات الخبر</string>
     <string name="my_listings_delete">مسح الإعلان</string>
     <string name="my_listings_sold_title">الحاجة اتباعت؟</string>
     <string name="my_listings_sold_body">الإعلان هيتقفل ويتشال من السوق، ومش هينفع ترجّعه.</string>
     <string name="my_listings_sold_confirm">أيوه، اتباعت</string>
     <string name="my_listings_delete_title">تمسح الإعلان؟</string>
     <string name="my_listings_delete_body">«%1$s» وصوره هيتمسحوا خالص.</string>
+    <string name="listing_deleted">الإعلان اتمسح.</string>
     <string name="my_listings_done_sold">مبروك! الإعلان اتقفل على إنه اتباع</string>
     <string name="my_listings_done_renewed">اتجدد الإعلان ٣٠ يوم</string>
     <string name="my_listings_done_deleted">اتمسح الإعلان</string>
@@ -406,52 +414,47 @@
     <string name="add_option_firm_hint">محل، مطعم، صيدلية، عيادة، حرفة أو خدمة</string>
     <string name="add_option_news">خبر</string>
     <string name="add_option_news_hint">حدث أو خبر يهم أهل القرية</string>
-    <string name="add_option_announcement">إعلان</string>
-    <string name="add_option_announcement_hint">وفاة، مناسبة، تنبيه أو إعلان عام</string>
-    <string name="add_option_article">مقال</string>
-    <string name="add_option_article_hint">موضوع أو نصيحة مفيدة للناس</string>
+    <string name="add_option_deaths">وفاة</string>
+    <string name="add_option_deaths_hint">نعي أو خبر وفاة من البلد</string>
     <string name="add_option_sell">اعرض حاجة للبيع</string>
     <string name="add_option_sell_hint">جديد أو مستعمل في سوق أجهور</string>
 
     <!-- Home -->
     <string name="home_hello">أهلاً يا %1$s</string>
     <string name="home_hello_guest">أهلاً بيك</string>
-    <string name="home_profile_link">حسابي ونشاطاتي</string>
+    <string name="home_profile_link">حسابي ومنشاًتي</string>
     <string name="home_guest_link">سجّل دخولك أو اعمل حساب</string>
     <string name="home_profile_description">حسابي: %1$s</string>
     <string name="notifications_unread_description">الإشعارات، %1$s جديدة</string>
     <string name="home_search_hint">محتاج إيه؟ دكتور، صيدلية، سباك…</string>
-    <string name="quick_open_pharmacy">صيدلية فاتحة دلوقتي</string>
-    <string name="quick_craftsman">حرفي قريب منك</string>
     <string name="emergency_numbers">أرقام الطوارئ</string>
     <string name="emergency_call_description">اتصل بـ%1$s، %2$s</string>
     <string name="home_categories">الأقسام</string>
     <string name="home_latest_news">آخر أخبار القرية</string>
     <string name="home_all_news">كل الأخبار</string>
     <string name="home_newest">الأحدث</string>
-    <string name="home_banner_title">عندك محل أو نشاط؟</string>
+    <string name="home_banner_title">عندك محل أو منشأة؟</string>
     <string name="home_banner_body">ضيفه ببلاش وخلّي أهل القرية يوصلولك</string>
-    <string name="home_banner_action">ضيف نشاطك</string>
+    <string name="home_banner_action">ضيف منشأتك</string>
     <string name="call_firm_description">اتصال بـ%1$s</string>
 
     <!-- Explore -->
     <string name="explore_search_hint">ابحث باسم المحل أو الخدمة</string>
-    <string name="explore_search_label">ابحث في الأنشطة</string>
+    <string name="explore_search_label">ابحث في الأماكن</string>
     <string name="explore_open_now">مفتوح دلوقتي</string>
-    <string name="explore_count">%1$s نشاط</string>
-    <string name="explore_count_open">%1$s نشاط مفتوح دلوقتي</string>
+    <string name="explore_count">%1$s منشأة</string>
+    <string name="explore_count_open">%1$s منشأة مفتوح دلوقتي</string>
     <string name="explore_empty">مفيش نتايج.\nجرّب تشيل فلتر «مفتوح دلوقتي» أو قسم تاني.</string>
-    <string name="directions">الاتجاهات</string>
     <string name="create_content">إضافة</string>
     <string name="create_choose_title">عايز تضيف إيه؟</string>
-    <string name="add_firm_hint">ضيف نشاط أو خدمة لدليل البلد</string>
+    <string name="add_firm_hint">ضيف منشأة أو خدمة لدليل البلد</string>
     <string name="add_article_option">إضافة خبر / مقال</string>
     <string name="add_article_hint">انشر خبر أو إعلان أو مقال لأهل البلد</string>
 
     <!-- Redesign: home, explore, news posts, firm gallery, social profile -->
     <string name="village_name">أجهور الكبرى</string>
     <string name="profile">حسابي</string>
-    <string name="add_your_firm_body">سجّل نشاطك عشان يظهر لأهل البلد في الدليل</string>
+    <string name="add_your_firm_body">سجّل منشأتك عشان يظهر لأهل البلد في الدليل</string>
     <string name="explore_title">استكشف</string>
     <string name="favorite_add">ضيف للمفضلة</string>
     <string name="favorite_remove">شيل من المفضلة</string>
@@ -464,23 +467,23 @@
     <string name="comment">تعليق</string>
     <string name="more_images">+%1$d</string>
     <string name="directions">الطريق</string>
-    <string name="no_working_hours">صاحب النشاط لسه مضافش المواعيد</string>
+    <string name="no_working_hours">صاحب المنشأة لسه مضافش المواعيد</string>
     <string name="settings">الإعدادات</string>
-    <string name="stat_firms">أنشطة</string>
+    <string name="stat_firms">منشآت</string>
     <string name="stat_favorites">مفضلة</string>
     <string name="stat_posts">منشورات</string>
-    <string name="tab_my_firms">أنشطتي</string>
+    <string name="tab_my_firms">منشآتي</string>
     <string name="tab_favorites">المفضلة</string>
     <string name="tab_my_posts">منشوراتي</string>
     <string name="manage">إدارة</string>
-    <string name="empty_my_firms">لسه مضفتش أي نشاط</string>
-    <string name="empty_favorites">دوس على القلب في أي نشاط عشان يظهر هنا</string>
+    <string name="empty_my_firms">لسه مضفتش أي منشأة</string>
+    <string name="empty_favorites">دوس على القلب في أي منشأة عشان يظهر هنا</string>
     <string name="empty_my_posts">لسه منشرتش أي خبر</string>
     <string name="open_in_maps">افتح في الخرائط</string>
-    <string name="owner_section">صاحب النشاط</string>
+    <string name="owner_section">صاحب المنشأة</string>
     <string name="view_profile">عرض الملف الشخصي</string>
     <string name="joined_on">انضم في %1$s</string>
     <string name="profile_unavailable">الملف الشخصي ده مش متاح</string>
-    <string name="no_public_firms">مفيش أنشطة منشورة</string>
+    <string name="no_public_firms">مفيش منشآت منشورة</string>
     <string name="no_public_posts">مفيش منشورات</string>
 </resources>

@@ -151,7 +151,9 @@ class ExploreViewModel(
                 if (page == 1) logSearch(s.query, s.categoryId, result.data.meta.total)
                 _state.update {
                     it.copy(
-                        firms = if (page == 1) result.data.data else it.firms + result.data.data,
+                        // Offset paging: a firm added or re-sorted on the server between two pages comes
+                        // back twice, and a repeated LazyColumn key crashes the list. Keep the first copy.
+                        firms = if (page == 1) result.data.data else (it.firms + result.data.data).distinctBy { f -> f.id },
                         total = result.data.meta.total,
                         page = result.data.meta.page,
                         totalPages = result.data.meta.totalPages,

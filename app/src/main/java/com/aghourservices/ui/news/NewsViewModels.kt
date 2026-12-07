@@ -24,12 +24,17 @@ data class NewsUiState(
     val refreshing: Boolean = false,
     val loadingMore: Boolean = false,
     val error: String? = null,
+    /** The post being deleted from its card; its menu is disabled meanwhile. */
+    val deletingId: Long? = null,
+    /** Why the last delete failed, for a toast; cleared once shown. */
+    val actionError: String? = null,
 ) {
     val canLoadMore: Boolean get() = page < totalPages && !loading && !loadingMore && !refreshing
 }
 
 class NewsViewModel(
     private val catalog: CatalogRepository,
+    private val admin: AdminRepository,
     adminChanges: StateFlow<Int>,
     private val analytics: AnalyticsService,
 ) : ViewModel() {
@@ -42,7 +47,7 @@ class NewsViewModel(
         viewModelScope.launch { adminChanges.drop(1).collect { refresh() } }
     }
 
-    /** null = all kinds; "news", "announcement" or "article". */
+    /** null = all kinds; "news" or "deaths". */
     fun selectKind(kind: String?) {
         if (kind == _state.value.kind) return
         analytics.log(AnalyticsEvent.FilterNews(kind))
@@ -66,6 +71,20 @@ class NewsViewModel(
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch { loadPage(current.page + 1) }
     }
+
+    /** Deletes a post from the feed (its author or a super admin); the server checks the rights. */
+    fun delete(id: Long) {
+        if (_state.value.deletingId != null) return
+        _state.update { it.copy(deletingId = id, actionError = null) }
+        viewModelScope.launch {
+            when (val r = admin.deleteArticle(id)) {
+                is ApiResult.Success -> _state.update { s -> s.copy(deletingId = null, articles = s.articles.filterNot { it.id == id }) }
+                is ApiResult.Failure -> _state.update { it.copy(deletingId = null, actionError = r.message) }
+            }
+        }
+    }
+
+    fun actionErrorShown() = _state.update { it.copy(actionError = null) }
 
     private suspend fun loadPage(page: Int) {
         when (val result = catalog.articles(page, kind = _state.value.kind)) {

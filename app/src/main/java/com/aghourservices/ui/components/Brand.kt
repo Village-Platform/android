@@ -256,7 +256,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: (() -> Unit)?
 }
 
 /**
- * Filter chips row, compact as in the designs: selected = gold, others = soft grey (surface2). [icons] adds an icon per option;
+ * Filter chips row (design system): selected = primary with onPrimary text, others = surface2 with muted text. [icons] adds an icon per option;
  * an option mapped to null shows the app logo mark (category without an image). [imageUrls] shows
  * the category image instead, with the logo while it loads or if it fails (see [CategoryImage]).
  */

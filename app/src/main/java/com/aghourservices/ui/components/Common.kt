@@ -216,16 +216,19 @@ fun notificationIcon(kind: String): ImageVector = when {
     else -> Icons.Outlined.Notifications
 }
 
+/**
+ * Posts have two kinds: news and death notices. The server still knows `article` and
+ * `announcement` (older posts carry them), so anything that is not `deaths` reads as news.
+ */
 @Composable
 fun kindLabel(kind: String): String = when (kind) {
-    "article" -> stringResource(R.string.kind_article)
-    "announcement" -> stringResource(R.string.kind_announcement)
+    "deaths" -> stringResource(R.string.kind_deaths)
     else -> stringResource(R.string.kind_news)
 }
 
+/** A death notice stays neutral (gray); news is green. */
 fun kindTone(kind: String): BadgeTone = when (kind) {
-    "announcement" -> BadgeTone.Brand
-    "article" -> BadgeTone.Gray
+    "deaths" -> BadgeTone.Gray
     else -> BadgeTone.Green
 }
 

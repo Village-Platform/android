@@ -269,7 +269,7 @@ fun LocationPicker(
                 // Preview on Map Action Button
                 OutlinedButton(
                     onClick = {
-                        context.openMap(currentLat, currentLng, "مكان النشاط")
+                        context.openMap(currentLat, currentLng, "مكان المنشأة")
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
@@ -338,7 +338,7 @@ fun LocationPicker(
                     onClick = {
                         val targetLat = currentLat ?: AGHOUR_DEFAULT_LAT
                         val targetLng = currentLng ?: AGHOUR_DEFAULT_LNG
-                        context.openMap(targetLat, targetLng, "اختار مكان النشاط")
+                        context.openMap(targetLat, targetLng, "اختار مكان المنشأة")
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),

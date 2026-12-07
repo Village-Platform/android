@@ -89,11 +89,11 @@ import com.aghourservices.ui.components.listingStatusLabel
 import com.aghourservices.ui.components.relativeDays
 import com.aghourservices.ui.theme.Aghour
 
-/** The status colours of the design. Sold is blue, which the token palette has no role for. */
+/**
+ * Status colours, from the design system's badge tones: active = ok, pending = gold, rejected =
+ * bad, sold = brand (a green label that is not a success state), expired = muted.
+ */
 private data class StatusColors(val background: Color, val content: Color, val border: Color)
-
-private val SoldBlueLight = Color(0xFF0969DA)
-private val SoldBlueDark = Color(0xFF58A6FF)
 
 @Composable
 private fun statusColors(status: ListingStatus?): StatusColors {
@@ -102,7 +102,7 @@ private fun statusColors(status: ListingStatus?): StatusColors {
         ListingStatus.ACTIVE -> c.ok
         ListingStatus.PENDING -> c.goldInk
         ListingStatus.REJECTED -> c.bad
-        ListingStatus.SOLD -> if (c.isDark) SoldBlueDark else SoldBlueLight
+        ListingStatus.SOLD -> c.brand
         ListingStatus.EXPIRED, null -> c.muted
     }
     return StatusColors(background = tint.copy(alpha = 0.10f), content = tint, border = tint.copy(alpha = 0.35f))

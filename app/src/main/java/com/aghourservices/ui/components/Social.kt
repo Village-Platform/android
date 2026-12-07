@@ -291,6 +291,8 @@ fun PostCard(
     onComment: (() -> Unit)? = null,
     /** Opens the author's public profile; null leaves the header plain. */
     onAuthorClick: (() -> Unit)? = null,
+    /** The ⋮ for its author or a super admin (OwnerItemMenu), at the end of the header. */
+    ownerMenu: (@Composable () -> Unit)? = null,
 ) {
     val c = Aghour.colors
     var viewerStart by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -318,6 +320,7 @@ fun PostCard(
                     Badge(kindLabel(article.kind), kindTone(article.kind))
                 }
             }
+            ownerMenu?.invoke()
         }
         Text(
             article.title,

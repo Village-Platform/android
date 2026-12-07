@@ -75,6 +75,7 @@ import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
+import com.aghourservices.ui.components.SubmissionSentScreen
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.arabicNumber
 import com.aghourservices.ui.components.asHeading
@@ -98,6 +99,7 @@ fun ListingFormScreen(
     onBack: () -> Unit,
     onViewMyListings: () -> Unit,
     onSaved: () -> Unit,
+    onHome: () -> Unit,
 ) {
     val container = appContainer()
     val context = LocalContext.current
@@ -122,7 +124,18 @@ fun ListingFormScreen(
     }
 
     if (state.sent) {
-        SentScreen(onViewMyListings = onViewMyListings, onAddAnother = vm::startOver)
+        val pending = stringResource(R.string.listing_form_done_pending)
+        SubmissionSentScreen(
+            title = stringResource(R.string.listing_form_done_title),
+            body = stringResource(R.string.listing_form_done_body, pending),
+            highlight = pending,
+            primaryLabel = stringResource(R.string.listing_form_view_mine),
+            onPrimary = onViewMyListings,
+            secondaryLabel = stringResource(R.string.listing_form_add_another),
+            onSecondary = vm::startOver,
+            onHome = onHome,
+            onClose = onBack,
+        )
         return
     }
 
@@ -341,41 +354,6 @@ private fun SubmitBar(state: ListingFormUiState, onSubmit: () -> Unit) {
                 enabled = complete,
                 loading = state.submitting,
             )
-        }
-    }
-}
-
-/** Shown after a new listing is sent: it now waits for review. */
-@Composable
-private fun SentScreen(onViewMyListings: () -> Unit, onAddAnother: () -> Unit) {
-    val c = Aghour.colors
-    val pending = stringResource(R.string.listing_form_done_pending)
-    val body = stringResource(R.string.listing_form_done_body, pending)
-    Column(Modifier.fillMaxSize().background(c.page).navigationBarsPadding().padding(horizontal = 20.dp)) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        ) {
-            Box(Modifier.size(88.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Check, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(48.dp))
-            }
-            Text(stringResource(R.string.listing_form_done_title), color = c.ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.asHeading())
-            Text(
-                buildAnnotatedString {
-                    val start = body.indexOf(pending)
-                    append(body)
-                    if (start >= 0) addStyle(SpanStyle(color = c.goldInk, fontWeight = FontWeight.Bold), start, start + pending.length)
-                },
-                color = c.muted,
-                fontSize = 15.sp,
-                lineHeight = 27.sp,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Column(Modifier.padding(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            GoldButton(stringResource(R.string.listing_form_view_mine), onViewMyListings)
-            GhostButton(stringResource(R.string.listing_form_add_another), onAddAnother, height = 50.dp)
         }
     }
 }

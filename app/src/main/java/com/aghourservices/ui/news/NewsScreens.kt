@@ -59,7 +59,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import android.widget.Toast
 import androidx.compose.material3.HorizontalDivider
 import com.aghourservices.ui.components.ContentAccess
-import com.aghourservices.ui.components.ManageControls
+import com.aghourservices.ui.components.OwnerItemMenu
 import com.aghourservices.ui.components.SubmissionStatusCard
 import com.aghourservices.ui.components.articleStatusBadge
 import com.aghourservices.ui.components.isPublic
@@ -67,6 +67,7 @@ import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.ui.components.Badge
 import com.aghourservices.ui.components.FilterChipsRow
+import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
@@ -80,13 +81,26 @@ import com.aghourservices.ui.theme.Aghour
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, onOpenProfile: (Long) -> Unit, bottomClearance: androidx.compose.ui.unit.Dp = 0.dp) {
+fun NewsScreen(
+    onArticleClick: (ArticleDto) -> Unit,
+    onOpenProfile: (Long) -> Unit,
+    access: ContentAccess = ContentAccess.Guest,
+    onEditArticle: (ArticleDto) -> Unit = {},
+    bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
+) {
     val container = appContainer()
-    val vm: NewsViewModel = viewModel { NewsViewModel(container.catalog, container.admin.changes, container.analytics) }
+    val vm: NewsViewModel = viewModel { NewsViewModel(container.catalog, container.admin, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val toastContext = LocalContext.current
+    LaunchedEffect(state.actionError) {
+        state.actionError?.let {
+            Toast.makeText(toastContext, it, Toast.LENGTH_SHORT).show()
+            vm.actionErrorShown()
+        }
+    }
     val listState = rememberLazyListState()
 
-    val kinds = remember { listOf<String?>(null, "news", "announcement", "article") }
+    val kinds = remember { listOf<String?>(null, "news", "deaths") }
     val pagerState = rememberPagerState(pageCount = { kinds.size })
 
     val targetIndex = kinds.indexOf(state.kind).coerceAtLeast(0)
@@ -118,8 +132,7 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, onOpenProfile: (Long) -> Un
             options = listOf<Pair<String?, String>>(
                 null to stringResource(R.string.all),
                 "news" to stringResource(R.string.filter_news),
-                "announcement" to stringResource(R.string.filter_announcements),
-                "article" to stringResource(R.string.filter_articles),
+                "deaths" to stringResource(R.string.filter_deaths),
             ),
             selected = state.kind,
             onSelect = vm::selectKind,
@@ -149,6 +162,21 @@ fun NewsScreen(onArticleClick: (ArticleDto) -> Unit, onOpenProfile: (Long) -> Un
                                     container.analytics.log(AnalyticsEvent.Share("article", article.id))
                                     context.shareText(articleShareText(article))
                                 },
+                                // Its author or a super admin: edit / delete, as on the post's page.
+                                ownerMenu = if (access.canEdit(article) || access.canDelete(article)) ({
+                                    if (state.deletingId == article.id) {
+                                        CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), color = c.primary, strokeWidth = 2.dp)
+                                    } else {
+                                        OwnerItemMenu(
+                                            description = stringResource(R.string.manage_article),
+                                            deleteTitle = stringResource(R.string.delete_article_title),
+                                            deleteBody = stringResource(R.string.delete_article_body, article.title),
+                                            onEdit = if (access.canEdit(article)) ({ onEditArticle(article) }) else null,
+                                            onDelete = if (access.canDelete(article)) ({ vm.delete(article.id) }) else null,
+                                            enabled = state.deletingId == null,
+                                        )
+                                    }
+                                }) else null,
                             )
                         }
                         if (state.loadingMore) {
@@ -207,6 +235,16 @@ fun ArticleScreen(
             }) {
                 Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = c.ink)
             }
+            // The author's edit / delete, in a ⋮ beside share (like a market listing).
+            OwnerItemMenu(
+                description = stringResource(R.string.manage_article),
+                deleteTitle = stringResource(R.string.delete_article_title),
+                deleteBody = stringResource(R.string.delete_article_body, article.title),
+                onEdit = if (access.canEdit(article)) onEdit else null,
+                onDelete = if (access.canDelete(article)) vm::delete else null,
+                enabled = !state.busy,
+                tint = c.ink,
+            )
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
@@ -236,19 +274,8 @@ fun ArticleScreen(
                 Text(article.body, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp), color = c.ink)
             }
             PostImages(article.attachments, onOpen = { viewerStart = it })
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (access.canEdit(article) || access.canDelete(article)) {
-                    HorizontalDivider(color = c.line, thickness = 1.dp)
-                    ManageControls(
-                        title = stringResource(R.string.manage_article),
-                        busy = state.busy,
-                        error = state.actionError,
-                        deleteTitle = stringResource(R.string.delete_article_title),
-                        deleteBody = stringResource(R.string.delete_article_body, article.title),
-                        onEdit = if (access.canEdit(article)) onEdit else null,
-                        onDelete = if (access.canDelete(article)) vm::delete else null,
-                    )
-                }
+            if (state.actionError != null) {
+                Box(Modifier.padding(horizontal = 16.dp)) { ErrorBanner(state.actionError) }
             }
         }
     }

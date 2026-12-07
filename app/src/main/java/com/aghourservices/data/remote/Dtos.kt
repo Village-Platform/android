@@ -197,6 +197,7 @@ data class HomeListingDto(
     @SerialName("price_type") val priceType: String = "fixed",
     /** "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض" or "ببلاش". */
     @SerialName("price_text") val priceText: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
 )
 
 @Serializable

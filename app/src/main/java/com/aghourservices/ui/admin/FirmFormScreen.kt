@@ -30,6 +30,7 @@ import com.aghourservices.ui.components.applyAttachments
 import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.LocationPicker
 import com.aghourservices.ui.components.MutedText
+import com.aghourservices.ui.components.SubmissionSentScreen
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.categoryIconUrl
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,6 +107,12 @@ class FirmFormViewModel(
 
     fun onImagesUnreadable() = _state.update { it.copy(imageError = R.string.error_image_unreadable) }
 
+    /** "Add another" on the sent screen: an empty form for a new firm. */
+    fun startOver() {
+        savedFirmId = null
+        _state.update { FirmFormUiState(categories = it.categories) }
+    }
+
     fun submit() {
         val s = _state.value
         if (s.submitting) return
@@ -173,7 +180,7 @@ private fun FirmFormUiState.filledFrom(firm: FirmDto) = copy(
 )
 
 @Composable
-fun FirmFormScreen(firmId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
+fun FirmFormScreen(firmId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit, onHome: () -> Unit = onBack) {
     val container = appContainer()
     val vm: FirmFormViewModel = viewModel { FirmFormViewModel(container.catalog, container.admin, firmId) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -181,12 +188,30 @@ fun FirmFormScreen(firmId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit) {
     val saved = stringResource(R.string.firm_saved)
     val sentForReview = stringResource(R.string.firm_sent_for_review)
 
-    // Open the saved firm straight away: its page shows where it stands (under review) and
-    // lets the author edit or delete it. A toast confirms the save.
+    // A new firm that waits for review gets the sent screen, so the user sees what happened.
+    // Otherwise (an edit, or an owner who publishes directly) open the firm with a toast.
+    val showSent = firmId == null && state.sentForReview
     LaunchedEffect(state.savedId) {
         val id = state.savedId ?: return@LaunchedEffect
+        if (showSent) return@LaunchedEffect
         Toast.makeText(context, if (state.sentForReview) sentForReview else saved, Toast.LENGTH_LONG).show()
         onSaved(id)
+    }
+    val sentId = state.savedId
+    if (showSent && sentId != null) {
+        val pending = stringResource(R.string.listing_form_done_pending)
+        SubmissionSentScreen(
+            title = stringResource(R.string.firm_sent_title),
+            body = stringResource(R.string.firm_sent_body, pending),
+            highlight = pending,
+            primaryLabel = stringResource(R.string.firm_sent_view),
+            onPrimary = { onSaved(sentId) },
+            secondaryLabel = stringResource(R.string.firm_sent_add_another),
+            onSecondary = vm::startOver,
+            onHome = onHome,
+            onClose = onBack,
+        )
+        return
     }
 
     AdminFormScaffold(

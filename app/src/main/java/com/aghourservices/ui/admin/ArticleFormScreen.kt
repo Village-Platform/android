@@ -23,6 +23,7 @@ import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.applyAttachments
 import com.aghourservices.ui.components.MutedText
 import com.aghourservices.ui.components.Segmented
+import com.aghourservices.ui.components.SubmissionSentScreen
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.kindLabel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +34,8 @@ import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
 
 /** Article kinds the server accepts (Article#kind). */
-private val ArticleKinds = listOf("news", "announcement", "article")
+/** What a post can be: news or a death notice (older `article` / `announcement` posts edit as news). */
+private val ArticleKinds = listOf("news", "deaths")
 
 data class ArticleFormUiState(
     val loading: Boolean = false,
@@ -105,6 +107,12 @@ class ArticleFormViewModel(
 
     fun onImagesUnreadable() = _state.update { it.copy(imageError = R.string.error_image_unreadable) }
 
+    /** "Add another" on the sent screen: an empty form, keeping the kind just used. */
+    fun startOver() {
+        savedArticleId = null
+        _state.update { ArticleFormUiState(kind = it.kind) }
+    }
+
     fun submit() {
         val s = _state.value
         if (s.submitting) return
@@ -153,7 +161,13 @@ class ArticleFormViewModel(
 
 /** Create ([articleId] null) or edit the user's own news item / announcement / article. */
 @Composable
-fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit, initialKind: String? = null) {
+fun ArticleFormScreen(
+    articleId: Long?,
+    onBack: () -> Unit,
+    onSaved: (Long) -> Unit,
+    initialKind: String? = null,
+    onHome: () -> Unit = onBack,
+) {
     val container = appContainer()
     val vm: ArticleFormViewModel = viewModel { ArticleFormViewModel(container.catalog, container.admin, articleId, initialKind) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -161,12 +175,30 @@ fun ArticleFormScreen(articleId: Long?, onBack: () -> Unit, onSaved: (Long) -> U
     val savedMessage = stringResource(R.string.saved)
     val sentForReview = stringResource(R.string.article_sent_for_review)
 
-    // Open the saved article straight away: its page shows where it stands (under review) and
-    // lets the author edit or delete it. A toast confirms the save.
+    // A new article that waits for review gets the sent screen, so the user sees what happened.
+    // Otherwise (an edit, or an author who publishes directly) open the article with a toast.
+    val showSent = articleId == null && state.sentForReview
     LaunchedEffect(state.savedId) {
         val id = state.savedId ?: return@LaunchedEffect
+        if (showSent) return@LaunchedEffect
         Toast.makeText(context, if (state.sentForReview) sentForReview else savedMessage, Toast.LENGTH_LONG).show()
         onSaved(id)
+    }
+    val sentId = state.savedId
+    if (showSent && sentId != null) {
+        val pending = stringResource(R.string.listing_form_done_pending)
+        SubmissionSentScreen(
+            title = stringResource(R.string.article_sent_title),
+            body = stringResource(R.string.article_sent_body, pending),
+            highlight = pending,
+            primaryLabel = stringResource(R.string.article_sent_view),
+            onPrimary = { onSaved(sentId) },
+            secondaryLabel = stringResource(R.string.article_sent_add_another),
+            onSecondary = vm::startOver,
+            onHome = onHome,
+            onClose = onBack,
+        )
+        return
     }
 
     AdminFormScaffold(

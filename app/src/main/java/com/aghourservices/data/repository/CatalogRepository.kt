@@ -5,11 +5,16 @@ import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.remote.HomeArticleDto
 import com.aghourservices.data.remote.HomeDto
+import com.aghourservices.data.remote.HomeListingDto
+import com.aghourservices.data.remote.HomeNewsDto
 import com.aghourservices.data.remote.ListResponse
 import com.aghourservices.data.remote.PublicUserDto
 import com.aghourservices.data.remote.safeApiCall
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -20,15 +25,60 @@ import java.io.File
  */
 class CatalogRepository(private val api: AghourApi, private val json: Json, private val offlineDir: File? = null) {
 
-    /** GET /home. A success is saved for [savedHome]. */
+    /**
+     * GET /home. A success is saved for [savedHome]. A server without that endpoint yet (404) gets
+     * the screen built from the older per-section endpoints instead, so the app keeps working against
+     * a server deployed before it.
+     */
     suspend fun home(): ApiResult<HomeDto> =
-        safeApiCall(json) { api.home().data }.also { result ->
+        safeApiCall(json) { api.home().data }.let { result ->
+            if (result is ApiResult.Failure && result.httpStatus == 404) homeFromSections() else result
+        }.also { result ->
             if (result is ApiResult.Success) {
                 withContext(Dispatchers.IO) {
                     offlineDir?.let { dir -> runCatching { dir.mkdirs(); dir.resolve(HOME_FILE).writeText(json.encodeToString(HomeDto.serializer(), result.data)) } }
                 }
             }
         }
+
+    /**
+     * The home screen from categories, featured firms and articles, as before GET /home existed.
+     * Categories are required (their failure is the result); firms and news are optional sections.
+     * The market row (optional too) comes from the market's own list; emergency numbers have no
+     * older endpoint, so they stay empty.
+     */
+    private suspend fun homeFromSections(): ApiResult<HomeDto> = coroutineScope {
+        val categories = async { categories() }
+        val firms = async { featuredFirms(count = 6) }
+        val news = async { articles(page = 1, perPage = 4) }
+        val market = async { safeApiCall(json) { api.listings(perPage = 6) } }
+        when (val cats = categories.await()) {
+            is ApiResult.Failure -> cats
+            is ApiResult.Success -> {
+                val articles = (news.await() as? ApiResult.Success)?.data?.data.orEmpty()
+                ApiResult.Success(
+                    HomeDto(
+                        categories = cats.data,
+                        featuredBusinesses = (firms.await() as? ApiResult.Success)?.data?.data.orEmpty(),
+                        newInMarket = (market.await() as? ApiResult.Success)?.data?.data.orEmpty().map {
+                            HomeListingDto(
+                                id = it.id,
+                                title = it.title,
+                                coverThumbUrl = it.coverThumbUrl,
+                                price = it.price,
+                                priceType = it.priceType,
+                                createdAt = it.createdAt,
+                            )
+                        },
+                        latestNews = HomeNewsDto(
+                            featured = articles.firstOrNull(),
+                            items = articles.drop(1).map { HomeArticleDto(id = it.id, title = it.title, kind = it.kind, publishedAt = it.publishedAt) },
+                        ),
+                    ),
+                )
+            }
+        }
+    }
 
     /** The last home screen saved by [home], or null. */
     suspend fun savedHome(): HomeDto? = withContext(Dispatchers.IO) {

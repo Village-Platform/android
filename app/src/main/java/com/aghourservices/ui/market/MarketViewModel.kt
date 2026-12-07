@@ -49,6 +49,8 @@ class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
     init {
         viewModelScope.launch { loadCategories() }
         reload()
+        // The user deleted one of their listings (from its page or their list).
+        viewModelScope.launch { market.changes.drop(1).collect { refresh() } }
         // Search while typing, after a short pause.
         viewModelScope.launch {
             queries.drop(1).debounce(400.milliseconds).distinctUntilChanged().collect { reload() }

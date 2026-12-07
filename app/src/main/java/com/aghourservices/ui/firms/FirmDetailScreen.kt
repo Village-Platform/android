@@ -28,6 +28,7 @@ import com.aghourservices.ui.components.Chevron
 import com.aghourservices.ui.components.MapPreview
 import com.aghourservices.ui.components.UserAvatar
 import com.aghourservices.ui.components.BadgeTone
+import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.FavoriteButton
 import com.aghourservices.ui.components.ImageViewer
 import com.aghourservices.ui.components.PhotoOrMark
@@ -97,7 +98,7 @@ import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.ContentAccess
-import com.aghourservices.ui.components.ManageControls
+import com.aghourservices.ui.components.OwnerItemMenu
 import com.aghourservices.ui.components.SubmissionStatusCard
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.asHeading
@@ -195,18 +196,24 @@ fun FirmDetailScreen(
     }
 
     if (firm != null) {
-        FirmDetailContent(firm, onBack, onOpenProfile) {
-            if (access.canEdit(firm) || access.canDelete(firm)) {
-                ManageControls(
-                    title = stringResource(R.string.manage_firm),
-                    busy = state.busy,
-                    error = state.actionError,
+        FirmDetailContent(
+            firm,
+            onBack,
+            onOpenProfile,
+            // The owner's edit / delete, in a ⋮ beside share and favorite (like a market listing).
+            ownerMenu = {
+                OwnerItemMenu(
+                    description = stringResource(R.string.manage_firm),
                     deleteTitle = stringResource(R.string.delete_firm_title),
                     deleteBody = stringResource(R.string.delete_firm_body, firm.name),
                     onEdit = if (access.canEdit(firm)) onEdit else null,
                     onDelete = if (access.canDelete(firm)) vm::delete else null,
+                    enabled = !state.busy,
+                    overPhoto = true,
                 )
-            }
+            },
+        ) {
+            ErrorBanner(state.actionError)
         }
     } else {
         Column(Modifier.fillMaxSize().background(Aghour.colors.page)) {
@@ -221,6 +228,7 @@ private fun FirmDetailContent(
     firm: FirmDto,
     onBack: () -> Unit,
     onOpenProfile: (Long) -> Unit,
+    ownerMenu: @Composable () -> Unit = {},
     ownerControls: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -265,6 +273,7 @@ private fun FirmDetailContent(
                         Icon(Icons.Filled.Share, stringResource(R.string.share), tint = Color.White)
                     }
                     FavoriteButton(firm.id in favoriteIds, { container.favorites.toggle(firm) }, overPhoto = true)
+                    ownerMenu()
                 }
                 if (photos.size > 1) {
                     Row(

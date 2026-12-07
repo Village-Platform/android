@@ -1,12 +1,12 @@
 package com.aghourservices.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
@@ -18,9 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -38,50 +35,32 @@ import androidx.compose.ui.unit.dp
 import com.aghourservices.R
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.ui.theme.Aghour
-import com.aghourservices.ui.theme.accent
-import com.aghourservices.ui.theme.categoryTone
 
 /**
- * A category's image on its own soft colour (see categoryTone), or the logo without an image.
- * The default images are a black glyph on a light grey tile; they are redrawn in two tones (dark
- * pixels in the accent, light ones in the tile colour) so they sit on the tile in both themes.
+ * Category tile (design system): a rounded square in `primary` at 10 % behind the category image
+ * from the API (padding 8 %, contained), radius 32 % of the size. No image, or still loading,
+ * shows the app mark at 66 %. [iconKey] is unused since tiles stopped having per-category colours.
  */
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun CategoryTile(iconUrl: String?, iconKey: String?, size: Dp, modifier: Modifier = Modifier) {
-    val tone = accent(categoryTone(iconKey))
+    val c = Aghour.colors
     var loaded by remember(iconUrl) { mutableStateOf(false) }
-    val filter = remember(tone) { duotone(dark = tone.fg, light = tone.bg) }
     Box(
-        modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(tone.bg),
+        modifier.size(size).clip(RoundedCornerShape(size * 0.32f)).background(c.primary.copy(alpha = 0.10f)),
         contentAlignment = Alignment.Center,
     ) {
         if (iconUrl != null) {
             AsyncImage(
                 model = iconUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                colorFilter = filter,
+                contentScale = ContentScale.Fit,
                 onState = { loaded = it is AsyncImagePainter.State.Success },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(size * 0.08f),
             )
         }
-        if (!loaded) BrandMark(Modifier.size(size * 0.6f))
+        if (!loaded) BrandMark(Modifier.size(size * 0.66f))
     }
-}
-
-/** Maps each pixel's brightness onto [dark]..[light]; the default tile grey (#EEEEEE) counts as fully light. */
-private fun duotone(dark: Color, light: Color): ColorFilter {
-    // Brightness of #EEEEEE is 0.933: scale so it reaches the light colour.
-    val scale = 1f / 0.933f
-    fun row(d: Float, l: Float) = floatArrayOf(
-        (l - d) * 0.299f * scale, (l - d) * 0.587f * scale, (l - d) * 0.114f * scale, 0f, d * 255f,
-    )
-    return ColorFilter.colorMatrix(
-        ColorMatrix(
-            row(dark.red, light.red) + row(dark.green, light.green) + row(dark.blue, light.blue) +
-                floatArrayOf(0f, 0f, 0f, 1f, 0f),
-        ),
-    )
 }
 
 /**
@@ -108,8 +87,8 @@ fun FirmStatusLine(firm: FirmDto, modifier: Modifier = Modifier) {
 }
 
 /**
- * The signed-in user's avatar (picture or first letter), or a person icon for a guest, with a
- * thin ring. [onClick] opens the profile; TalkBack reads [description].
+ * The signed-in user's picture (or letter avatar) in a circle, or for a guest a person icon on
+ * `surface2` (design system, Home header). [onClick] opens the profile; TalkBack reads [description].
  */
 @Composable
 fun ProfileAvatar(
@@ -122,24 +101,22 @@ fun ProfileAvatar(
     clickable: Boolean = true,
 ) {
     val c = Aghour.colors
-    val shape = RoundedCornerShape(size * 0.33f)
     Box(
         modifier
-            .border(2.dp, c.primary.copy(alpha = 0.35f), shape)
-            .padding(3.dp)
-            .clip(shape)
+            .size(size)
+            .clip(CircleShape)
             .then(
-                if (clickable) Modifier.clickable(role = Role.Button, onClickLabel = null, onClick = onClick)
+                if (clickable) Modifier.clickable(role = Role.Button, onClick = onClick)
                     .semantics { contentDescription = description }
                 else Modifier
             ),
         contentAlignment = Alignment.Center,
     ) {
         if (name != null) {
-            UserAvatar(name, avatarUrl, size = size - 6.dp)
+            UserAvatar(name, avatarUrl, size = size)
         } else {
-            Box(Modifier.size(size - 6.dp).background(c.primary, shape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Person, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(size * 0.5f))
+            Box(Modifier.size(size).background(c.surface2, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Person, contentDescription = null, tint = c.muted, modifier = Modifier.size(size * 0.5f))
             }
         }
     }
