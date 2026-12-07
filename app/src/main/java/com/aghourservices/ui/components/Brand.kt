@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -302,15 +303,21 @@ fun <T> FilterChipsRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
     icons: Map<T, ImageVector?> = emptyMap(),
     imageUrls: Map<out T, String> = emptyMap(),
+    /** Grows each chip's touch area to 48dp without changing how it looks. */
+    minTouchTarget: Boolean = false,
 ) {
     val c = Aghour.colors
     val listState = rememberLazyListState()
     val selectedIndex = options.indexOfFirst { it.first == selected }
 
+    // Bring the selected chip into view only when it is not already fully visible, with the chip
+    // before it still showing. Always scrolling it to the start made the whole row jump on every tap.
     LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0) {
-            listState.animateScrollToItem(selectedIndex)
-        }
+        if (selectedIndex < 0) return@LaunchedEffect
+        val info = listState.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
+        val fullyVisible = item != null && item.offset >= info.viewportStartOffset && item.offset + item.size <= info.viewportEndOffset
+        if (!fullyVisible) listState.animateScrollToItem((selectedIndex - 1).coerceAtLeast(0))
     }
 
     LazyRow(
@@ -323,6 +330,7 @@ fun <T> FilterChipsRow(
             val fg = if (isSelected) c.onPrimary else c.muted
             Row(
                 Modifier
+                    .then(if (minTouchTarget) Modifier.minimumInteractiveComponentSize() else Modifier)
                     .clip(RoundedCornerShape(50))
                     .background(if (isSelected) c.primary else c.surface2)
                     .clickable { onSelect(value) }

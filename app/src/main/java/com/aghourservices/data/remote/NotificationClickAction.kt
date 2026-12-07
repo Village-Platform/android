@@ -13,6 +13,10 @@ sealed interface NotificationClickAction {
     data object OpenMyFirms : NotificationClickAction
     data object OpenNews : NotificationClickAction
     data object OpenNotifications : NotificationClickAction
+    /** An approved marketplace listing: its details page. */
+    data class OpenListing(val listingId: Long) : NotificationClickAction
+    /** Anything else about the user's own listing (rejected, expiring, expired): "my listings". */
+    data object OpenMyListings : NotificationClickAction
 }
 
 /** Parses server destination (screen + id) or falls back to notification kind. */
@@ -29,6 +33,9 @@ fun parseNotificationAction(
             "firm" -> id?.let { NotificationClickAction.OpenFirm(it) } ?: NotificationClickAction.OpenMyFirms
             "category" -> id?.let { NotificationClickAction.OpenCategory(it) }
             "subscription" -> NotificationClickAction.OpenPayments
+            // The kind travels with inbox rows, and with pushes once the server adds it to their data.
+            "my_listing" -> if (kind == "listing_approved" && id != null) NotificationClickAction.OpenListing(id)
+            else NotificationClickAction.OpenMyListings
             else -> NotificationClickAction.OpenNotifications
         }
     }
@@ -36,6 +43,8 @@ fun parseNotificationAction(
     if (kind.isNullOrBlank()) return null
 
     return when {
+        // Before "expir": listing_expiring / listing_expired are about a listing, not the subscription.
+        "listing" in kind -> NotificationClickAction.OpenMyListings
         "expir" in kind || "renew" in kind -> NotificationClickAction.OpenPlans
         "payment" in kind || "subscription" in kind -> NotificationClickAction.OpenPayments
         "firm" in kind -> NotificationClickAction.OpenMyFirms

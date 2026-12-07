@@ -3,12 +3,9 @@ package com.aghourservices.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aghourservices.data.remote.ApiResult
-import com.aghourservices.data.remote.ArticleDto
-import com.aghourservices.data.remote.CategoryDto
-import com.aghourservices.data.remote.FirmDto
+import com.aghourservices.data.remote.HomeDto
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.OwnerRepository
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,16 +14,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
+    /** The last home screen: from GET /home, or the copy saved on the phone until it answers. */
+    val home: HomeDto? = null,
+    /** Nothing to show yet: the sections draw skeletons. */
     val loading: Boolean = true,
     val refreshing: Boolean = false,
-    val categories: List<CategoryDto> = emptyList(),
-    val featuredFirms: List<FirmDto> = emptyList(),
-    val latestNews: List<ArticleDto> = emptyList(),
-    /** Unread notifications for the bell; 0 for guests. */
-    val unreadCount: Int = 0,
+    /** Shown only when there is nothing at all to show. */
     val error: String? = null,
+    /** Unread notifications for the bell. */
+    val unreadCount: Int = 0,
 )
 
+/** One call, GET /home, for every section. The saved copy is shown first so the screen never starts empty. */
 class HomeViewModel(
     private val catalog: CatalogRepository,
     private val owner: OwnerRepository,
@@ -37,33 +36,38 @@ class HomeViewModel(
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            catalog.savedHome()?.let { saved ->
+                _state.update { if (it.home == null) it.copy(home = saved, loading = false) else it }
+            }
+        }
         load()
         // A firm or article was written from this app.
         viewModelScope.launch { adminChanges.drop(1).collect { refresh() } }
     }
 
-    /** First load shows skeletons; pull-to-refresh keeps the current content visible. */
     fun load(refresh: Boolean = false) {
-        _state.update { it.copy(loading = !refresh && it.categories.isEmpty(), refreshing = refresh, error = null) }
+        _state.update { it.copy(loading = it.home == null, refreshing = refresh, error = null) }
         viewModelScope.launch {
-            val categories = async { catalog.categories(refresh) }
-            val firms = async { catalog.featuredFirms(count = 4) }
-            val news = async { catalog.articles(page = 1, perPage = 3) }
-
-            when (val result = categories.await()) {
-                is ApiResult.Success -> _state.update { it.copy(categories = result.data) }
-                is ApiResult.Failure -> _state.update { it.copy(error = result.message) }
+            when (val result = catalog.home()) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        home = result.data,
+                        loading = false,
+                        refreshing = false,
+                        unreadCount = result.data.user?.unreadNotificationsCount ?: it.unreadCount,
+                    )
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(loading = false, refreshing = false, error = result.message.takeIf { _ -> it.home == null })
+                }
             }
-            // Featured firms and news are bonus sections: the page still works if they fail.
-            (firms.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(featuredFirms = r.data.data) } }
-            (news.await() as? ApiResult.Success)?.let { r -> _state.update { it.copy(latestNews = r.data.data) } }
-            _state.update { it.copy(loading = false, refreshing = false) }
         }
     }
 
     fun refresh() = load(refresh = true)
 
-    /** Called each time Home is shown while signed in (notifications may have been read elsewhere). */
+    /** Called each time Home is shown (notifications may have been read elsewhere). */
     fun loadUnread() {
         viewModelScope.launch {
             (owner.notifications(page = 1, perPage = 1) as? ApiResult.Success)?.let { r ->
@@ -71,6 +75,4 @@ class HomeViewModel(
             }
         }
     }
-
-    fun clearUnread() = _state.update { it.copy(unreadCount = 0) }
 }
