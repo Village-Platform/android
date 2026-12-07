@@ -3,6 +3,8 @@ package com.aghourservices.ui.market
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aghourservices.R
+import com.aghourservices.data.analytics.AnalyticsEvent
+import com.aghourservices.data.analytics.AnalyticsService
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ListingStatus
 import com.aghourservices.data.remote.MyListingDto
@@ -45,7 +47,7 @@ data class MyListingsUiState(
     val canLoadMore: Boolean get() = page < totalPages && !loading && !loadingMore && !refreshing
 }
 
-class MyListingsViewModel(private val market: MarketplaceRepository) : ViewModel() {
+class MyListingsViewModel(private val market: MarketplaceRepository, private val analytics: AnalyticsService) : ViewModel() {
 
     private val _state = MutableStateFlow(MyListingsUiState())
     val state: StateFlow<MyListingsUiState> = _state.asStateFlow()
@@ -53,6 +55,13 @@ class MyListingsViewModel(private val market: MarketplaceRepository) : ViewModel
 
     init {
         reload()
+    }
+
+    private var shownBefore = false
+
+    /** Each time the screen comes back (from a listing, an edit): reload, except the very first time. */
+    fun onShown() {
+        if (shownBefore) refresh() else shownBefore = true
     }
 
     fun selectFilter(filter: MyListingsFilter) {
@@ -97,7 +106,11 @@ class MyListingsViewModel(private val market: MarketplaceRepository) : ViewModel
         }
     }
 
-    fun markSold(id: Long) = act(id, R.string.my_listings_done_sold) { market.markSold(id) }
+    fun markSold(id: Long) = act(id, R.string.my_listings_done_sold) {
+        market.markSold(id).also { r ->
+            if (r is ApiResult.Success) analytics.log(AnalyticsEvent.ListingSold(r.data.id, r.data.category.id))
+        }
+    }
 
     fun renew(id: Long) = act(id, R.string.my_listings_done_renewed) { market.renew(id) }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,6 +84,7 @@ import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.arabicNumber
 import com.aghourservices.ui.components.asHeading
 import com.aghourservices.ui.components.listingPrice
+import com.aghourservices.ui.components.listingPriceSpoken
 import com.aghourservices.ui.components.listingStatusLabel
 import com.aghourservices.ui.components.relativeDays
 import com.aghourservices.ui.theme.Aghour
@@ -113,7 +117,7 @@ fun MyListingsScreen(
     onEdit: (Long) -> Unit,
 ) {
     val container = appContainer()
-    val vm: MyListingsViewModel = viewModel { MyListingsViewModel(container.marketplace) }
+    val vm: MyListingsViewModel = viewModel { MyListingsViewModel(container.marketplace, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
     val c = Aghour.colors
     val snackbar = remember { SnackbarHostState() }
@@ -122,10 +126,10 @@ fun MyListingsScreen(
     StatusBarIcons()
 
     // Back from an edit or the details: show what changed there.
-    var resumedOnce by remember { mutableStateOf(false) }
+    // The flag lives in the ViewModel: navigating forward disposes this screen, so a remembered one
+    // would start over and miss the return.
     LifecycleResumeEffect(Unit) {
-        if (resumedOnce) vm.refresh()
-        resumedOnce = true
+        vm.onShown()
         onPauseOrDispose {}
     }
     // Cleared once the snackbar is gone: clearing it first would restart this effect and cancel the snackbar.
@@ -306,7 +310,17 @@ private fun MyListingCard(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(listing.title, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listingPrice(listing.price, listing.priceType), color = c.brand, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
+                Text(
+                    listingPrice(listing.price, listing.priceType),
+                    color = c.brand,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    // "٧٬٠٠٠ ج · قابل للتفاوض" does not fit beside the photo on a narrow phone.
+                    maxLines = 2,
+                    lineHeight = 21.sp,
+                    modifier = Modifier.semantics { contentDescription = spokenPrice },
+                )
                 // Wraps like the design: a long meta line moves under the badge instead of being cut.
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -359,7 +373,7 @@ private fun MyListingCard(
                     Button(
                         onClick = primary.second,
                         enabled = !busy,
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
                     ) {
@@ -371,7 +385,7 @@ private fun MyListingCard(
                     OutlinedButton(
                         onClick = onEdit,
                         enabled = !busy,
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                         shape = RoundedCornerShape(12.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, c.line),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
