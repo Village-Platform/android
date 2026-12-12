@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
@@ -237,6 +238,15 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Green, modifier: Modifier = 
         }
         Text(text, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
+}
+
+/**
+ * "موثّق" beside a person's name. Driven only by the API's `verified` flag, which a super admin
+ * grants (backend #236); a subscription does not make anyone verified.
+ */
+@Composable
+fun VerifiedBadge(modifier: Modifier = Modifier) {
+    Badge(stringResource(R.string.verified), BadgeTone.Brand, modifier, icon = Icons.Outlined.Verified)
 }
 
 @Composable

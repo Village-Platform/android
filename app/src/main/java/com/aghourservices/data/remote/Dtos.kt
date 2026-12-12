@@ -114,6 +114,8 @@ data class AuthorDto(
     val name: String,
     /** Relative to the API host; null without a picture or on older API versions. */
     @SerialName("avatar_url") val avatarUrl: String? = null,
+    /** Granted by a super admin only (backend #236); false on older API versions. */
+    val verified: Boolean = false,
 )
 
 /**
@@ -129,6 +131,8 @@ data class PublicUserDto(
     @SerialName("joined_at") val joinedAt: String? = null,
     @SerialName("firms_count") val firmsCount: Int? = null,
     @SerialName("articles_count") val articlesCount: Int? = null,
+    /** Granted by a super admin only (backend #236); false on older API versions. */
+    val verified: Boolean = false,
 )
 
 @Serializable
@@ -212,6 +216,8 @@ data class UserDto(
     val role: String,
     /** Relative to the API host; null = no picture (the letter avatar is shown). */
     @SerialName("avatar_url") val avatarUrl: String? = null,
+    /** Granted by a super admin only (backend #236); false on older API versions. */
+    val verified: Boolean = false,
 )
 
 /**
@@ -449,6 +455,8 @@ data class SellerDto(
     /** yyyy-MM-dd */
     @SerialName("member_since") val memberSince: String? = null,
     @SerialName("active_listings_count") val activeListingsCount: Int = 0,
+    /** Granted by a super admin only (backend #236); false on older API versions. */
+    val verified: Boolean = false,
 )
 
 /** The seller's account phone. Only sent to signed-in users. */

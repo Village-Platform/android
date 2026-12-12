@@ -1,5 +1,7 @@
 package com.aghourservices.ui.profile
 
+import com.aghourservices.ui.components.VerifiedBadge
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -248,7 +250,10 @@ private fun ProfileHeader(profile: PublicUserDto, onBack: () -> Unit) {
                 UserAvatar(profile.name, profile.avatarUrl, size = avatar - 8.dp)
             }
             Spacer(Modifier.height(8.dp))
-            Text(profile.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(profile.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (profile.verified) VerifiedBadge()
+            }
             profile.joinedAt?.let { Text(stringResource(R.string.joined_on, formatDate(it)), style = MaterialTheme.typography.bodyMedium, color = c.muted) }
             Spacer(Modifier.height(12.dp))
             SurfaceCard(padding = 0.dp) {

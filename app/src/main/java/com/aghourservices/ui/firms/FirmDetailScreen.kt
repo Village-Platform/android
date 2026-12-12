@@ -1,5 +1,7 @@
 package com.aghourservices.ui.firms
 
+import com.aghourservices.ui.components.VerifiedBadge
+import androidx.compose.ui.text.style.TextOverflow
 import com.aghourservices.data.analytics.AnalyticsEvent
 import com.aghourservices.data.analytics.AnalyticsService
 import android.widget.Toast
@@ -420,7 +422,10 @@ private fun FirmDetailContent(
                                 Box(Modifier.size(46.dp).clip(CircleShape)) { UserAvatar(owner.name, owner.avatarUrl, size = 46.dp) }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(owner.name, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(owner.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                        if (owner.verified) VerifiedBadge()
+                                    }
                                     Text(stringResource(R.string.view_profile), style = MaterialTheme.typography.labelMedium, color = c.brand)
                                 }
                                 Chevron()

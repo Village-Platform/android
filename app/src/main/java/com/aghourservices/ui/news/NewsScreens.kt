@@ -1,5 +1,7 @@
 package com.aghourservices.ui.news
 
+import com.aghourservices.ui.components.VerifiedBadge
+import androidx.compose.ui.text.style.TextOverflow
 import com.aghourservices.data.analytics.AnalyticsEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.items
@@ -262,7 +264,10 @@ fun ArticleScreen(
                     Box(Modifier.size(44.dp).clip(CircleShape)) { UserAvatar(article.author.name, article.author.avatarUrl, size = 44.dp) }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(article.author.name, style = MaterialTheme.typography.titleSmall, color = c.ink)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(article.author.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                            if (article.author.verified) VerifiedBadge()
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
                             Spacer(Modifier.width(6.dp))

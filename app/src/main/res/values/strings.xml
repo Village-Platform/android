@@ -486,4 +486,8 @@
     <string name="profile_unavailable">الملف الشخصي ده مش متاح</string>
     <string name="no_public_firms">مفيش منشآت منشورة</string>
     <string name="no_public_posts">مفيش منشورات</string>
+    <!-- Granted by a super admin (backend #236), not by a subscription. -->
+    <string name="verified">موثّق</string>
+    <string name="subscription_active">مشترك</string>
+    <string name="subscription_in_review">تحت المراجعة</string>
 </resources>
