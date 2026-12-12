@@ -1,5 +1,7 @@
 package com.aghourservices.ui.market
 
+import com.aghourservices.ui.components.VerifiedBadge
+import androidx.compose.ui.text.style.TextOverflow
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -379,7 +381,7 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
             }
         }
 
-        listing.seller?.let { seller -> SellerCard(seller.firstName.orEmpty(), seller.memberSince, seller.activeListingsCount) }
+        listing.seller?.let { seller -> SellerCard(seller.firstName.orEmpty(), seller.memberSince, seller.activeListingsCount, seller.verified) }
 
         SafetyNote()
 
@@ -419,7 +421,7 @@ private fun Chip(text: String, highlighted: Boolean) {
 }
 
 @Composable
-private fun SellerCard(firstName: String, memberSince: String?, activeListings: Int) {
+private fun SellerCard(firstName: String, memberSince: String?, activeListings: Int, verified: Boolean) {
     val c = Aghour.colors
     val shape = RoundedCornerShape(16.dp)
     val since = formatMonthYear(memberSince)
@@ -440,7 +442,10 @@ private fun SellerCard(firstName: String, memberSince: String?, activeListings: 
     ) {
         LetterAvatar(firstName.ifBlank { "؟" }, size = 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(firstName, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(firstName, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (verified) VerifiedBadge()
+            }
             Text(details, color = c.muted, fontSize = 12.sp)
         }
     }

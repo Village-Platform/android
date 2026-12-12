@@ -1,5 +1,6 @@
 package com.aghourservices.ui.account
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
@@ -51,7 +52,6 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,6 +101,7 @@ import com.aghourservices.ui.components.GhostButton
 import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.SingleImageViewer
 import com.aghourservices.ui.components.UserAvatar
+import com.aghourservices.ui.components.VerifiedBadge
 import com.aghourservices.ui.components.MutedText
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.StatusBarIcons
@@ -320,7 +321,11 @@ private fun SocialProfile(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(user.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink)
+            // From GET me's `verified` (a super admin's grant), never from the subscription.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(user.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (user.verified) VerifiedBadge()
+            }
             Text("\u2066${user.phone}\u2069", style = MaterialTheme.typography.bodyMedium, color = c.muted)
         }
 
@@ -541,8 +546,8 @@ private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             when {
-                state.current != null -> Badge("موثّق", icon = Icons.Outlined.Verified)
-                state.pending != null -> Badge("تحت المراجعة", BadgeTone.Gold)
+                state.current != null -> Badge(stringResource(R.string.subscription_active))
+                state.pending != null -> Badge(stringResource(R.string.subscription_in_review), BadgeTone.Gold)
             }
         }
         Spacer(Modifier.height(10.dp))
