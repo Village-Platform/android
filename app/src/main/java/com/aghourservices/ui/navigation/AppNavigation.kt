@@ -118,6 +118,8 @@ import com.aghourservices.ui.explore.ExploreScreen
 import com.aghourservices.ui.components.ContentAccess
 import com.aghourservices.ui.firms.FirmDetailScreen
 import com.aghourservices.ui.home.HomeScreen
+import com.aghourservices.ui.emergency.EmergencyContactsScreen
+import com.aghourservices.data.emergency.EmergencyCategoryId
 import com.aghourservices.ui.news.ArticleScreen
 import com.aghourservices.ui.news.NewsScreen
 import com.aghourservices.ui.owner.ChangePasswordScreen
@@ -167,6 +169,8 @@ data object FavoritesRoute
 data class EditListingRoute(val listingId: Long)
 @Serializable
 data object NewsRoute
+@Serializable
+data class EmergencyContactsRoute(val categoryId: EmergencyCategoryId? = null)
 
 // Pushed screens
 /** The profile: opened from the avatar on Home and Explore (it used to be a tab). */
@@ -487,6 +491,13 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onSell = { openAdd(AddTarget.Sell) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onAddFirm = { openAdd(AddTarget.Firm) },
+                    onEmergencyDirectory = { nav.go(emergencyContactsDirectoryRoute()) },
+                )
+            }
+            composable<EmergencyContactsRoute> { entry ->
+                EmergencyContactsScreen(
+                    initialCategory = entry.toRoute<EmergencyContactsRoute>().categoryId,
+                    onBack = { nav.back() },
                 )
             }
             composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, onProfile = openProfile) }
@@ -943,6 +954,8 @@ private fun PlansGate(enabled: Boolean?, onBack: () -> Unit, content: @Composabl
 /** "com.aghourservices.ui.navigation.FirmRoute/{firmId}" -> "Firm". */
 private fun screenName(route: String): String =
     route.substringBefore('/').substringBefore('?').substringAfterLast('.').removeSuffix("Route")
+
+internal fun emergencyContactsDirectoryRoute(): EmergencyContactsRoute = EmergencyContactsRoute()
 
 // ---- Safe navigation ----
 //

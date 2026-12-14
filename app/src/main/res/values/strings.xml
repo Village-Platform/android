@@ -428,7 +428,12 @@
     <string name="notifications_unread_description">الإشعارات، %1$s جديدة</string>
     <string name="home_search_hint">محتاج إيه؟ دكتور، صيدلية، سباك…</string>
     <string name="emergency_numbers">أرقام الطوارئ</string>
+    <string name="emergency_call_action">اتصال</string>
     <string name="emergency_call_description">اتصل بـ%1$s، %2$s</string>
+    <string name="emergency_contacts_title">دليل الطوارئ والخدمات</string>
+    <string name="emergency_contacts_all">كل أرقام الطوارئ</string>
+    <string name="emergency_number_unavailable">رقم الهاتف غير متاح</string>
+    <string name="emergency_alternative_number">رقم بديل:</string>
     <string name="home_categories">الأقسام</string>
     <string name="home_latest_news">آخر أخبار القرية</string>
     <string name="home_all_news">كل الأخبار</string>
