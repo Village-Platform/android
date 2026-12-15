@@ -285,7 +285,7 @@
     <string name="tab_market">السوق</string>
     <string name="market_title">سوق أجهور</string>
     <string name="market_subtitle">بيع واشتري جديد ومستعمل من أهل القرية</string>
-    <string name="market_search_hint">ابحث: تلاجة، موبايل، عجل…</string>
+    <string name="market_search_hint">دوّر على تلاجة، موبايل، عجلة…</string>
     <string name="market_my_listings">إعلاناتي</string>
     <string name="market_count">%1$s إعلان</string>
     <string name="market_newest_first">الأحدث أولاً</string>
@@ -440,12 +440,14 @@
     <string name="call_firm_description">اتصال بـ%1$s</string>
 
     <!-- Explore -->
-    <string name="explore_search_hint">ابحث باسم المحل أو الخدمة</string>
-    <string name="explore_search_label">ابحث في الأماكن</string>
-    <string name="explore_open_now">مفتوح دلوقتي</string>
+    <string name="explore_search_hint">دوّر باسم المحل أو الخدمة…</string>
+    <string name="explore_search_label">دوّر في الأماكن</string>
+    <string name="explore_filters">فلتر</string>
+    <string name="explore_filters_clear">مسح</string>
+    <string name="explore_filters_apply">عرض النتايج</string>
+    <string name="explore_filter_categories">الأقسام</string>
     <string name="explore_count">%1$s منشأة</string>
-    <string name="explore_count_open">%1$s منشأة مفتوح دلوقتي</string>
-    <string name="explore_empty">مفيش نتايج.\nجرّب تشيل فلتر «مفتوح دلوقتي» أو قسم تاني.</string>
+    <string name="explore_empty">مفيش نتايج.\nجرّب كلمة تانية أو شيل الفلتر.</string>
     <string name="create_content">إضافة</string>
     <string name="create_choose_title">عايز تضيف إيه؟</string>
     <string name="add_firm_hint">ضيف منشأة أو خدمة لدليل البلد</string>

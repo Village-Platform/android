@@ -79,6 +79,14 @@ import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.EmergencyNumberDto
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.HomeArticleDto
+import com.aghourservices.data.remote.AuthorDto
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.foundation.shape.CircleShape
+import com.aghourservices.ui.components.PhotoOrMark
+import com.aghourservices.ui.components.UserAvatar
+import com.aghourservices.ui.components.VerifiedBadge
+import com.aghourservices.ui.components.apiAssetUrl
+import com.aghourservices.ui.components.arabicNumber
 import com.aghourservices.data.remote.HomeListingDto
 import com.aghourservices.di.ExploreRequest
 import com.aghourservices.ui.components.CategoryTile
@@ -325,54 +333,104 @@ private fun Categories(categories: List<CategoryDto>, onClick: (CategoryDto) -> 
     }
 }
 
+/**
+ * «آخر أخبار القرية»: the newest posts as cards, each with its author, the title when it has one, the
+ * start of the text and the first photo. No kind label: the text says what it is.
+ */
 @Composable
 private fun LatestNews(featured: ArticleDto, items: List<HomeArticleDto>, onClick: (Long) -> Unit, onSeeAll: () -> Unit) {
-    val c = Aghour.colors
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(R.string.home_latest_news), stringResource(R.string.home_all_news), onSeeAll)
-        NewsRow(featured, onClick = { onClick(featured.id) })
-        if (items.isNotEmpty()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.surface)
-                    .border(1.dp, c.line, RoundedCornerShape(14.dp)),
-            ) {
-                items.forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(color = c.line)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable { onClick(item.id) }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TypeBadge(item.typeLabel ?: kindLabel(item.kind), item.kind)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            item.title,
-                            color = c.ink,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(arabicDigits(relativeTime(item.publishedAt)), color = c.muted, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-            }
+        HomeNewsCard(
+            author = featured.author,
+            publishedAt = featured.publishedAt,
+            title = featured.title,
+            excerpt = featured.body,
+            coverUrl = featured.attachments.firstOrNull()?.url,
+            commentsCount = featured.commentsCount,
+            onClick = { onClick(featured.id) },
+        )
+        items.forEach { item ->
+            HomeNewsCard(
+                author = item.author,
+                publishedAt = item.publishedAt,
+                title = item.title,
+                excerpt = item.excerpt,
+                coverUrl = item.coverUrl,
+                commentsCount = item.commentsCount,
+                onClick = { onClick(item.id) },
+            )
         }
     }
 }
 
-/** The post kind as a badge, in the same tones as the news feed (Common.kt kindTone). */
 @Composable
-private fun TypeBadge(label: String, kind: String) {
-    Badge(label, kindTone(kind))
+private fun HomeNewsCard(
+    author: AuthorDto?,
+    publishedAt: String?,
+    title: String,
+    excerpt: String?,
+    coverUrl: String?,
+    commentsCount: Int,
+    onClick: () -> Unit,
+) {
+    val c = Aghour.colors
+    val text = excerpt.orEmpty().replace(Regex("\\s+"), " ").trim()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(c.surface)
+            .border(1.dp, c.line, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (author != null) {
+                Box(Modifier.size(32.dp).clip(CircleShape)) { UserAvatar(author.name, author.avatarUrl, size = 32.dp) }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    author.name,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (author.verified) VerifiedBadge(Modifier.padding(start = 4.dp))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(arabicDigits(relativeTime(publishedAt)), color = c.muted, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.weight(1f))
+            if (commentsCount > 0) {
+                Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(arabicNumber(commentsCount.toLong()), color = c.muted, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                if (title.isNotBlank()) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
+                }
+                if (text.isNotEmpty()) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                        color = if (title.isNotBlank()) c.muted else c.ink,
+                        maxLines = if (title.isNotBlank()) 2 else 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (coverUrl != null) {
+                Spacer(Modifier.width(10.dp))
+                PhotoOrMark(apiAssetUrl(coverUrl), Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)), markFraction = 0.4f)
+            }
+        }
+    }
 }
 
 /**

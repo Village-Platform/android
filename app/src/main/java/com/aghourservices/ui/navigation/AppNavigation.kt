@@ -162,7 +162,8 @@ data object NewListingRoute
 @Serializable
 data object MyListingsRoute
 @Serializable
-data object FavoritesRoute
+/** [tab]: the market opens its saved listings; the profile opens the places. */
+data class FavoritesRoute(val tab: com.aghourservices.ui.market.FavoritesTab = com.aghourservices.ui.market.FavoritesTab.Firms)
 @Serializable
 data class EditListingRoute(val listingId: Long)
 @Serializable
@@ -502,7 +503,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 MarketScreen(
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
-                    onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute) },
+                    onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute(com.aghourservices.ui.market.FavoritesTab.Listings)) },
                 )
             }
             composable<NewsRoute> {
@@ -528,7 +529,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
                     onMyListings = { nav.go(MyListingsRoute) },
-                    onFavorites = { nav.go(FavoritesRoute) },
+                    onFavorites = { nav.go(FavoritesRoute()) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
@@ -538,8 +539,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             }
 
             // ---- Details ----
-            composable<FavoritesRoute> {
-                FavoritesScreen(onBack = { nav.back() }, onListingClick = { nav.go(ListingRoute(it.id)) })
+            composable<FavoritesRoute> { entry ->
+                FavoritesScreen(
+                    onBack = { nav.back() },
+                    onListingClick = { nav.go(ListingRoute(it.id)) },
+                    onFirmClick = { nav.go(FirmRoute(it.id)) },
+                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    initialTab = entry.toRoute<FavoritesRoute>().tab,
+                )
             }
             composable<MyListingsRoute> {
                 MyListingsScreen(
