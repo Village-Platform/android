@@ -1,5 +1,8 @@
 package com.aghourservices.ui.explore
 
+import com.aghourservices.data.repository.FavoriteKind
+import com.aghourservices.ui.components.isFavoriteNow
+import com.aghourservices.ui.components.rememberEngagementActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +87,7 @@ import com.aghourservices.ui.theme.Aghour
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
+fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit, onLogin: () -> Unit = onProfile) {
     val container = appContainer()
     val vm: ExploreViewModel = viewModel { ExploreViewModel(container.catalog, container.exploreRequest, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -93,7 +96,7 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     val searchFocus = remember { FocusRequester() }
     val context = LocalContext.current
-    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle()
+    val actions = rememberEngagementActions(onLogin)
     val c = Aghour.colors
     StatusBarIcons()
 
@@ -214,11 +217,12 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                             )
                         }
                         items(state.firms, key = { it.id }) { firm ->
+                            val saved = isFavoriteNow(firm)
                             FirmCard(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 firm = firm,
-                                isFavorite = firm.id in favoriteIds,
-                                onToggleFavorite = { container.favorites.toggle(firm) },
+                                isFavorite = saved,
+                                onToggleFavorite = { actions.toggleFavorite(FavoriteKind.Firm, firm.id, saved) },
                                 onClick = { onFirmClick(firm) },
                                 onCall = { phone ->
                                     container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Call))

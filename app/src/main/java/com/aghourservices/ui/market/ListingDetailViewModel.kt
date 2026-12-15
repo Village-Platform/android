@@ -33,6 +33,8 @@ data class ListingDetailUiState(
 
 class ListingDetailViewModel(
     private val market: MarketplaceRepository,
+    /** Favorites go through it, so the change shows in the market's lists too. */
+    private val engagement: com.aghourservices.data.repository.EngagementRepository,
     private val analytics: AnalyticsService,
     private val listingId: Long,
 ) : ViewModel() {
@@ -65,7 +67,7 @@ class ListingDetailViewModel(
         val wanted = !_state.value.isFavorite
         _state.update { it.copy(isFavorite = wanted) }
         viewModelScope.launch {
-            when (val result = market.setFavorite(listingId, wanted)) {
+            when (val result = engagement.setFavorite(com.aghourservices.data.repository.FavoriteKind.Listing, listingId, wanted)) {
                 is ApiResult.Success -> _state.update { it.copy(isFavorite = result.data) }
                 is ApiResult.Failure -> _state.update { it.copy(isFavorite = !wanted, message = result.message) }
             }

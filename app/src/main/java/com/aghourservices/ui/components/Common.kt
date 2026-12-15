@@ -289,3 +289,18 @@ fun paymentMethodLabel(key: String): String = when (key) {
     "vodafone_cash" -> "فودافون كاش"
     else -> key
 }
+
+// ---- Optional titles: what to show when an article or a listing has none ----
+
+/** The title, or the start of the text when the author wrote none. */
+fun displayTitle(title: String, fallback: String?, length: Int = 60): String =
+    title.takeIf { it.isNotBlank() } ?: fallback.orEmpty().replace(Regex("\\s+"), " ").trim().let {
+        if (it.length > length) it.take(length).trimEnd() + "…" else it
+    }
+
+val com.aghourservices.data.remote.ArticleDto.displayTitle: String get() = displayTitle(title, body)
+val com.aghourservices.data.remote.HomeArticleDto.displayTitle: String get() = displayTitle(title, excerpt)
+val com.aghourservices.data.remote.ListingDto.displayTitle: String get() = displayTitle(title, category.name)
+val com.aghourservices.data.remote.ListingDetailsDto.displayTitle: String get() = displayTitle(title, description ?: category.name)
+val com.aghourservices.data.remote.MyListingDto.displayTitle: String get() = displayTitle(title, description ?: category.name)
+val com.aghourservices.data.remote.HomeListingDto.displayTitle: String get() = displayTitle(title, null)

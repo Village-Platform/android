@@ -1,5 +1,6 @@
 package com.aghourservices.ui.home
 
+import com.aghourservices.ui.components.displayTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.aghourservices.ui.components.ListingCard
@@ -395,7 +396,7 @@ private fun NewInMarket(listings: List<HomeListingDto>, onClick: (Long) -> Unit,
         ) {
             listings.forEach { listing ->
                 ListingCard(
-                    title = listing.title,
+                    title = listing.displayTitle,
                     coverThumbUrl = listing.coverThumbUrl,
                     price = listing.price,
                     priceType = listing.priceType,

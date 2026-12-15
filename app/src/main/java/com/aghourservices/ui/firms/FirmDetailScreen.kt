@@ -1,5 +1,8 @@
 package com.aghourservices.ui.firms
 
+import com.aghourservices.data.repository.FavoriteKind
+import com.aghourservices.ui.components.isFavoriteNow
+import com.aghourservices.ui.components.rememberEngagementActions
 import com.aghourservices.ui.components.VerifiedBadge
 import androidx.compose.ui.text.style.TextOverflow
 import com.aghourservices.data.analytics.AnalyticsEvent
@@ -182,6 +185,7 @@ fun FirmDetailScreen(
     onEdit: () -> Unit = {},
     onDeleted: () -> Unit = onBack,
     onOpenProfile: (Long) -> Unit = {},
+    onLogin: () -> Unit = {},
 ) {
     val container = appContainer()
     val vm: FirmDetailViewModel = viewModel { FirmDetailViewModel(container.catalog, container.admin, container.analytics, firmId) }
@@ -202,6 +206,7 @@ fun FirmDetailScreen(
             firm,
             onBack,
             onOpenProfile,
+            onLogin = onLogin,
             // The owner's edit / delete, in a ⋮ beside share and favorite (like a market listing).
             ownerMenu = {
                 OwnerItemMenu(
@@ -230,13 +235,15 @@ private fun FirmDetailContent(
     firm: FirmDto,
     onBack: () -> Unit,
     onOpenProfile: (Long) -> Unit,
+    onLogin: () -> Unit = {},
     ownerMenu: @Composable () -> Unit = {},
     ownerControls: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
     val container = appContainer()
     val analytics = container.analytics
-    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle()
+    val actions = rememberEngagementActions(onLogin)
+    val saved = isFavoriteNow(firm)
     val c = Aghour.colors
     val photos = firm.attachments
     val pager = rememberPagerState { photos.size.coerceAtLeast(1) }
@@ -274,7 +281,7 @@ private fun FirmDetailContent(
                     }) {
                         Icon(Icons.Filled.Share, stringResource(R.string.share), tint = Color.White)
                     }
-                    FavoriteButton(firm.id in favoriteIds, { container.favorites.toggle(firm) }, overPhoto = true)
+                    FavoriteButton(saved, { actions.toggleFavorite(FavoriteKind.Firm, firm.id, saved) }, overPhoto = true)
                     ownerMenu()
                 }
                 if (photos.size > 1) {

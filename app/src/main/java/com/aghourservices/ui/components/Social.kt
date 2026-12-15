@@ -23,10 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.VolunteerActivism
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -266,19 +269,26 @@ fun FirmTile(
 
 // ---------------------------------------------------------------- news posts
 
-/** The reactions the post bar offers. Only shown once the API stores them (onReact != null). */
-enum class Reaction(val icon: ImageVector, val label: Int, val color: Color) {
-    Like(Icons.Filled.ThumbUp, R.string.react_like, Color(0xFF0E6648)),
-    Love(Icons.Filled.Favorite, R.string.react_love, Color(0xFFD84B5B)),
-    Pray(Icons.Filled.VolunteerActivism, R.string.react_pray, Color(0xFFC48A34)),
+/** The reactions the post bar offers; [key] is the API's (ArticleReaction kinds). */
+enum class Reaction(val key: String, val icon: ImageVector, val label: Int, val color: Color) {
+    Like("like", Icons.Filled.ThumbUp, R.string.react_like, Color(0xFF0E6648)),
+    Love("love", Icons.Filled.Favorite, R.string.react_love, Color(0xFFD84B5B)),
+    Pray("pray", Icons.Filled.VolunteerActivism, R.string.react_pray, Color(0xFFC48A34)),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): Reaction? = entries.firstOrNull { it.key == key }
+    }
 }
 
 /**
- * A news item as a feed post: author, time and kind, title and text that folds after a few lines,
- * the photos (none, one, two, or a grid with "+N"), and the action bar.
+ * A news item as a feed post: author and time, the title (when it has one) and text that folds after
+ * a few lines, the photos (none, one, two, or a grid with "+N"), the reaction and comment counts, and
+ * the action bar.
  *
- * [onReact] and [onComment] stay null until the API has reactions and comments: their buttons are
- * then left out instead of shown doing nothing. Share always works.
+ * The user's reaction and the counts come from [article] (the server). [onReact], [onComment] and
+ * [onFavorite] are null where the server's `can` closes them (and for guests, the caller passes a
+ * sign-in prompt instead): their buttons are then left out. Share always works.
  */
 @Composable
 fun PostCard(
@@ -286,14 +296,15 @@ fun PostCard(
     onOpen: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
-    myReaction: Reaction? = null,
     onReact: ((Reaction?) -> Unit)? = null,
     onComment: (() -> Unit)? = null,
+    onFavorite: (() -> Unit)? = null,
     /** Opens the author's public profile; null leaves the header plain. */
     onAuthorClick: (() -> Unit)? = null,
     /** The ⋮ for its author or a super admin (OwnerItemMenu), at the end of the header. */
     ownerMenu: (@Composable () -> Unit)? = null,
 ) {
+    val myReaction = Reaction.fromKey(article.myReaction)
     val c = Aghour.colors
     var viewerStart by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(
@@ -313,29 +324,38 @@ fun PostCard(
             Box(Modifier.size(42.dp).clip(CircleShape)) { UserAvatar(article.author.name, article.author.avatarUrl, size = 42.dp) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(article.author.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
-                    Spacer(Modifier.width(6.dp))
-                    Badge(kindLabel(article.kind), kindTone(article.kind))
+                    Text(article.author.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (article.author.verified) VerifiedBadge(Modifier.padding(start = 4.dp))
                 }
+                Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
             }
             ownerMenu?.invoke()
         }
-        Text(
-            article.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = c.ink,
-            modifier = Modifier.padding(horizontal = 14.dp).asHeading(),
-        )
+        if (article.hasTitle) {
+            Text(
+                article.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = c.ink,
+                modifier = Modifier.padding(horizontal = 14.dp).asHeading(),
+            )
+        }
         if (article.body.isNotBlank()) {
-            ExpandableText(article.body, Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp))
+            ExpandableText(article.body, Modifier.padding(start = 14.dp, end = 14.dp, top = if (article.hasTitle) 4.dp else 0.dp))
         }
         Spacer(Modifier.height(10.dp))
         if (article.attachments.isNotEmpty()) {
             PostImages(article.attachments, onOpen = { viewerStart = it })
         }
-        PostActions(onShare = onShare, myReaction = myReaction, onReact = onReact, onComment = onComment)
+        EngagementCounts(article, onComments = onComment)
+        PostActionBar(
+            onShare = onShare,
+            myReaction = myReaction,
+            onReact = onReact,
+            onComment = onComment,
+            isFavorite = article.isFavorite,
+            onFavorite = onFavorite,
+        )
         HorizontalDivider(color = c.line)
     }
     viewerStart?.let { start -> ImageViewer(article.attachments, start) { viewerStart = null } }
@@ -404,14 +424,52 @@ fun PostImages(attachments: List<AttachmentDto>, onOpen: (Int) -> Unit, modifier
     }
 }
 
-/** Like (long press: pick a reaction), comment and share. Missing callbacks = button left out. */
+/**
+ * "👍❤ 12 · 3 تعليقات" under a post: the reactions used most, their total and the comment count.
+ * Nothing when the post has neither.
+ */
+@Composable
+fun EngagementCounts(article: ArticleDto, onComments: (() -> Unit)?, modifier: Modifier = Modifier) {
+    if (article.reactionsCount == 0 && article.commentsCount == 0) return
+    val c = Aghour.colors
+    Row(
+        modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (article.reactionsCount > 0) {
+            article.reactions.entries.filter { it.value > 0 }.sortedByDescending { it.value }.take(3)
+                .mapNotNull { Reaction.fromKey(it.key) }
+                .forEach { reaction ->
+                    Box(
+                        Modifier.padding(end = 2.dp).size(18.dp).clip(CircleShape).background(reaction.color),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(reaction.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp)) }
+                }
+            Spacer(Modifier.width(4.dp))
+            Text(arabicNumber(article.reactionsCount.toLong()), style = MaterialTheme.typography.labelMedium, color = c.muted)
+        }
+        Spacer(Modifier.weight(1f))
+        if (article.commentsCount > 0) {
+            Text(
+                pluralStringResource(R.plurals.comments_count, article.commentsCount, arabicNumber(article.commentsCount.toLong())),
+                style = MaterialTheme.typography.labelMedium,
+                color = c.muted,
+                modifier = if (onComments != null) Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onComments) else Modifier,
+            )
+        }
+    }
+}
+
+/** Like (long press: pick a reaction), comment, save and share. Missing callbacks = button left out. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PostActions(
+fun PostActionBar(
     onShare: () -> Unit,
     myReaction: Reaction?,
     onReact: ((Reaction?) -> Unit)?,
     onComment: (() -> Unit)?,
+    isFavorite: Boolean,
+    onFavorite: (() -> Unit)?,
 ) {
     val c = Aghour.colors
     var picking by remember { mutableStateOf(false) }
@@ -431,6 +489,14 @@ private fun PostActions(
             }
             if (onComment != null) {
                 ActionCell(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.comment), c.muted, Modifier.weight(1f).clickable(onClick = onComment))
+            }
+            if (onFavorite != null) {
+                ActionCell(
+                    if (isFavorite) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                    stringResource(if (isFavorite) R.string.post_saved else R.string.save),
+                    if (isFavorite) c.brand else c.muted,
+                    Modifier.weight(1f).clickable(onClick = onFavorite),
+                )
             }
             ActionCell(Icons.Outlined.Share, stringResource(R.string.share), c.muted, Modifier.weight(1f).clickable(onClick = onShare))
         }

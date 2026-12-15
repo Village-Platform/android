@@ -102,6 +102,7 @@
     <string name="filter_deaths">وفيات</string>
     <string name="latest">الأحدث</string>
     <string name="add_your_firm">ضيف منشأتك</string>
+    <string name="add_new">ضيف جديد</string>
     <string name="plans_title">اختار باقتك</string>
     <string name="plans_subtitle">فعّل منشأتك وضيف بياناتها</string>
     <string name="most_popular">الأكتر طلب</string>
@@ -199,7 +200,7 @@
     <string name="no_my_firms">لسه مضفتش أي منشأة. دوس + عشان تضيف منشأتك.</string>
     <string name="saved">اتحفظ.</string>
     <string name="add_article">إضافة خبر</string>
-    <string name="article_title">العنوان</string>
+    <string name="article_title">العنوان (اختياري)</string>
     <string name="article_kind">النوع</string>
     <string name="article_body">النص</string>
     <string name="draft">مسودة</string>
@@ -330,7 +331,7 @@
     <string name="listing_form_move_earlier">قدّم الصورة</string>
     <string name="listing_form_move_later">أخّر الصورة</string>
     <string name="listing_form_reorder_hint">دوس مطوّل على الصورة واسحبها عشان تغيّر الترتيب</string>
-    <string name="listing_form_title">العنوان</string>
+    <string name="listing_form_title">العنوان (اختياري)</string>
     <string name="listing_form_title_placeholder">مثال: غسالة توشيبا ٨ كيلو</string>
     <string name="listing_form_category">القسم</string>
     <string name="listing_form_condition">الحالة</string>
@@ -490,4 +491,34 @@
     <string name="verified">موثّق</string>
     <string name="subscription_active">مشترك</string>
     <string name="subscription_in_review">تحت المراجعة</string>
+
+    <!-- Favorites, reactions and comments (server-side) -->
+    <string name="post_saved">محفوظ</string>
+    <plurals name="comments_count">
+        <item quantity="zero">%1$s تعليق</item>
+        <item quantity="one">تعليق واحد</item>
+        <item quantity="two">تعليقين</item>
+        <item quantity="few">%1$s تعليقات</item>
+        <item quantity="many">%1$s تعليق</item>
+        <item quantity="other">%1$s تعليق</item>
+    </plurals>
+    <string name="comments_title">التعليقات</string>
+    <string name="comments_empty">مفيش تعليقات لسه. اكتب أول تعليق.</string>
+    <string name="comment_hint">اكتب تعليق…</string>
+    <string name="comment_send">ابعت</string>
+    <string name="comment_edited">(متعدّل)</string>
+    <string name="comment_edit_title">تعديل التعليق</string>
+    <string name="comment_delete_title">تمسح التعليق؟</string>
+    <string name="comment_delete_body">التعليق هيتمسح ومحدش هيشوفه تاني.</string>
+    <string name="comment_removed_user">حساب اتمسح</string>
+    <string name="comments_more">… أقدم</string>
+    <string name="comments_load_more">شوف تعليقات أكتر</string>
+    <string name="login_to_comment">سجّل دخولك عشان تعلّق.</string>
+    <string name="login_to_react">سجّل دخولك عشان تتفاعل.</string>
+    <string name="login_to_save">سجّل دخولك عشان تحفظ في المفضلة.</string>
+    <string name="favorites_tab_firms">أماكن</string>
+    <string name="favorites_tab_articles">أخبار</string>
+    <string name="favorites_tab_listings">السوق</string>
+    <string name="favorites_empty_firms">مفيش أماكن محفوظة. دوس على القلب في أي مكان عشان تحفظه.</string>
+    <string name="favorites_empty_articles">مفيش أخبار محفوظة. دوس «حفظ» تحت أي خبر.</string>
 </resources>
