@@ -140,7 +140,7 @@ class NotificationsViewModel(private val owner: OwnerRepository) : ViewModel() {
 fun NotificationsScreen(
     onBack: () -> Unit,
     onOpenAction: (NotificationClickAction) -> Unit,
-    /** Targets that can be opened now (plans and payments disappear while plans are switched off). */
+    /** Targets that can be opened now. */
     isAvailable: (NotificationClickAction) -> Boolean = { true },
 ) {
     val container = appContainer()

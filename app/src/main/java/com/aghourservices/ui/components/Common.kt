@@ -209,7 +209,6 @@ fun firmIconUrl(firm: FirmDto, categories: List<CategoryDto>): String? =
 /** Icon for a notification row, from the server's `kind` (unknown kinds get a bell). */
 fun notificationIcon(kind: String): ImageVector = when {
     "listing" in kind -> Icons.Outlined.ShoppingBag
-    "payment" in kind || "subscription" in kind -> Icons.Outlined.CreditCard
     "firm" in kind -> Icons.Outlined.Storefront
     "article" in kind || "news" in kind -> Icons.Outlined.Newspaper
     "invit" in kind -> Icons.Outlined.Handshake
@@ -273,19 +272,4 @@ fun firmStatusLabel(status: String): String = when (status) {
     "pending" -> stringResource(R.string.firm_status_pending)
     "suspended" -> stringResource(R.string.firm_status_suspended)
     else -> status
-}
-
-/** Subscription state -> label + badge tone (states come from the API: pending/rejected/scheduled/current/expired). */
-fun subscriptionState(state: String): Pair<String, BadgeTone> = when (state) {
-    "current" -> "ساري" to BadgeTone.Green
-    "scheduled" -> "مجدول" to BadgeTone.Gold
-    "pending" -> "تحت المراجعة" to BadgeTone.Gold
-    "rejected" -> "مرفوض" to BadgeTone.Red
-    else -> "منتهي" to BadgeTone.Gray
-}
-
-fun paymentMethodLabel(key: String): String = when (key) {
-    "instapay" -> "إنستاباي"
-    "vodafone_cash" -> "فودافون كاش"
-    else -> key
 }

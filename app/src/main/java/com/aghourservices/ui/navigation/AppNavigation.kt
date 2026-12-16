@@ -127,9 +127,11 @@ import com.aghourservices.ui.owner.MyArticlesScreen
 import com.aghourservices.ui.owner.MyFirmsScreen
 import com.aghourservices.ui.profile.UserProfileScreen
 import com.aghourservices.ui.owner.NotificationsScreen
-import com.aghourservices.ui.owner.PaymentsScreen
-import com.aghourservices.ui.owner.PayScreen
-import com.aghourservices.ui.owner.PlansScreen
+import com.aghourservices.ui.support.SupportScreen
+import com.aghourservices.ui.components.openLink
+import com.aghourservices.ui.components.openPlayStore
+import com.aghourservices.ui.components.openWhatsApp
+import androidx.compose.ui.platform.LocalContext
 import com.aghourservices.ui.theme.Aghour
 import com.aghourservices.ui.welcome.LaunchScreen
 import com.aghourservices.ui.welcome.WelcomeScreen
@@ -180,12 +182,9 @@ data class ArticleRoute(val articleId: Long)
 /** Someone's public profile (owner of a firm, author of a post). */
 @Serializable
 data class UserRoute(val userId: Long)
+/** Optional support (InstaPay, Vodafone Cash); only reachable while the dashboard sets an account. */
 @Serializable
-data object PlansRoute
-@Serializable
-data class PayRoute(val planId: Long)
-@Serializable
-data object PaymentsRoute
+data object SupportRoute
 @Serializable
 data object NotificationsRoute
 @Serializable
@@ -317,9 +316,11 @@ fun AppNavigation() {
 private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     val container = appContainer()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
-    // Server feature flag (dashboard): plans, subscribing and payment history. null = still loading.
-    val plansFlag by container.features.plansEnabled.collectAsStateWithLifecycle()
-    val plansOn = plansFlag == true
+    // Set in the dashboard (app_config): support accounts and contact links. Hidden until known.
+    val appConfig by container.appConfig.config.collectAsStateWithLifecycle()
+    val supportOn = appConfig?.support?.available == true
+    val contact = appConfig?.contact
+    val context = LocalContext.current
     // The app is for end users whatever their role: staff moderate from the dashboard. These only
     // pick which entry points show; the server's policies still decide every request.
     val canManageFirms = user.canManageFirms
@@ -359,8 +360,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 nav.navigateToTab(ExploreRoute)
             }
 
-            NotificationClickAction.OpenPlans -> nav.go(PlansRoute)
-            NotificationClickAction.OpenPayments -> nav.go(PaymentsRoute)
             NotificationClickAction.OpenMyFirms -> nav.go(MyFirmsRoute)
             NotificationClickAction.OpenNews -> nav.navigateToTab(NewsRoute)
             NotificationClickAction.OpenNotifications -> nav.go(NotificationsRoute)
@@ -510,8 +509,25 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onBack = { nav.back() },
                     onLogin = { nav.go(LoginRoute) },
                     onRegister = { nav.go(RegisterRoute) },
-                    onPlans = if (plansOn) ({ nav.go(PlansRoute) }) else null,
-                    onPayments = if (plansOn) ({ nav.go(PaymentsRoute) }) else null,
+                    onSupport = if (supportOn) ({ nav.go(SupportRoute) }) else null,
+                    onFacebook = contact?.facebookUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                        {
+                            container.analytics.log(AnalyticsEvent.ContactUs("facebook"))
+                            context.openLink(url)
+                        }
+                    },
+                    onWhatsApp = contact?.whatsapp?.takeIf { it.isNotBlank() }?.let { number ->
+                        {
+                            container.analytics.log(AnalyticsEvent.ContactUs("whatsapp"))
+                            context.openWhatsApp(number)
+                        }
+                    },
+                    // An explicit tap goes to the Play listing: the in-app review flow is for prompts
+                    // (RatePrompter), and Play may silently show nothing there.
+                    onRateApp = {
+                        container.analytics.log(AnalyticsEvent.RateApp("menu"))
+                        context.openPlayStore()
+                    },
                     onNotifications = { nav.go(NotificationsRoute) },
                     onEditProfile = { nav.go(EditProfileRoute) },
                     onChangePassword = { nav.go(ChangePasswordRoute) },
@@ -600,47 +616,10 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 )
             }
 
-            // ---- Firm owners ----
-            // Behind the plans flag. Their entry points are hidden while it is off; the gate covers a
-            // screen that was already open when the flag was switched off.
-            composable<PlansRoute> {
-                PlansGate(plansFlag, onBack = { nav.back() }) {
-                    PlansScreen(
-                        onBack = { nav.back() },
-                        // Paying needs an account: guests sign in first, then come back here.
-                        onSubscribe = { plan ->
-                            container.analytics.log(AnalyticsEvent.SelectPlan(plan))
-                            if (user == null) nav.go(LoginRoute) else nav.go(PayRoute(plan.id))
-                        },
-                    )
-                }
-            }
-            composable<PayRoute> { entry ->
-                PlansGate(plansFlag, onBack = { nav.back() }) {
-                    PayScreen(
-                        planId = entry.toRoute<PayRoute>().planId,
-                        onBack = { nav.back() },
-                        onDone = {
-                            nav.go(PaymentsRoute) {
-                                popUpTo<PlansRoute> {
-                                    inclusive = true
-                                }
-                            }
-                        },
-                    )
-                }
-            }
-            composable<PaymentsRoute> {
-                PlansGate(
-                    plansFlag,
-                    onBack = { nav.back() }) { PaymentsScreen(onBack = { nav.back() }) }
-            }
+            composable<SupportRoute> { SupportScreen(onBack = { nav.back() }) }
             composable<NotificationsRoute> {
                 NotificationsScreen(
                     onBack = { nav.back() },
-                    isAvailable = { action ->
-                        plansOn || (action != NotificationClickAction.OpenPlans && action != NotificationClickAction.OpenPayments)
-                    },
                     onOpenAction = { action ->
                         when (action) {
                             is NotificationClickAction.OpenArticle -> nav.go(ArticleRoute(action.articleId))
@@ -650,8 +629,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                                 nav.navigateToTab(ExploreRoute)
                             }
 
-                            NotificationClickAction.OpenPlans -> nav.go(PlansRoute)
-                            NotificationClickAction.OpenPayments -> nav.go(PaymentsRoute)
                             NotificationClickAction.OpenMyFirms -> nav.go(MyFirmsRoute)
                             NotificationClickAction.OpenNews -> nav.navigateToTab(NewsRoute)
                             NotificationClickAction.OpenNotifications -> {}
@@ -921,25 +898,6 @@ private fun AddOption(icon: ImageVector, tone: AccentTone, title: Int, subtitle:
     }
 }
 
-/**
- * Shows [content] unless the plans flag is known to be off; then a short "not available" page with
- * a back button. A message rather than an automatic pop: popping during the enter transition would
- * be ignored by the safe-navigation helpers below and leave a blank screen.
- */
-@Composable
-private fun PlansGate(enabled: Boolean?, onBack: () -> Unit, content: @Composable () -> Unit) {
-    if (enabled == false) {
-        Column(Modifier
-            .fillMaxSize()
-            .background(Aghour.colors.page)) {
-            ScreenTitle(stringResource(R.string.subscription_and_plans), onBack = onBack)
-            MessageBox(stringResource(R.string.feature_unavailable))
-        }
-    } else {
-        content()
-    }
-}
-
 /** "com.aghourservices.ui.navigation.FirmRoute/{firmId}" -> "Firm". */
 private fun screenName(route: String): String =
     route.substringBefore('/').substringBefore('?').substringAfterLast('.').removeSuffix("Route")
@@ -973,7 +931,7 @@ fun NavHostController.navigateToTab(route: Any) {
     }
 }
 
-/** After login/register: return to the screen that asked for it (Account, Plans, or Home). */
+/** After login/register: return to the screen that asked for it (Account or Home). */
 private fun NavHostController.afterAuth() {
     if (previousBackStackEntry != null) {
         popBackStack()

@@ -2,7 +2,6 @@ package com.aghourservices.data.analytics
 
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.FirmDto
-import com.aghourservices.data.remote.SubscriptionPlanDto
 
 /**
  * Tracking plan: every analytics event the app sends, in one place (docs/analytics.md lists them
@@ -87,21 +86,23 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
 
     data object MarkAllNotificationsRead : AnalyticsEvent("mark_all_notifications_read")
 
-    // ---- Plans & payments ----
+    // ---- Support, rating, updates ----
 
-    data class SelectPlan(val plan: SubscriptionPlanDto) : AnalyticsEvent(
-        "select_plan",
-        mapOf("plan_id" to plan.id, "plan_name" to plan.name, "value" to plan.priceCents / 100.0, "currency" to CURRENCY),
-    )
+    /** The optional support screen was opened. */
+    data object SupportOpened : AnalyticsEvent("support_opened")
 
-    /**
-     * Transfer reference sent. Not a GA4 "purchase": an admin still has to confirm the transfer, so
-     * revenue belongs on the server when the subscription is approved.
-     */
-    data class SubmitPayment(val planId: Long, val method: String, val priceCents: Int?) : AnalyticsEvent(
-        "submit_payment",
-        mapOf("plan_id" to planId, "payment_method" to method, "value" to priceCents?.div(100.0), "currency" to CURRENCY),
-    )
+    /** A support account was copied or its app opened ([method]: instapay / vodafone_cash). */
+    data class SupportAction(val method: String, val action: String) :
+        AnalyticsEvent("support_action", mapOf("method" to method, "action" to action))
+
+    /** "Contact us" tapped ([channel]: facebook / whatsapp). */
+    data class ContactUs(val channel: String) : AnalyticsEvent("contact_us", mapOf("channel" to channel))
+
+    /** The Play in-app review flow was launched ([source]: prompt / menu). Play never says if a review was left. */
+    data class RateApp(val source: String) : AnalyticsEvent("rate_app", mapOf("source" to source))
+
+    /** A Play update was offered ([type]: flexible / immediate). */
+    data class UpdateOffered(val type: String) : AnalyticsEvent("update_offered", mapOf("type" to type))
 
     // ---- Marketplace ----
 
@@ -134,7 +135,6 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
     enum class Action(val key: String) { Create("create"), Update("update"), Delete("delete") }
 
     private companion object {
-        const val CURRENCY = "EGP"
         val PhoneLike = Regex("\\d{7,}")
 
         /** People sometimes type a phone number into search; never send one to Analytics. */

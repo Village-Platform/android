@@ -47,7 +47,10 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -57,7 +60,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +74,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -121,8 +122,6 @@ data class ProfileUiState(
     /** Server totals (the lists above hold the first page only). */
     val firmsTotal: Int = 0,
     val articlesTotal: Int = 0,
-    val current: com.aghourservices.data.remote.SubscriptionDto? = null,
-    val pending: com.aghourservices.data.remote.SubscriptionDto? = null,
 )
 
 class ProfileViewModel(private val auth: AuthRepository, private val owner: OwnerRepository) : ViewModel() {
@@ -133,14 +132,12 @@ class ProfileViewModel(private val auth: AuthRepository, private val owner: Owne
         refresh()
     }
 
-    /** Called whenever the profile is shown while signed in (role/subscription may have changed). */
+    /** Called whenever the profile is shown while signed in (role or counts may have changed). */
     fun refresh() {
         viewModelScope.launch {
             auth.refreshMe()
-            val subs = async { owner.subscriptions(page = 1, perPage = 50) }
             val firms = async { owner.myFirms(page = 1, perPage = 50) }
             val articles = async { owner.myArticles(page = 1, perPage = 50) }
-            val list = (subs.await() as? ApiResult.Success)?.data?.data.orEmpty()
             val firmsPage = (firms.await() as? ApiResult.Success)?.data
             val articlesPage = (articles.await() as? ApiResult.Success)?.data
             _state.value = ProfileUiState(
@@ -148,8 +145,6 @@ class ProfileViewModel(private val auth: AuthRepository, private val owner: Owne
                 articles = articlesPage?.data.orEmpty(),
                 firmsTotal = firmsPage?.meta?.total ?: 0,
                 articlesTotal = articlesPage?.meta?.total ?: 0,
-                current = list.firstOrNull { it.state == "current" },
-                pending = list.firstOrNull { it.state == "pending" },
             )
         }
     }
@@ -160,9 +155,12 @@ fun AccountScreen(
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onRegister: () -> Unit,
-    /** Both null while plans are switched off: the subscription card and these rows are hidden. */
-    onPlans: (() -> Unit)?,
-    onPayments: (() -> Unit)?,
+    /** null while the dashboard has no support account: the row is hidden. */
+    onSupport: (() -> Unit)?,
+    /** Contact us; each null while the dashboard has no such link. */
+    onFacebook: (() -> Unit)?,
+    onWhatsApp: (() -> Unit)?,
+    onRateApp: () -> Unit,
     onNotifications: () -> Unit,
     onEditProfile: () -> Unit,
     onChangePassword: () -> Unit,
@@ -193,7 +191,13 @@ fun AccountScreen(
 
     val current = user
     if (current == null) {
-        GuestProfile(onBack, onLogin, onRegister, onAppearance = { showTheme = true }, onNotifications = onNotifications, onAbout = { showAbout = true })
+        GuestProfile(
+            onBack, onLogin, onRegister,
+            onAppearance = { showTheme = true },
+            onNotifications = onNotifications,
+            onAbout = { showAbout = true },
+            reachUs = ReachUs(onSupport, onFacebook, onWhatsApp, onRateApp),
+        )
     } else {
         SocialProfile(
             user = current,
@@ -203,7 +207,6 @@ fun AccountScreen(
             onSettings = { showSettings = true },
             onEditProfile = onEditProfile,
             onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
-            onPlans = onPlans,
             onAddFirm = onAddFirm,
             onMyFirms = onMyFirms,
             onMyArticles = onMyArticles,
@@ -220,7 +223,12 @@ fun AccountScreen(
             onNotifications = { showSettings = false; onNotifications() },
             onAppearance = { showSettings = false; showTheme = true },
             onChangePassword = { showSettings = false; onChangePassword() },
-            onPayments = onPayments?.let { open -> { showSettings = false; open() } },
+            reachUs = ReachUs(
+                onSupport = onSupport?.let { open -> { showSettings = false; open() } },
+                onFacebook = onFacebook?.let { open -> { showSettings = false; open() } },
+                onWhatsApp = onWhatsApp?.let { open -> { showSettings = false; open() } },
+                onRateApp = { showSettings = false; onRateApp() },
+            ),
             onAbout = { showSettings = false; showAbout = true },
             onLogout = { showSettings = false; confirmLogout = true },
             onDeleteAccount = { showSettings = false; onDeleteAccount() },
@@ -275,7 +283,6 @@ private fun SocialProfile(
     onSettings: () -> Unit,
     onEditProfile: () -> Unit,
     onAvatarClick: (() -> Unit)?,
-    onPlans: (() -> Unit)?,
     onAddFirm: () -> Unit,
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
@@ -346,7 +353,6 @@ private fun SocialProfile(
                 PillButton(stringResource(R.string.edit_profile), Icons.Outlined.Edit, primary = true, modifier = Modifier.weight(1.2f), onClick = onEditProfile)
                 PillButton(stringResource(R.string.add_your_firm), Icons.Outlined.AddBusiness, modifier = Modifier.weight(1f), onClick = onAddFirm)
             }
-            if (onPlans != null) SubscriptionCard(state, onPlans)
 
             // Tabs
             Column {
@@ -506,7 +512,7 @@ private fun SettingsSheet(
     onNotifications: () -> Unit,
     onAppearance: () -> Unit,
     onChangePassword: () -> Unit,
-    onPayments: (() -> Unit)?,
+    reachUs: ReachUs,
     onAbout: () -> Unit,
     onLogout: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -521,7 +527,8 @@ private fun SettingsSheet(
             MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
             MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
             MenuRow(Icons.Outlined.Lock, stringResource(R.string.change_password), null, onChangePassword)
-            if (onPayments != null) MenuRow(Icons.Outlined.Payments, stringResource(R.string.payments_history), null, onPayments)
+            HorizontalDivider(color = c.line, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            ReachUsRows(reachUs, divider = {})
             HorizontalDivider(color = c.line, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
             MenuRow(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.logout), null, onLogout, tint = c.bad)
@@ -533,55 +540,41 @@ private fun SettingsSheet(
     }
 }
 
-/** Current plan with days left and a progress bar, a pending request, or a call to subscribe. */
+/** Support, contact us and rating: the same rows for guests and signed-in users. */
+private data class ReachUs(
+    val onSupport: (() -> Unit)?,
+    val onFacebook: (() -> Unit)?,
+    val onWhatsApp: (() -> Unit)?,
+    val onRateApp: () -> Unit,
+)
+
 @Composable
-private fun SubscriptionCard(state: ProfileUiState, onPlans: () -> Unit) {
-    val c = Aghour.colors
-    SurfaceCard(padding = 16.dp, onClick = onPlans) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.subscription_and_plans),
-                style = MaterialTheme.typography.titleSmall,
-                color = c.ink,
-                modifier = Modifier.weight(1f),
-            )
-            when {
-                state.current != null -> Badge(stringResource(R.string.subscription_active))
-                state.pending != null -> Badge(stringResource(R.string.subscription_in_review), BadgeTone.Gold)
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        val current = state.current
-        if (current != null) {
-            val total = current.plan.durationDays.coerceAtLeast(1)
-            val left = (current.daysLeft ?: 0).coerceIn(0, total)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(c.primary.copy(alpha = 0.10f)).padding(12.dp)) {
-                Row {
-                    Text("باقة ${current.plan.name}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.days_left, left), style = MaterialTheme.typography.labelMedium, color = c.ink)
-                }
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { left.toFloat() / total },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-                    color = c.primary,
-                    trackColor = c.line,
-                    strokeCap = StrokeCap.Round,
-                    drawStopIndicator = {},
-                )
-            }
-        } else if (state.pending == null) {
-            MutedText(stringResource(R.string.no_subscription))
-            Spacer(Modifier.height(10.dp))
-            GoldButton(stringResource(R.string.subscribe_now), onPlans)
-        } else {
-            MutedText(stringResource(R.string.payment_sent_body))
-        }
+private fun ReachUsRows(reachUs: ReachUs, divider: @Composable () -> Unit) {
+    reachUs.onSupport?.let {
+        MenuRow(Icons.Outlined.VolunteerActivism, stringResource(R.string.support_menu), null, it)
+        divider()
     }
+    reachUs.onFacebook?.let {
+        MenuRow(Icons.Outlined.Groups, stringResource(R.string.contact_facebook), null, it)
+        divider()
+    }
+    reachUs.onWhatsApp?.let {
+        MenuRow(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.contact_whatsapp), null, it)
+        divider()
+    }
+    MenuRow(Icons.Outlined.StarOutline, stringResource(R.string.rate_app), null, reachUs.onRateApp)
 }
 
 @Composable
-private fun GuestProfile(onBack: () -> Unit, onLogin: () -> Unit, onRegister: () -> Unit, onAppearance: () -> Unit, onNotifications: () -> Unit, onAbout: () -> Unit) {
+private fun GuestProfile(
+    onBack: () -> Unit,
+    onLogin: () -> Unit,
+    onRegister: () -> Unit,
+    onAppearance: () -> Unit,
+    onNotifications: () -> Unit,
+    onAbout: () -> Unit,
+    reachUs: ReachUs,
+) {
     val c = Aghour.colors
     Column(Modifier.fillMaxSize().background(c.page)) {
         ScreenTitle(stringResource(R.string.tab_account), onBack = onBack)
@@ -603,6 +596,9 @@ private fun GuestProfile(onBack: () -> Unit, onLogin: () -> Unit, onRegister: ()
                 MenuRow(Icons.Outlined.Palette, stringResource(R.string.appearance_menu), null, onAppearance)
                 MenuDivider()
                 MenuRow(Icons.Outlined.Info, stringResource(R.string.about_app), null, onAbout)
+            }
+            MenuGroup(R.string.section_support) {
+                ReachUsRows(reachUs, divider = { MenuDivider() })
             }
         }
     }

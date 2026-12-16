@@ -126,4 +126,6 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     // Map preview on the firm page (brings in play-services-maps).
     implementation(libs.maps.compose)
+    implementation(libs.play.app.update)
+    implementation(libs.play.review)
 }
