@@ -102,34 +102,11 @@
     <string name="filter_deaths">وفيات</string>
     <string name="latest">الأحدث</string>
     <string name="add_your_firm">ضيف منشأتك</string>
-    <string name="plans_title">اختار باقتك</string>
-    <string name="plans_subtitle">فعّل منشأتك وضيف بياناتها</string>
-    <string name="most_popular">الأكتر طلب</string>
-    <string name="subscribe">اشترك</string>
-    <string name="plan_duration">مدة %1$d يوم</string>
-    <string name="plan_max_firms">لحد %1$d منشأة</string>
-    <string name="plan_visibility">منشأتك تظهر لكل أهل البلد</string>
-    <string name="pay_title">كمّل الدفع</string>
-    <string name="plan_label">الباقة</string>
-    <string name="transfer_to">حوّل إلى: %1$s</string>
-    <string name="amount">المبلغ: %1$s</string>
     <string name="copy">نسخ</string>
     <string name="copied">اتنسخ</string>
-    <string name="transfer_reference">رقم العملية بعد التحويل</string>
-    <string name="transfer_reference_hint">الزق رقم العملية هنا</string>
-    <string name="payer_phone">الرقم اللي حوّلت منه (اختياري)</string>
-    <string name="error_reference_required">اكتب رقم العملية.</string>
-    <string name="payment_sent_title">طلبك اتبعت</string>
-    <string name="payment_sent_body">هنراجع التحويل ونفعّل اشتراكك، وهيوصلك إشعار لما نوافق.</string>
     <string name="my_firms">منشآتي</string>
-    <string name="subscription_and_plans">الاشتراك والباقات</string>
-    <string name="payments_history">سجل المدفوعات</string>
     <string name="notifications">الإشعارات</string>
     <string name="change_password">تغيير كلمة السر</string>
-    <string name="days_left">فاضل %1$d يوم</string>
-    <string name="no_subscription">مفيش اشتراك شغّال</string>
-    <string name="subscribe_now">اشترك دلوقتي</string>
-    <string name="no_payments">مفيش مدفوعات لسه.</string>
     <string name="no_notifications">مفيش إشعارات.</string>
     <string name="mark_all_read">اعتبر الكل مقروء</string>
     <string name="current_password">كلمة السر الحالية</string>
@@ -160,14 +137,8 @@
     <string name="theme_system_hint">«حسب الجهاز» بيمشي على إعداد الوضع الليلي في أندرويد</string>
     <!-- Debug builds only -->
     <string name="send_for_review">ابعت للمراجعة</string>
-    <string name="pay_activation_note">هيتفعّل بعد ما الإدارة تتأكد إن المبلغ وصل</string>
-    <string name="notif_open_subscription">تفاصيل الاشتراك</string>
-    <string name="notif_open_plans">الباقات</string>
     <string name="notif_open_firm">صفحة المنشأة</string>
     <string name="notif_open_news">الخبر</string>
-
-    <!-- Server feature flags -->
-    <string name="feature_unavailable">الخدمة دي مش متاحة دلوقتي.</string>
 
     <!-- Submissions (firms and articles) -->
     <string name="add_firm">إضافة منشأة</string>
@@ -488,6 +459,25 @@
     <string name="no_public_posts">مفيش منشورات</string>
     <!-- Granted by a super admin (backend #236), not by a subscription. -->
     <string name="verified">موثّق</string>
-    <string name="subscription_active">مشترك</string>
-    <string name="subscription_in_review">تحت المراجعة</string>
+
+    <!-- Optional support, contact us, rating and updates (all values come from GET app_config) -->
+    <string name="support_title">ادعمنا</string>
+    <string name="support_menu">ادعم التطبيق</string>
+    <string name="support_headline">التطبيق مجاني وهيفضل مجاني</string>
+    <string name="support_optional">الدعم اختياري خالص، ومفيش أي حاجة في التطبيق مقفولة عليه.</string>
+    <string name="support_instapay">إنستاباي</string>
+    <string name="support_vodafone_cash">فودافون كاش</string>
+    <string name="support_open_instapay">افتح إنستاباي</string>
+    <string name="support_copy_account">انسخ</string>
+    <string name="support_copied">اتنسخ ✓</string>
+    <string name="support_thanks">شكرًا من قلبنا ❤️</string>
+    <string name="section_support">الدعم والتواصل</string>
+    <string name="contact_facebook">صفحتنا على فيسبوك</string>
+    <string name="contact_whatsapp">كلمنا واتساب</string>
+    <string name="rate_app">قيّم التطبيق</string>
+    <string name="update_ready">نزّلنا نسخة جديدة من التطبيق</string>
+    <string name="update_restart">حدّث دلوقتي</string>
+    <string name="force_update_title">لازم تحدّث التطبيق</string>
+    <string name="force_update_body">النسخة اللي عندك قديمة ومش هتشتغل كويس. حدّثها من جوجل بلاي عشان تكمّل.</string>
+    <string name="force_update_button">حدّث من جوجل بلاي</string>
 </resources>

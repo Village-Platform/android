@@ -99,7 +99,7 @@ fun StatusBarIcons(overPhoto: Boolean = false) {
 
 // ---------------------------------------------------------------- layouts
 
-/** Title area for plain screens (Explore, News, Plans, Pay, Settings…). */
+/** Title area for plain screens (Explore, News, Support, Settings…). */
 @Composable
 fun ScreenTitle(
     title: String,
@@ -242,7 +242,7 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Green, modifier: Modifier = 
 
 /**
  * "موثّق" beside a person's name. Driven only by the API's `verified` flag, which a super admin
- * grants (backend #236); a subscription does not make anyone verified.
+ * grants (backend #236).
  */
 @Composable
 fun VerifiedBadge(modifier: Modifier = Modifier) {
@@ -457,7 +457,7 @@ fun SurfaceCard(
     )
 }
 
-/** A feature line with a check icon (plan features, guest benefits). */
+/** A line with a check icon (guest benefits). */
 @Composable
 fun CheckLine(text: String, color: Color = Aghour.colors.muted) {
     Row(verticalAlignment = Alignment.CenterVertically) {
