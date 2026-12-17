@@ -1,5 +1,7 @@
 package com.aghourservices.ui.emergency
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.ChildCare
@@ -25,8 +27,9 @@ internal fun EmergencyContactIconView(
     icon: EmergencyContactIcon,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
 ) {
-    Icon(icon.imageVector(), contentDescription = contentDescription, modifier = modifier)
+    Icon(icon.imageVector(), contentDescription = contentDescription, modifier = modifier, tint = tint)
 }
 
 internal fun EmergencyContactIcon.imageVector(): ImageVector = when (this) {
