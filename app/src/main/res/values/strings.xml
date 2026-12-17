@@ -407,6 +407,11 @@
     <string name="emergency_contacts_title">دليل الطوارئ والخدمات</string>
     <string name="emergency_contacts_all">كل أرقام الطوارئ</string>
     <string name="emergency_alternative_number">رقم بديل:</string>
+    <string name="emergency_subtitle">اضغط على أي رقم وهيتصل على طول</string>
+    <string name="emergency_search_hint">دوّر على رقم أو جهة</string>
+    <string name="emergency_search_label">البحث في أرقام الطوارئ</string>
+    <string name="emergency_no_results">مفيش نتايج. جرّب اسم تاني أو جزء من الرقم.</string>
+    <string name="emergency_copy_hint">اضغط مطوّلًا لنسخ الرقم</string>
     <string name="home_categories">الأقسام</string>
     <string name="home_latest_news">آخر أخبار القرية</string>
     <string name="home_all_news">كل الأخبار</string>

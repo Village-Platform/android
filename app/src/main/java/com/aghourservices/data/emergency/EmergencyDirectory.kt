@@ -69,14 +69,27 @@ data class EmergencyDirectory(
     /** The numbers marked for Home, in directory order. */
     val homeShortcuts: List<EmergencyContact> get() = allContacts.filter { it.showOnHome }
 
-    /** The sections with only the numbers that carry [filterKey]; null = every number. Empty sections dropped. */
-    fun categoriesFor(filterKey: String?): List<EmergencyContactCategory> =
-        if (filterKey == null) categories
-        else categories.mapNotNull { category ->
-            category.contacts.filter { filterKey in it.filterKeys }
+    /**
+     * The sections with only the numbers that carry [filterKey] (null = every number) and match
+     * [query]: part of the name, Arabic spelling differences ignored, or part of either number, in
+     * Western or Arabic digits. Numbers whose id is in [exclude] are left out (shown elsewhere on the
+     * screen). Empty sections dropped.
+     */
+    fun categoriesFor(filterKey: String?, query: String = "", exclude: Set<String> = emptySet()): List<EmergencyContactCategory> {
+        val text = foldArabic(query)
+        val digits = text.filter { it.isDigit() }
+        return categories.mapNotNull { category ->
+            category.contacts
+                .filter { it.id !in exclude && (filterKey == null || filterKey in it.filterKeys) }
+                .filter { text.isEmpty() || it.matches(text, digits) }
                 .takeIf { it.isNotEmpty() }
                 ?.let { category.copy(contacts = it) }
         }
+    }
+
+    private fun EmergencyContact.matches(text: String, digits: String): Boolean =
+        foldArabic(name).contains(text) ||
+            (digits.isNotEmpty() && listOfNotNull(phoneNumber, alternativePhoneNumber).any { it.filter(Char::isDigit).contains(digits) })
 
     val isEmpty: Boolean get() = categories.isEmpty()
 
@@ -109,3 +122,21 @@ fun EmergencyDirectoryDto.toDirectory(): EmergencyDirectory = EmergencyDirectory
     },
     filters = filters.map { EmergencyFilter(it.key, it.name) },
 )
+
+/**
+ * Search text without the spelling differences people type: alef forms, taa marbuta / haa, alef
+ * maqsura / yaa, diacritics and tatweel; Arabic-Indic digits as Western digits; trimmed, single spaces.
+ */
+internal fun foldArabic(value: String): String = buildString {
+    value.trim().lowercase().forEach { ch ->
+        when (ch) {
+            'أ', 'إ', 'آ', 'ٱ' -> append('ا')
+            'ة' -> append('ه')
+            'ى' -> append('ي')
+            in '٠'..'٩' -> append('0' + (ch - '٠'))
+            in '۰'..'۹' -> append('0' + (ch - '۰'))
+            'ـ', in '\u064B'..'\u0652' -> Unit
+            else -> append(ch)
+        }
+    }
+}.replace(Regex("\\s+"), " ")
