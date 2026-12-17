@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.aghourservices.BuildConfig
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.AppConfigDto
@@ -62,11 +63,11 @@ class AppConfigStore(
 
     /**
      * Asks the server again, at most every 5 minutes (the API caches its answer for that long),
-     * unless [force]d because the caller changed.
+     * unless [force]d because the caller changed. Debug builds never wait: every start asks.
      */
     fun refresh(force: Boolean = false) = synchronized(lock) {
         val now = SystemClock.elapsedRealtime()
-        if (!force && lastFetch != 0L && now - lastFetch < REFRESH_MS) return@synchronized
+        if (!force && !BuildConfig.DEBUG && lastFetch != 0L && now - lastFetch < REFRESH_MS) return@synchronized
         lastFetch = now
         // Answers for an earlier caller must not land after this one's.
         fetch?.cancel()

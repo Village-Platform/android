@@ -53,7 +53,11 @@ class FoodRepository(
             chain.proceed(chain.request().newBuilder().header("Accept-Language", "ar").build())
         }
         .apply {
-            if (BuildConfig.DEBUG) addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            if (BuildConfig.DEBUG) {
+                // Debug builds skip the HTTP cache: every call goes to DorfSys.
+                addInterceptor { chain -> chain.proceed(chain.request().newBuilder().header("Cache-Control", "no-cache").build()) }
+                addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            }
         }
         .build()
 
