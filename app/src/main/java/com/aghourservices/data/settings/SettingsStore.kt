@@ -39,6 +39,11 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
         .map { prefs -> prefs[INSTALLATION_ID] }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
+    /** The map look picked in any map (a MapStyle name), null until one is picked. */
+    val mapStyle: StateFlow<String?> = store.data
+        .map { prefs -> prefs[MAP_STYLE] }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
     init {
         scope.launch { themeMode.filterNotNull().distinctUntilChanged().collect(::applyToSystem) }
         scope.launch {
@@ -69,7 +74,12 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
         store.edit { it[THEME] = mode.name }
     }
 
+    suspend fun setMapStyle(name: String) {
+        store.edit { it[MAP_STYLE] = name }
+    }
+
     private companion object {
+        val MAP_STYLE = stringPreferencesKey("map_style")
         val THEME = stringPreferencesKey("theme_mode")
         val INSTALLATION_ID = stringPreferencesKey("installation_id")
     }

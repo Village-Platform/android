@@ -137,6 +137,34 @@ approved or rejected). Edit / delete show only on the user's own firms and artic
 while one is not public its page shows where it stands: waiting for review, or rejected with the
 reviewer's reason. The server's policies still accept or refuse every request.
 
+## Maps
+
+In-app maps are OpenStreetMap data drawn by [MapLibre Native](https://github.com/maplibre/maplibre-native)
+(`org.maplibre.gl:android-sdk`) from [OpenFreeMap](https://openfreemap.org) vector tiles. No API key
+is needed.
+
+- **Where:** `MapPreview` (a still map on firm pages) and `MapPickerDialog` (choose a point by dragging
+  the map or the pin, or tapping; it shows the coordinates). The picker is used by `LocationPicker` in
+  the firm form and by the delivery pin at checkout. Directions open in the phone's maps app
+  (`context.openMap`), so the app does no routing or geocoding of its own.
+- **Looks:** شوارع (Streets), فاتح (Light) and ليلي (Night) are OpenFreeMap's `liberty`, `positron` and
+  `dark` styles. `MapStyleLoader` relabels names in Arabic and caches the style in memory and on disk.
+  MapLibre caches the tiles, so a map seen once still opens offline. The user's pick is saved and
+  shared by every map. There is no satellite mode: OpenStreetMap has no imagery, and every satellite
+  source sharp enough for streets needs an API key.
+- **Server:** set `AGHOUR_MAP_STYLES_URL` in `gradle.properties` to a folder of OpenFreeMap-compatible
+  styles (for example a self-hosted OpenFreeMap) to move off the public server. Default:
+  `https://tiles.openfreemap.org/styles`.
+- **Location:** `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` are requested only when the user
+  taps "my location" (`rememberCurrentLocation`, platform `LocationManager`). If the user refuses, a
+  toast explains why, and the map still pans and zooms and the pin can be set by hand.
+- **Attribution:** OpenStreetMap data is ODbL. Keep "© OpenStreetMap contributors" visible on every
+  map: MapLibre's "i" button on live maps and `MapAttribution` on still ones.
+- **Limits:** OpenFreeMap's public server is free and has no rate limit, but it has no SLA either.
+  If it is down, maps fall back to the cached style and tiles, and new areas stay blank. Don't
+  point the app at `tile.openstreetmap.org` raster tiles, or at public Nominatim or OSRM: their usage
+  policies forbid app-scale traffic. Host them yourself if the app ever needs them.
+
 ## Next steps
 
 1. Owners: add / edit their firm from the app, attach the payment screenshot.

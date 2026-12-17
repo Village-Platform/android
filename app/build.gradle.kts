@@ -42,6 +42,12 @@ android {
         versionCode = 56
         versionName = "10.0.2"
 
+        // Folder of the map style documents (OpenFreeMap's liberty / positron / dark). OpenFreeMap's
+        // public server needs no key; point AGHOUR_MAP_STYLES_URL in gradle.properties at a
+        // self-hosted OpenFreeMap to move off it.
+        val mapStylesUrl = providers.gradleProperty("AGHOUR_MAP_STYLES_URL").orNull?.takeIf { it.isNotBlank() }
+            ?: "https://tiles.openfreemap.org/styles"
+        buildConfigField("String", "MAP_STYLES_URL", "\"$mapStylesUrl\"")
     }
 
     signingConfigs {
