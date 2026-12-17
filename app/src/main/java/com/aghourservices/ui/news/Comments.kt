@@ -1,5 +1,6 @@
 package com.aghourservices.ui.news
 
+import com.aghourservices.ui.components.LinkifiedText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -219,7 +220,7 @@ private fun CommentRow(comment: CommentDto, busy: Boolean, onEdit: () -> Unit, o
                 Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = c.ink)
                 if (author?.verified == true) VerifiedBadge(Modifier.padding(start = 4.dp))
             }
-            Text(comment.body, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp), color = c.ink)
+            LinkifiedText(comment.body, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp), color = c.ink)
             Row {
                 Text(relativeTime(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
                 if (comment.edited) {

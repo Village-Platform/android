@@ -52,12 +52,12 @@ fun Context.openLink(url: String) =
 fun Context.openDirections(lat: Double, lng: Double) =
     startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")))
 
-/** This app's Google Play page: the Play Store app when installed, the website otherwise. */
+/** The app's Google Play page (the release package, also from debug builds): the Play Store app when installed, the website otherwise. */
 fun Context.openPlayStore() {
-    val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+    val market = Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_STORE_MARKET_URI))
     try {
         startActivity(market)
     } catch (_: ActivityNotFoundException) {
-        startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
+        startSafely(Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_STORE_URL)))
     }
 }

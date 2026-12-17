@@ -1,5 +1,7 @@
 package com.aghourservices.ui.emergency
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aghourservices.ui.components.appContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,11 +45,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aghourservices.R
-import com.aghourservices.data.emergency.EmergencyCategoryId
 import com.aghourservices.data.emergency.EmergencyContact
 import com.aghourservices.data.emergency.EmergencyContactCategory
-import com.aghourservices.data.emergency.EmergencyContactFilter
-import com.aghourservices.data.emergency.EmergencyContactsRepository
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.asHeading
 import com.aghourservices.ui.components.openDialer
@@ -59,15 +58,20 @@ import androidx.compose.runtime.setValue
 
 @Composable
 fun EmergencyContactsScreen(
-    initialCategory: EmergencyCategoryId?,
+    initialCategory: String?,
     onBack: () -> Unit,
 ) {
-    var selectedFilter by rememberSaveable { mutableStateOf(EmergencyContactFilter.ALL) }
-    val categories = EmergencyContactsRepository.categoriesFor(selectedFilter)
+    val repository = appContainer().emergency
+    val directory by repository.directory.collectAsStateWithLifecycle()
+    // null = "all"; a filter the server no longer sends falls back to all.
+    var selectedFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeFilter = selectedFilter?.takeIf { key -> directory.filters.any { it.key == key } }
+    val categories = directory.categoriesFor(activeFilter)
     val listState = rememberLazyListState()
-    LaunchedEffect(initialCategory, selectedFilter) {
-        val index = if (selectedFilter == EmergencyContactFilter.ALL) {
-            initialCategory?.let { id -> categories.indexOfFirst { it.id == id } } ?: -1
+    LaunchedEffect(Unit) { repository.refresh() }
+    LaunchedEffect(initialCategory, activeFilter) {
+        val index = if (activeFilter == null) {
+            initialCategory?.let { key -> categories.indexOfFirst { it.key == key } } ?: -1
         } else {
             -1
         }
@@ -83,12 +87,13 @@ fun EmergencyContactsScreen(
         ) {
             item(key = "filters") {
                 EmergencyContactFilterGrid(
-                    options = EmergencyContactsRepository.filters.map { it to it.label },
-                    selected = selectedFilter,
+                    options = listOf<Pair<String?, String>>(null to stringResource(R.string.all)) +
+                        directory.filters.map { it.key to it.label },
+                    selected = activeFilter,
                     onSelect = { selectedFilter = it },
                 )
             }
-            items(categories, key = { it.id.name }) { category ->
+            items(categories, key = { it.key }) { category ->
                 EmergencyCategorySection(category)
             }
         }
@@ -97,9 +102,9 @@ fun EmergencyContactsScreen(
 
 @Composable
 private fun EmergencyContactFilterGrid(
-    options: List<Pair<EmergencyContactFilter, String>>,
-    selected: EmergencyContactFilter,
-    onSelect: (EmergencyContactFilter) -> Unit,
+    options: List<Pair<String?, String>>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
 ) {
     val c = Aghour.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,7 +147,7 @@ private fun EmergencyCategorySection(category: EmergencyContactCategory) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             category.name,
-            color = if (category.id == EmergencyCategoryId.CRITICAL) c.bad else c.ink,
+            color = if (category.isCritical) c.bad else c.ink,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.asHeading(),
@@ -172,7 +177,7 @@ private fun EmergencyContactRow(contact: EmergencyContact) {
     ) {
         Box(
             Modifier.size(42.dp).clip(CircleShape).background(
-                (if (contact.categoryId == EmergencyCategoryId.CRITICAL) c.bad else c.primary).copy(alpha = 0.1f),
+                (if (contact.isCritical) c.bad else c.primary).copy(alpha = 0.1f),
             ),
             contentAlignment = Alignment.Center,
         ) {
@@ -181,11 +186,7 @@ private fun EmergencyContactRow(contact: EmergencyContact) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(contact.name, color = c.ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            if (contact.phoneNumber == null) {
-                Text(stringResource(R.string.emergency_number_unavailable), color = c.muted, style = MaterialTheme.typography.bodySmall)
-            } else {
-                PhoneNumberLine(contact, contact.phoneNumber, alternative = false, numberSize = 24.sp)
-            }
+            PhoneNumberLine(contact, contact.phoneNumber, alternative = false, numberSize = 24.sp)
             contact.alternativePhoneNumber?.let { number ->
                 PhoneNumberLine(contact, number, alternative = true, numberSize = 20.sp)
             }

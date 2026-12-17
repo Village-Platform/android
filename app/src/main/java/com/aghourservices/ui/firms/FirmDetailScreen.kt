@@ -1,5 +1,8 @@
 package com.aghourservices.ui.firms
 
+import com.aghourservices.ui.components.firmShareText
+import com.aghourservices.ui.components.shareSignature
+import com.aghourservices.ui.components.LinkifiedText
 import com.aghourservices.data.repository.FavoriteKind
 import com.aghourservices.ui.components.isFavoriteNow
 import com.aghourservices.ui.components.rememberEngagementActions
@@ -240,6 +243,7 @@ private fun FirmDetailContent(
     ownerControls: @Composable ColumnScope.() -> Unit = {},
 ) {
     val context = LocalContext.current
+    val signature = shareSignature()
     val container = appContainer()
     val analytics = container.analytics
     val actions = rememberEngagementActions(onLogin)
@@ -277,7 +281,7 @@ private fun FirmDetailContent(
                     Spacer(Modifier.weight(1f))
                     OverlayIconButton({
                         analytics.log(AnalyticsEvent.Share("firm", firm.id))
-                        context.shareText(listOfNotNull(firm.name, firm.address, firm.phone).filter { it.isNotBlank() }.joinToString("\n"))
+                        context.shareText(firmShareText(firm.name, firm.category.name, firm.address, firm.phone, firm.latitude, firm.longitude, signature))
                     }) {
                         Icon(Icons.Filled.Share, stringResource(R.string.share), tint = Color.White)
                     }
@@ -410,7 +414,7 @@ private fun FirmDetailContent(
                     firm.description?.takeIf { it.isNotBlank() }?.let { desc ->
                         SectionHeader(stringResource(R.string.about_firm))
                         SurfaceCard {
-                            Text(desc, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = c.ink)
+                            LinkifiedText(desc, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp), color = c.ink)
                         }
                     }
 

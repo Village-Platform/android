@@ -1,5 +1,6 @@
 package com.aghourservices.ui.navigation
 
+import com.aghourservices.ui.support.SupportPromptSheet
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.Crossfade
@@ -126,7 +127,6 @@ import com.aghourservices.ui.components.ContentAccess
 import com.aghourservices.ui.firms.FirmDetailScreen
 import com.aghourservices.ui.home.HomeScreen
 import com.aghourservices.ui.emergency.EmergencyContactsScreen
-import com.aghourservices.data.emergency.EmergencyCategoryId
 import com.aghourservices.ui.news.ArticleScreen
 import com.aghourservices.ui.news.NewsScreen
 import com.aghourservices.ui.owner.ChangePasswordScreen
@@ -193,7 +193,8 @@ data object CheckoutRoute
 @Serializable
 data class FoodOrderRoute(val trackingToken: String, val restaurantName: String)
 @Serializable
-data class EmergencyContactsRoute(val categoryId: EmergencyCategoryId? = null)
+/** [categoryKey]: a section key from the server (e.g. "critical") to scroll to; null = the top. */
+data class EmergencyContactsRoute(val categoryKey: String? = null)
 
 // Pushed screens
 /** The profile: opened from the avatar on Home and Explore (it used to be a tab). */
@@ -551,11 +552,12 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onAddFirm = { openAdd(AddTarget.Firm) },
                     onEmergencyDirectory = { nav.go(emergencyContactsDirectoryRoute()) },
+                    onSupport = if (supportOn) ({ nav.go(SupportRoute) }) else null,
                 )
             }
             composable<EmergencyContactsRoute> { entry ->
                 EmergencyContactsScreen(
-                    initialCategory = entry.toRoute<EmergencyContactsRoute>().categoryId,
+                    initialCategory = entry.toRoute<EmergencyContactsRoute>().categoryKey,
                     onBack = { nav.back() },
                 )
             }
@@ -677,7 +679,6 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onBack = { nav.back() },
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
-                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
                     initialTab = entry.toRoute<FavoritesRoute>().tab,
                 )
             }
@@ -847,6 +848,30 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
 
     if (showAddSheet) {
         AddSheet(onDismiss = { showAddSheet = false }, onPick = openAdd)
+    }
+
+    // After a good moment (SupportPrompter decides when), while the dashboard offers support.
+    val supportSheetDue by container.support.sheetDue.collectAsStateWithLifecycle()
+    var showSupportSheet by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(supportSheetDue, supportOn) {
+        if (supportSheetDue && supportOn) {
+            container.support.markSheetShown()
+            container.analytics.log(AnalyticsEvent.SupportPrompt("sheet", "shown"))
+            showSupportSheet = true
+        }
+    }
+    if (showSupportSheet && !showAddSheet) {
+        SupportPromptSheet(
+            onOpen = {
+                showSupportSheet = false
+                container.analytics.log(AnalyticsEvent.SupportPrompt("sheet", "open"))
+                nav.go(SupportRoute)
+            },
+            onDismiss = {
+                showSupportSheet = false
+                container.analytics.log(AnalyticsEvent.SupportPrompt("sheet", "close"))
+            },
+        )
     }
 }
 

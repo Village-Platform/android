@@ -139,7 +139,11 @@ class MainActivity : ComponentActivity() {
         val container = (application as AghourApp).container
         container.appConfig.refresh()
         container.rating.recordSession()
-        container.rating.maybeAsk(this) { container.analytics.log(AnalyticsEvent.RateApp("prompt")) }
+        container.support.recordSession()
+        container.rating.maybeAsk(this) {
+            container.support.noteRatingShown()
+            container.analytics.log(AnalyticsEvent.RateApp("prompt"))
+        }
     }
 
     /** A finished download, or a forced update the user stepped out of, is picked up here. */
