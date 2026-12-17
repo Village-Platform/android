@@ -87,8 +87,11 @@ answer in DataStore. Features **fail closed**: a fresh install with no network, 
 does not send, means off. `plansEnabled` is `null` while loading — hide entry points, but only close
 an open screen on `false`. The flag is read once in `AppNavigation`, which passes `null` callbacks
 (`onPlans`, `onPayments`, `onAddFirm`) to screens; screens never read flags themselves.
-The Food Delivery tab needs both the `food_ordering` flag and `dorfsys_api_url`
-(`AppConfigDto.foodOrderingOn`); turning it off while a food screen is open sends the user Home.
+The Food Delivery tab needs `dorfsys_api_url` and `food_browsing` or `food_ordering`
+(`AppConfigDto.foodTabOn`); turning it off while a food screen is open sends the user Home.
+Ordering (cart, checkout, my orders) needs `food_ordering` (`foodOrderingOn`): without it the food
+screens get a `null` `onCart` and are read-only, and an open ordering screen goes back to the tab.
+Old app versions read `food_ordering` alone as "tab and ordering", so it must keep meaning "may order".
 
 ## Navigation
 

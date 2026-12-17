@@ -359,8 +359,10 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     // Set in the dashboard (app_config): support accounts and contact links. Hidden until known.
     val appConfig by container.appConfig.config.collectAsStateWithLifecycle()
     val supportOn = appConfig?.support?.available == true
-    // The Food Delivery tab: the food_ordering flag and a DorfSys server (null while loading = hidden).
-    val foodOn = appConfig?.foodOrderingOn == true
+    // The Food Delivery tab (food_browsing or food_ordering, and a DorfSys server), and ordering in it
+    // (food_ordering): the cart, checkout and my orders. Null while loading = hidden.
+    val foodOn = appConfig?.foodTabOn == true
+    val foodOrdering = appConfig?.foodOrderingOn == true
     val contact = appConfig?.contact
     val context = LocalContext.current
     // The app is for end users whatever their role: staff moderate from the dashboard. These only
@@ -425,13 +427,19 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         }
     }
     // Food Delivery turned off in the dashboard while one of its screens is open: back to Home.
+    // Ordering alone turned off on a cart, checkout or order screen: back to the restaurants.
     // Only on a known answer: while app_config loads (null) nothing is closed.
-    LaunchedEffect(appConfig?.foodOrderingOn, destination?.route, isNavReady) {
+    LaunchedEffect(appConfig?.foodTabOn, appConfig?.foodOrderingOn, destination?.route, isNavReady) {
         val d = destination ?: return@LaunchedEffect
         val config = appConfig ?: return@LaunchedEffect
-        val onFood = d.hasRoute<FoodRoute>() || d.hasRoute<FoodMenuRoute>() || d.hasRoute<CartRoute>() ||
-            d.hasRoute<CheckoutRoute>() || d.hasRoute<FoodOrderRoute>() || d.hasRoute<FoodOrdersRoute>()
-        if (!config.foodOrderingOn && onFood && isNavReady) nav.navigateToTab(HomeRoute)
+        if (!isNavReady) return@LaunchedEffect
+        val ordering = d.hasRoute<CartRoute>() || d.hasRoute<CheckoutRoute>() ||
+            d.hasRoute<FoodOrderRoute>() || d.hasRoute<FoodOrdersRoute>()
+        val browsing = d.hasRoute<FoodRoute>() || d.hasRoute<FoodMenuRoute>()
+        when {
+            !config.foodTabOn && (browsing || ordering) -> nav.navigateToTab(HomeRoute)
+            !config.foodOrderingOn && ordering -> nav.navigateToTab(FoodRoute)
+        }
     }
     // Signed out on checkout (or the session expired: a 401 clears it): back to the cart, which
     // offers to sign in again. Ordering needs an account.
@@ -613,14 +621,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             composable<FoodRoute> {
                 FoodScreen(
                     onRestaurant = { nav.go(FoodMenuRoute(it.slug)) },
-                    onCart = { nav.go(CartRoute) },
+                    onCart = if (foodOrdering) ({ nav.go(CartRoute) }) else null,
                 )
             }
             composable<FoodMenuRoute> { entry ->
                 MenuScreen(
                     slug = entry.toRoute<FoodMenuRoute>().slug,
                     onBack = { nav.back() },
-                    onCart = { nav.go(CartRoute) },
+                    onCart = if (foodOrdering) ({ nav.go(CartRoute) }) else null,
                 )
             }
             composable<CartRoute> {
@@ -708,7 +716,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
                     onMyListings = { nav.go(MyListingsRoute) },
-                    onMyOrders = if (foodOn) ({ nav.go(FoodOrdersRoute) }) else null,
+                    onMyOrders = if (foodOrdering) ({ nav.go(FoodOrdersRoute) }) else null,
                     onFavorites = { nav.go(FavoritesRoute()) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },

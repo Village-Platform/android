@@ -1,5 +1,6 @@
 package com.aghourservices.ui.food
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,10 +64,13 @@ import kotlinx.coroutines.launch
  * One restaurant's menu, from DorfSys. Categories are chips that jump to their section. A tap on
  * an item adds it, or opens [ItemSheet] when it has sizes or extras. A closed restaurant shows the
  * same menu with nothing to add.
+ *
+ * [onCart] is null when this user may browse but not order yet (`food_ordering` is off for them):
+ * no cart, nothing to add, and a note that ordering is coming.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MenuScreen(slug: String, onBack: () -> Unit, onCart: () -> Unit) {
+fun MenuScreen(slug: String, onBack: () -> Unit, onCart: (() -> Unit)?) {
     val container = appContainer()
     val vm: MenuViewModel = viewModel(key = "menu-$slug") { MenuViewModel(slug, container.food, container.cart) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -87,7 +91,7 @@ fun MenuScreen(slug: String, onBack: () -> Unit, onCart: () -> Unit) {
             ScreenTitle(
                 title = state.restaurant?.displayName ?: "",
                 onBack = onBack,
-                actions = { CartButton(count = cart?.itemCount ?: 0, onClick = onCart) },
+                actions = { onCart?.let { CartButton(count = cart?.itemCount ?: 0, onClick = it) } },
             )
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
@@ -99,12 +103,19 @@ fun MenuScreen(slug: String, onBack: () -> Unit, onCart: () -> Unit) {
                 when {
                     state.loading -> SkeletonRows(modifier = Modifier.padding(16.dp))
                     restaurant == null || menu == null -> MessageBox(state.error ?: "", onRetry = vm::reload)
-                    else -> MenuContent(restaurant, menu, state.offline, state.canOrder, onItem = vm::onItem)
+                    else -> MenuContent(
+                        restaurant, menu, state.offline,
+                        ordering = onCart != null,
+                        canOrder = state.canOrder && onCart != null,
+                        onItem = vm::onItem,
+                    )
                 }
             }
             // This restaurant's cart, one tap away.
-            cart?.takeIf { it.restaurantSlug == slug && it.lines.isNotEmpty() }?.let {
-                CartBar(count = it.itemCount, totalCents = it.subtotalCents, onClick = onCart)
+            if (onCart != null) {
+                cart?.takeIf { it.restaurantSlug == slug && it.lines.isNotEmpty() }?.let {
+                    CartBar(count = it.itemCount, totalCents = it.subtotalCents, onClick = onCart)
+                }
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp))
@@ -139,6 +150,7 @@ private fun MenuContent(
     restaurant: FoodRestaurantDto,
     menu: FoodMenuDto,
     offline: Boolean,
+    ordering: Boolean,
     canOrder: Boolean,
     onItem: (FoodItemDto) -> Unit,
 ) {
@@ -146,8 +158,14 @@ private fun MenuContent(
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val categories = menu.categories.filter { it.items.isNotEmpty() }
-    // Header rows before the first category: the restaurant card, and the offline / closed notes.
-    val leading = 1 + (if (offline) 1 else 0) + (if (!restaurant.canOrder) 1 else 0)
+    // Header rows before the first category: the restaurant card, and the offline / closed / soon notes.
+    // Browsing only: "ordering soon" in place of "closed", which would promise an order later today.
+    val note = when {
+        !ordering -> R.string.food_ordering_soon_note
+        !restaurant.canOrder -> R.string.food_closed_note
+        else -> null
+    }
+    val leading = 1 + (if (offline) 1 else 0) + (if (note != null) 1 else 0)
     // Where each category's header sits in the list, to jump there from its chip.
     val headerIndex = remember(categories, leading) {
         var index = leading
@@ -181,7 +199,7 @@ private fun MenuContent(
         ) {
             item(key = "restaurant") { RestaurantHeader(restaurant) }
             if (offline) item(key = "offline") { OfflineBanner() }
-            if (!restaurant.canOrder) item(key = "closed") { ClosedNote() }
+            note?.let { item(key = "note") { MenuNote(it) } }
             categories.forEach { category ->
                 item(key = "category-${category.id}") {
                     Text(
@@ -217,10 +235,10 @@ private fun RestaurantHeader(restaurant: FoodRestaurantDto) {
 }
 
 @Composable
-private fun ClosedNote() {
+private fun MenuNote(@StringRes text: Int) {
     val c = Aghour.colors
     Text(
-        stringResource(R.string.food_closed_note),
+        stringResource(text),
         color = c.ink,
         fontSize = 13.sp,
         modifier = Modifier
