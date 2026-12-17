@@ -1,12 +1,15 @@
 package com.aghourservices.data.food
 
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.POST
 import retrofit2.http.Path
 
 /**
- * The DorfSys routes the Food Delivery tab reads, relative to `dorfsys_api_url` from app_config.
- * None of them needs a token. [cacheControl] steers the HTTP cache ([FoodRepository]): null uses it
+ * The DorfSys routes the Food Delivery tab uses, relative to `dorfsys_api_url` from app_config.
+ * Reading needs no token; placing an order takes the DorfSys token as a per-call header, so the
+ * cached reads never carry it. [cacheControl] steers the HTTP cache ([FoodRepository]): null uses it
  * as the server allows (60 s, then a conditional request with the last ETag).
  */
 interface DorfSysApi {
@@ -25,4 +28,16 @@ interface DorfSysApi {
         @Path("slug") slug: String,
         @Header("Cache-Control") cacheControl: String? = null,
     ): FoodMenuDto
+
+    /**
+     * Places a `pending` order for the token's user. [idempotencyKey] is one per checkout, reused on
+     * every retry of it: DorfSys then answers with the same order instead of a second one.
+     */
+    @POST("aghour/restaurants/{slug}/orders")
+    suspend fun placeOrder(
+        @Path("slug") slug: String,
+        @Header("Authorization") authorization: String,
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: FoodOrderRequest,
+    ): FoodOrderPlacedDto
 }

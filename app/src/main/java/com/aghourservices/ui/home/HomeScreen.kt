@@ -128,9 +128,6 @@ import com.aghourservices.ui.theme.Aghour
 import com.aghourservices.ui.components.NewsRow
 import com.aghourservices.ui.components.profileDescription
 
-/** How many categories the home grid shows (4 × 2); "الكل" opens the rest in Explore. */
-private const val GRID_CATEGORIES = 8
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -149,6 +146,8 @@ fun HomeScreen(
     onEmergencyDirectory: () -> Unit,
     /** Opens the support screen; null while the dashboard offers no support (the card is hidden). */
     onSupport: (() -> Unit)? = null,
+    /** A main banner was tapped: a link or one of the app's screens. */
+    onBanner: (BannerTarget) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.admin.changes, container.marketplace.changes) }
@@ -188,6 +187,8 @@ fun HomeScreen(
                 )
                 SearchPill(stringResource(R.string.home_search_hint), onClick = { onExplore(ExploreRequest(focusSearch = true)) })
             }
+
+            HomeBannerCarousel(state.banners, onOpen = onBanner)
 
             if (state.error != null && home == null) {
                 MessageBox(state.error!!, onRetry = { vm.load() })
@@ -319,14 +320,16 @@ private fun BellButton(unread: Int, onClick: () -> Unit) {
 @Composable
 private fun Categories(categories: List<CategoryDto>, onClick: (CategoryDto) -> Unit, onAll: () -> Unit) {
     val c = Aghour.colors
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SectionHeader(stringResource(R.string.home_categories), stringResource(R.string.see_all), onAll)
-        categories.take(GRID_CATEGORIES).chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { category ->
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.padding(horizontal = 16.dp)) {
+            SectionHeader(stringResource(R.string.home_categories), stringResource(R.string.see_all), onAll)
+        }
+        // One row that scrolls sideways (every category), instead of a two-row grid.
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(categories, key = { it.id }) { category ->
                     Column(
                         Modifier
-                            .weight(1f)
+                            .width(76.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable(role = Role.Button) { onClick(category) }
                             .padding(vertical = 4.dp),
@@ -344,8 +347,6 @@ private fun Categories(categories: List<CategoryDto>, onClick: (CategoryDto) -> 
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -638,7 +639,7 @@ private fun AddFirmCard(onAddFirm: () -> Unit) {
 private fun CategoriesSkeleton() {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.width(90.dp).height(18.dp).clip(RoundedCornerShape(6.dp)).shimmer())
-        repeat(2) {
+        repeat(1) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(4) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -1,5 +1,6 @@
 package com.aghourservices.ui.home
 
+import com.aghourservices.data.remote.HomeBannerDto
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aghourservices.data.remote.ApiResult
@@ -23,6 +24,8 @@ data class HomeUiState(
     val error: String? = null,
     /** Unread notifications for the bell. */
     val unreadCount: Int = 0,
+    /** «الإعلانات الرئيسية»; empty while loading, offline or when the dashboard has none. */
+    val banners: List<HomeBannerDto> = emptyList(),
 )
 
 /** One call, GET /home, for every section. The saved copy is shown first so the screen never starts empty. */
@@ -51,6 +54,10 @@ class HomeViewModel(
 
     fun load(refresh: Boolean = false) {
         _state.update { it.copy(loading = it.home == null, refreshing = refresh, error = null) }
+        // Separate from GET /home, so a banner problem never holds the rest of the screen back.
+        viewModelScope.launch {
+            (catalog.homeBanners() as? ApiResult.Success)?.let { result -> _state.update { it.copy(banners = result.data) } }
+        }
         viewModelScope.launch {
             when (val result = catalog.home()) {
                 is ApiResult.Success -> _state.update {

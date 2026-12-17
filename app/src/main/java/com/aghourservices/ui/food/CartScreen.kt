@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,7 +34,9 @@ import com.aghourservices.R
 import com.aghourservices.data.food.Cart
 import com.aghourservices.data.food.CartLine
 import com.aghourservices.data.food.CartStore
+import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.GhostButton
+import com.aghourservices.ui.components.GoldButton
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SurfaceCard
@@ -43,13 +46,16 @@ import com.aghourservices.ui.theme.Aghour
 
 /**
  * The cart: its lines with quantities, the fees and an estimated total (DorfSys prices the order).
- * Checkout, with the sign-in gate, comes with android#74.
+ * [onCheckout] goes to checkout, or for a guest to sign in first (the navigation decides). Lines
+ * DorfSys refused at checkout are marked until removed.
  */
 @Composable
-fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit) {
+fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit, onCheckout: () -> Unit) {
     val container = appContainer()
     val vm: CartViewModel = viewModel { CartViewModel(container.cart) }
     val cart by vm.state.collectAsStateWithLifecycle()
+    val flagged by vm.flagged.collectAsStateWithLifecycle()
+    val user by container.auth.currentUser.collectAsStateWithLifecycle()
     val c = Aghour.colors
     var confirmClear by rememberSaveable { mutableStateOf(false) }
 
@@ -74,11 +80,28 @@ fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (current.lines.any { it.menuItemId in flagged }) {
+                item(key = "refused") { ErrorBanner(stringResource(R.string.food_items_refused)) }
+            }
             items(current.lines, key = { it.key }) { line ->
-                CartLineRow(line, onQuantity = { vm.setQuantity(line.key, it) }, maxQuantity = CartStore.MAX_ITEMS - (current.itemCount - line.quantity))
+                CartLineRow(
+                    line,
+                    onQuantity = { vm.setQuantity(line.key, it) },
+                    maxQuantity = CartStore.MAX_ITEMS - (current.itemCount - line.quantity),
+                    unavailable = line.menuItemId in flagged,
+                )
             }
             item(key = "totals") { Totals(current) }
             item(key = "menu") { GhostButton(stringResource(R.string.food_back_to_menu), onClick = { onMenu(current.restaurantSlug) }) }
+        }
+        Column(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(16.dp)) {
+            GoldButton(
+                text = stringResource(if (user == null) R.string.food_sign_in_to_order else R.string.food_go_to_checkout),
+                onClick = onCheckout,
+                // Refused items go first: DorfSys would refuse the order again.
+                enabled = current.lines.none { it.menuItemId in flagged },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
@@ -97,7 +120,7 @@ fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit) {
 }
 
 @Composable
-private fun CartLineRow(line: CartLine, onQuantity: (Int) -> Unit, maxQuantity: Int) {
+private fun CartLineRow(line: CartLine, onQuantity: (Int) -> Unit, maxQuantity: Int, unavailable: Boolean) {
     val c = Aghour.colors
     SurfaceCard(padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,6 +129,7 @@ private fun CartLineRow(line: CartLine, onQuantity: (Int) -> Unit, maxQuantity: 
                 val details = listOfNotNull(line.variantName) + line.optionNames
                 if (details.isNotEmpty()) Text(details.joinToString("، "), color = c.muted, fontSize = 13.sp)
                 Text(egp(line.totalCents), color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (unavailable) Text(stringResource(R.string.food_line_unavailable), color = c.bad, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(8.dp))
             // Down to 0 here: the last one removes the line.
@@ -115,7 +139,7 @@ private fun CartLineRow(line: CartLine, onQuantity: (Int) -> Unit, maxQuantity: 
 }
 
 @Composable
-private fun Totals(cart: Cart) {
+internal fun Totals(cart: Cart) {
     val c = Aghour.colors
     SurfaceCard(padding = 14.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

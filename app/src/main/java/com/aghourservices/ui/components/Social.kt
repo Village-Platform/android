@@ -125,6 +125,10 @@ private val FavoriteRed = Color(0xFFE0455A)
 
 // ---------------------------------------------------------------- firms
 
+/** «إعلان»: a firm the server put first in its category because it has an active ad. */
+@Composable
+fun AdBadge(modifier: Modifier = Modifier) = Badge(stringResource(R.string.ad_tag), BadgeTone.Gold, modifier)
+
 /**
  * Explore result: first photo (or the mark) with a photo count, name, category, address or hours,
  * a call button and WhatsApp / map as a secondary icon, and the favourite heart.
@@ -174,17 +178,23 @@ fun FirmCard(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.Top) {
-                Text(
-                    firm.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = c.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(top = 2.dp).asHeading(),
-                )
+                Row(Modifier.weight(1f).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        firm.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).asHeading(),
+                    )
+                    if (firm.verified) FirmVerifiedBadge(Modifier.padding(start = 4.dp))
+                }
                 FavoriteButton(isFavorite, onToggleFavorite, size = 32.dp)
             }
-            Badge(firm.category.name, BadgeTone.Gray)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (firm.advertised) AdBadge()
+                Badge(firm.category.name, BadgeTone.Gray)
+            }
             val (lineIcon, line) = when {
                 !firm.workingHours.isNullOrBlank() -> Icons.Outlined.Schedule to firm.workingHours
                 !firm.address.isNullOrBlank() -> Icons.Outlined.Place to firm.address
@@ -259,7 +269,10 @@ fun FirmTile(
     ) {
         PhotoOrMark(firm.coverUrl, Modifier.fillMaxWidth().height(imageHeight))
         Column(Modifier.padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(firm.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(firm.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (firm.verified) FirmVerifiedBadge(Modifier.padding(start = 4.dp), size = 14.dp)
+            }
             badge()
         }
     }

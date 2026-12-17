@@ -81,3 +81,31 @@ data class FoodOptionDto(
     val name: String,
     @SerialName("price_delta_cents") val priceDeltaCents: Int = 0,
 )
+
+/**
+ * POST /aghour/restaurants/{slug}/orders. No name or phone: DorfSys takes them from the DorfSys
+ * token. DorfSys prices the order itself from the ids, so no price goes up.
+ */
+@Serializable
+data class FoodOrderRequest(
+    @SerialName("delivery_address") val deliveryAddress: String,
+    @SerialName("delivery_lat") val deliveryLat: Double? = null,
+    @SerialName("delivery_lng") val deliveryLng: Double? = null,
+    val notes: String = "",
+    val items: List<FoodOrderItemRequest>,
+)
+
+@Serializable
+data class FoodOrderItemRequest(
+    @SerialName("menu_item_id") val menuItemId: Long,
+    val quantity: Int,
+    @SerialName("variant_id") val variantId: Long? = null,
+    @SerialName("option_ids") val optionIds: List<Long> = emptyList(),
+)
+
+/** 201 for a new order, 200 when the Idempotency-Key was seen before: the same order either way. */
+@Serializable
+data class FoodOrderPlacedDto(
+    @SerialName("tracking_token") val trackingToken: String,
+    @SerialName("status_url") val statusUrl: String? = null,
+)

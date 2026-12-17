@@ -60,6 +60,10 @@ interface AghourApi {
     @GET("home")
     suspend fun home(): ItemResponse<HomeDto>
 
+    /** «الإعلانات الرئيسية»: the active main banners, in the dashboard's order. */
+    @GET("home_banners")
+    suspend fun homeBanners(@Query("per_page") perPage: Int = 10): ListResponse<HomeBannerDto>
+
     @GET("firms/{id}")
     suspend fun firm(@Path("id") id: Long): ItemResponse<FirmDto>
 
@@ -307,4 +311,11 @@ interface AghourApi {
     /** 204 No Content. */
     @DELETE("me/listings/{id}")
     suspend fun deleteListing(@Path("id") id: Long): Response<Unit>
+
+    /**
+     * A short-lived token for ordering food from DorfSys as the signed-in user (backend
+     * docs/food-ordering.md). 401 for a guest, 403 feature_unavailable outside the rollout.
+     */
+    @POST("dorfsys/token")
+    suspend fun dorfsysToken(): ItemResponse<DorfSysTokenDto>
 }
