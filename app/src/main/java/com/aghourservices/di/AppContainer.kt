@@ -4,6 +4,8 @@ import android.content.Context
 import com.aghourservices.BuildConfig
 import com.aghourservices.data.config.AppConfigStore
 import com.aghourservices.data.food.CartStore
+import com.aghourservices.data.food.CheckoutStore
+import com.aghourservices.data.food.DorfSysTokenProvider
 import com.aghourservices.data.food.FoodRepository
 import com.aghourservices.data.favorites.LegacyFavorites
 import com.aghourservices.data.rating.RatePrompter
@@ -103,9 +105,12 @@ class AppContainer(context: Context) {
     val appConfig = AppConfigStore(context, api, json, appScope)
     val rating = RatePrompter(context, appScope)
     /** DorfSys, for the Food Delivery tab: its own HTTP client, at the server app_config names. */
-    val food = FoodRepository(json, java.io.File(context.cacheDir, "dorfsys")) { appConfig.config.value?.dorfsysApiUrl }
+    private val dorfsysTokens = DorfSysTokenProvider(api, json)
+    val food = FoodRepository(json, java.io.File(context.cacheDir, "dorfsys"), dorfsysTokens) { appConfig.config.value?.dorfsysApiUrl }
     /** The food cart, kept on disk. */
     val cart = CartStore(context, json, appScope)
+    /** The last delivery address, for the next checkout. */
+    val checkout = CheckoutStore(context, json)
     /** Favorites, reactions and comments (server-side; this run's changes shared across screens). */
     val engagement = EngagementRepository(api, json)
     private val legacyFavorites = LegacyFavorites(context, json)
@@ -125,6 +130,12 @@ class AppContainer(context: Context) {
             auth.currentUser.collect { user ->
                 // Another account (or none): this run's favorite / reaction changes were someone else's.
                 if (user?.id != lastUserId) {
+                    // Signed out or another account (not the first load at launch): the DorfSys
+                    // token and the saved address were the previous user's.
+                    if (lastUserId != null) {
+                        dorfsysTokens.invalidate()
+                        checkout.clear()
+                    }
                     engagement.reset()
                     lastUserId = user?.id
                     if (user != null) appScope.launch { legacyFavorites.uploadTo(engagement) }

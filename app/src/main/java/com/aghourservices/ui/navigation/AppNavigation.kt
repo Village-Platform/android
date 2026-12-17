@@ -28,6 +28,8 @@ import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Restaurant
 import com.aghourservices.ui.food.CartScreen
+import com.aghourservices.ui.food.CheckoutScreen
+import com.aghourservices.ui.food.FoodOrderScreen
 import com.aghourservices.ui.food.FoodScreen
 import com.aghourservices.ui.food.MenuScreen
 import androidx.compose.material3.BottomSheetDefaults
@@ -184,6 +186,12 @@ data object FoodRoute
 data class FoodMenuRoute(val slug: String)
 @Serializable
 data object CartRoute
+/** Signed-in users only: a guest goes through LoginRoute first (pendingCheckout). */
+@Serializable
+data object CheckoutRoute
+/** An order just placed (android#74); the live status screen comes with android#75. */
+@Serializable
+data class FoodOrderRoute(val trackingToken: String, val restaurantName: String)
 @Serializable
 data class EmergencyContactsRoute(val categoryId: EmergencyCategoryId? = null)
 
@@ -400,8 +408,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     LaunchedEffect(appConfig?.foodOrderingOn, destination?.route, isNavReady) {
         val d = destination ?: return@LaunchedEffect
         val config = appConfig ?: return@LaunchedEffect
-        val onFood = d.hasRoute<FoodRoute>() || d.hasRoute<FoodMenuRoute>() || d.hasRoute<CartRoute>()
+        val onFood = d.hasRoute<FoodRoute>() || d.hasRoute<FoodMenuRoute>() || d.hasRoute<CartRoute>() ||
+            d.hasRoute<CheckoutRoute>() || d.hasRoute<FoodOrderRoute>()
         if (!config.foodOrderingOn && onFood && isNavReady) nav.navigateToTab(HomeRoute)
+    }
+    // Signed out on checkout (or the session expired: a 401 clears it): back to the cart, which
+    // offers to sign in again. Ordering needs an account.
+    LaunchedEffect(user, destination?.route, isNavReady) {
+        if (user == null && isNavReady && destination?.hasRoute<CheckoutRoute>() == true) nav.back()
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
@@ -416,9 +430,15 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
 
     // An add option chosen by a guest: they sign in (or register) first, then land on it.
     var pendingAdd by rememberSaveable { mutableStateOf<String?>(null) }
+    // A guest who tapped "order" in the cart: after signing in, checkout in place of the auth screen.
+    // The cart is on disk, so it is still there.
+    var pendingCheckout by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(destination?.route) {
         val route = destination ?: return@LaunchedEffect
-        if (pendingAdd != null && !route.hasRoute<LoginRoute>() && !route.hasRoute<RegisterRoute>()) pendingAdd = null
+        if (!route.hasRoute<LoginRoute>() && !route.hasRoute<RegisterRoute>()) {
+            pendingAdd = null
+            pendingCheckout = false
+        }
     }
     val openAdd: (AddTarget) -> Unit = { target ->
         if (nav.isIdle()) {
@@ -433,11 +453,13 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     }
     /** After login or register: the add screen a guest picked, in place of the auth screen; else back. */
     val afterAuth: () -> Unit = {
-        val target = pendingAdd?.let { name -> AddTarget.entries.firstOrNull { it.name == name } }
+        val target: Any? = pendingAdd?.let { name -> AddTarget.entries.firstOrNull { it.name == name }?.route }
+            ?: CheckoutRoute.takeIf { pendingCheckout }
         pendingAdd = null
+        pendingCheckout = false
         val authId = nav.currentDestination?.id
         if (target != null && authId != null) {
-            nav.navigate(target.route) { popUpTo(authId) { inclusive = true } }
+            nav.navigate(target) { popUpTo(authId) { inclusive = true } }
         } else {
             nav.afterAuth()
         }
@@ -570,6 +592,34 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             previous.toRoute<FoodMenuRoute>().slug == slug
                         if (fromMenu) nav.back() else nav.go(FoodMenuRoute(slug))
                     },
+                    onCheckout = {
+                        if (user != null) {
+                            nav.go(CheckoutRoute)
+                        } else if (nav.isIdle()) {
+                            pendingCheckout = true
+                            nav.go(LoginRoute)
+                        }
+                    },
+                )
+            }
+            composable<CheckoutRoute> {
+                CheckoutScreen(
+                    onBack = { nav.back() },
+                    onEditProfile = { nav.go(EditProfileRoute) },
+                    onBackToCart = { nav.back() },
+                    onPlaced = { token, restaurant ->
+                        // The cart is empty now: Back from the order goes past it and checkout.
+                        nav.navigate(FoodOrderRoute(token, restaurant)) { popUpTo<CartRoute> { inclusive = true } }
+                    },
+                )
+            }
+            composable<FoodOrderRoute> { entry ->
+                val route = entry.toRoute<FoodOrderRoute>()
+                FoodOrderScreen(
+                    trackingToken = route.trackingToken,
+                    restaurantName = route.restaurantName,
+                    onBack = { nav.back() },
+                    onRestaurants = { nav.navigateToTab(FoodRoute) },
                 )
             }
             composable<NewsRoute> {

@@ -246,6 +246,8 @@ class MenuViewModel(
 
 class CartViewModel(private val cart: CartStore) : ViewModel() {
     val state = cart.cart
+    /** Menu items DorfSys refused at checkout. */
+    val flagged = cart.flagged
 
     fun setQuantity(key: String, quantity: Int) {
         viewModelScope.launch { cart.setQuantity(key, quantity) }

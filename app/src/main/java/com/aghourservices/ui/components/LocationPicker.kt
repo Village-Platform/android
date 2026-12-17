@@ -1,15 +1,5 @@
 package com.aghourservices.ui.components
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +34,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,7 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.aghourservices.R
 import com.aghourservices.ui.theme.Aghour
 
@@ -99,7 +87,6 @@ object LocationUtils {
  * 4. Smart parser field for pasting Google Maps links or raw coordinates.
  * 5. Expandable manual coordinate override.
  */
-@SuppressLint("MissingPermission")
 @Composable
 fun LocationPicker(
     latitude: String,
@@ -115,81 +102,15 @@ fun LocationPicker(
     var showManual by rememberSaveable { mutableStateOf(false) }
     var pasteInput by rememberSaveable { mutableStateOf("") }
     var pasteError by rememberSaveable { mutableStateOf(false) }
-    var isFetchingLocation by remember { mutableStateOf(false) }
-
     val currentLat = latitude.trim().toDoubleOrNull()
     val currentLng = longitude.trim().toDoubleOrNull()
     val hasValidLocation = currentLat != null && currentLng != null
 
-    val fetchGpsLocation: () -> Unit = {
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-        if (lm == null) {
-            Toast.makeText(context, R.string.location_permission_required, Toast.LENGTH_SHORT).show()
-        } else {
-            isFetchingLocation = true
-            val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-
-            if (!hasPermission) {
-                isFetchingLocation = false
-                Toast.makeText(context, R.string.location_permission_required, Toast.LENGTH_SHORT).show()
-            } else {
-                val lastKnownGps = runCatching { lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull()
-                val lastKnownNet = runCatching { lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull()
-                val bestLast = lastKnownGps ?: lastKnownNet
-
-                if (bestLast != null) {
-                    onCoordinatesChanged(
-                        "%.6f".format(java.util.Locale.US, bestLast.latitude),
-                        "%.6f".format(java.util.Locale.US, bestLast.longitude),
-                    )
-                    isFetchingLocation = false
-                } else {
-                    val listener = object : LocationListener {
-                        override fun onLocationChanged(loc: Location) {
-                            onCoordinatesChanged(
-                                "%.6f".format(java.util.Locale.US, loc.latitude),
-                                "%.6f".format(java.util.Locale.US, loc.longitude),
-                            )
-                            isFetchingLocation = false
-                            lm.removeUpdates(this)
-                        }
-                    }
-                    val provider = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-                    runCatching {
-                        @Suppress("DEPRECATION")
-                        lm.requestSingleUpdate(provider, listener, null)
-                    }.onFailure {
-                        isFetchingLocation = false
-                    }
-                }
-            }
-        }
+    val currentLocation = rememberCurrentLocation { lat, lng ->
+        onCoordinatesChanged("%.6f".format(java.util.Locale.US, lat), "%.6f".format(java.util.Locale.US, lng))
     }
-
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions(),
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            fetchGpsLocation()
-        } else {
-            Toast.makeText(context, R.string.location_permission_required, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    val onCurrentLocationClick: () -> Unit = {
-        val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (hasPermission) {
-            fetchGpsLocation()
-        } else {
-            permissionLauncher.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-            )
-        }
-    }
+    val isFetchingLocation = currentLocation.fetching
+    val onCurrentLocationClick: () -> Unit = currentLocation.request
 
     val applyPastedText: (String) -> Unit = { text ->
         val parsed = LocationUtils.parseCoordinates(text)
