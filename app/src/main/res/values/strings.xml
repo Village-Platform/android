@@ -188,6 +188,9 @@
     <string name="clear_location">شيل المكان</string>
     <string name="location_permission_required">لازم تسمح بإذن الموقع عشان نحدد مكانك.</string>
     <string name="fetching_location">بنحدد مكانك…</string>
+    <string name="location_precise_required">محتاجين إذن الموقع الدقيق (مش التقريبي) عشان نحدد مكانك بالظبط.</string>
+    <string name="location_services_off">الموقع مقفول في الموبايل. شغّله وجرّب تاني.</string>
+    <string name="location_not_found">معرفناش نحدد مكانك دلوقتي. جرّب في مكان مفتوح أو حدده على الخريطة.</string>
     <string name="invalid_location_pasted">معرفناش نطلّع الإحداثيات. اتأكد إن اللينك أو النص صح.</string>
     <string name="firm_place_label">مكان المنشأة</string>
     <string name="edit_on_map">عدّل على الخريطة</string>
