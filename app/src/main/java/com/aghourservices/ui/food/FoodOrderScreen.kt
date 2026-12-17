@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.DeliveryDining
 import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -121,6 +122,7 @@ private fun OrderBody(order: FoodOrderDto, state: FoodOrderUiState, vm: FoodOrde
             Spacer(Modifier.height(10.dp))
             OrderTimeline(order)
         }
+        order.deliveryAddress?.takeIf { it.isNotBlank() }?.let { AddressCard(it) }
         ItemsCard(order)
         order.restaurantPhone?.takeIf { it.isNotBlank() }?.let { phone ->
             GhostButton(stringResource(R.string.food_order_call), onClick = { context.openDialer(phone) }, height = 50.dp)
@@ -148,6 +150,20 @@ private fun StatusCard(order: FoodOrderDto) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(40.dp))
             Text(stringResource(foodStatusLabel(order.status)), color = c.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             hint?.let { Text(stringResource(it), color = c.muted, fontSize = 14.sp, textAlign = TextAlign.Center) }
+        }
+    }
+}
+
+/** Where the order goes, as typed at checkout. Shown only when DorfSys sends it. */
+@Composable
+private fun AddressCard(address: String) {
+    val c = Aghour.colors
+    SurfaceCard(padding = 16.dp) {
+        Text(stringResource(R.string.food_address), color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+            Text(address, color = c.ink, fontSize = 14.sp)
         }
     }
 }
