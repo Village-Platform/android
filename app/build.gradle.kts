@@ -35,8 +35,8 @@ android {
         minSdk = 26
         //noinspection OldTargetApi
         targetSdk = 36 // Google Play requires API 36+ for new apps (since Aug 31, 2026)
-        versionCode = 56
-        versionName = "10.0.2"
+        versionCode = 57
+        versionName = "10.0.3"
 
         // Folder of the map style documents (OpenFreeMap's liberty / positron / dark). OpenFreeMap's
         // public server needs no key; point AGHOUR_MAP_STYLES_URL in gradle.properties at a
