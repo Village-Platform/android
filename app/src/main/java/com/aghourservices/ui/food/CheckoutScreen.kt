@@ -2,7 +2,6 @@ package com.aghourservices.ui.food
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,12 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -38,17 +37,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aghourservices.BuildConfig
 import com.aghourservices.R
-import com.aghourservices.ui.components.AGHOUR_DEFAULT_LAT
-import com.aghourservices.ui.components.AGHOUR_DEFAULT_LNG
 import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.FormField
 import com.aghourservices.ui.components.GoldButton
+import com.aghourservices.ui.components.MapPickerDialog
 import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SurfaceCard
@@ -56,13 +51,6 @@ import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.egp
 import com.aghourservices.ui.components.rememberCurrentLocation
 import com.aghourservices.ui.theme.Aghour
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.rememberUpdatedMarkerState
-import com.google.maps.android.compose.rememberCameraPositionState
 
 /**
  * Checkout (android#74): the account's name and phone (read-only: DorfSys takes them from the
@@ -193,9 +181,8 @@ private fun retryAfterText(seconds: Long?): String? {
 }
 
 /**
- * The optional delivery pin: "my location", or a tap on a full-screen map (only with a Maps key).
- * The map opens in a dialog rather than inside the page because a map in a scrolling column fights
- * it for every vertical drag.
+ * The optional delivery pin: "my location", or the shared full-screen map picker
+ * ([MapPickerDialog]), where the user drags the map or the pin to the door.
  */
 @Composable
 private fun DeliveryPin(lat: Double?, lng: Double?, enabled: Boolean, onPin: (Double, Double) -> Unit, onClear: () -> Unit) {
@@ -225,61 +212,26 @@ private fun DeliveryPin(lat: Double?, lng: Double?, enabled: Boolean, onPin: (Do
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.food_my_location), color = c.ink, fontSize = 13.sp)
             }
-            if (BuildConfig.MAPS_ENABLED) {
-                OutlinedButton(onClick = { picking = true }, enabled = enabled, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Map, contentDescription = null, tint = c.brand, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.food_pick_on_map), color = c.ink, fontSize = 13.sp)
-                }
+            OutlinedButton(onClick = { picking = true }, enabled = enabled, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Outlined.Map, contentDescription = null, tint = c.brand, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.food_pick_on_map), color = c.ink, fontSize = 13.sp)
             }
         }
     }
 
-    if (picking && BuildConfig.MAPS_ENABLED) {
-        MapPinDialog(
-            start = if (lat != null && lng != null) LatLng(lat, lng) else null,
+    if (picking) {
+        MapPickerDialog(
+            initialLatitude = lat,
+            initialLongitude = lng,
+            title = stringResource(R.string.food_pick_on_map),
+            hint = stringResource(R.string.food_pin_tap_hint),
+            confirmLabel = stringResource(R.string.food_pin_confirm),
             onDismiss = { picking = false },
-            onConfirm = { picked ->
+            onConfirm = { la, ln ->
                 picking = false
-                onPin(picked.latitude, picked.longitude)
+                onPin(la, ln)
             },
         )
     }
 }
-
-@Composable
-private fun MapPinDialog(start: LatLng?, onDismiss: () -> Unit, onConfirm: (LatLng) -> Unit) {
-    val c = Aghour.colors
-    var picked by rememberSaveable(stateSaver = latLngSaver) { mutableStateOf(start) }
-    val camera = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(start ?: LatLng(AGHOUR_DEFAULT_LAT, AGHOUR_DEFAULT_LNG), if (start != null) 17f else 15f)
-    }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(c.page)) {
-            ScreenTitle(title = stringResource(R.string.food_pick_on_map), subtitle = stringResource(R.string.food_pin_tap_hint), onBack = onDismiss)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                GoogleMap(
-                    modifier = Modifier.fillMaxSize(),
-                    cameraPositionState = camera,
-                    uiSettings = MapUiSettings(zoomControlsEnabled = false, mapToolbarEnabled = false),
-                    onMapClick = { picked = it },
-                ) {
-                    picked?.let { Marker(state = rememberUpdatedMarkerState(position = it)) }
-                }
-            }
-            Box(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(16.dp)) {
-                GoldButton(
-                    text = stringResource(R.string.food_pin_confirm),
-                    onClick = { picked?.let(onConfirm) },
-                    enabled = picked != null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
-private val latLngSaver = androidx.compose.runtime.saveable.Saver<LatLng?, DoubleArray>(
-    save = { it?.let { p -> doubleArrayOf(p.latitude, p.longitude) } },
-    restore = { LatLng(it[0], it[1]) },
-)

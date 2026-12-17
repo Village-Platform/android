@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.EditLocationAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
@@ -31,15 +32,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,42 +50,13 @@ import com.aghourservices.R
 import com.aghourservices.ui.theme.Aghour
 
 /**
- * Default center coordinates for Aghour Al-Kubra (أجهور الكبرى), Qalyubia, Egypt.
- */
-const val AGHOUR_DEFAULT_LAT = 30.3601
-const val AGHOUR_DEFAULT_LNG = 31.2173
-
-/**
- * Utility for parsing coordinates from text, links, or geo URIs.
- */
-object LocationUtils {
-    // Regex matching latitude and longitude numbers in text or URLs
-    private val COORD_REGEX = Regex("""(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)""")
-
-    fun parseCoordinates(input: String): Pair<Double, Double>? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-
-        val match = COORD_REGEX.find(trimmed) ?: return null
-        val lat = match.groupValues[1].toDoubleOrNull() ?: return null
-        val lng = match.groupValues[2].toDoubleOrNull() ?: return null
-
-        return if (lat in -90.0..90.0 && lng in -180.0..180.0) {
-            Pair(lat, lng)
-        } else {
-            null
-        }
-    }
-}
-
-/**
- * Reusable Location Picker component for firm creation and editing.
- * Replaces manual latitude/longitude numeric text fields with a user-friendly map-based interface:
- * 1. Visual status card showing current coordinates and "Show on Map" preview.
- * 2. GPS "Use My Current Location" button with runtime permissions.
- * 3. "Open Maps App" launcher for pin dropping and location discovery.
- * 4. Smart parser field for pasting Google Maps links or raw coordinates.
- * 5. Expandable manual coordinate override.
+ * Where a firm is, for the firm form. Every route ends in [onCoordinatesChanged] with six-decimal
+ * strings ([formatCoordinate]):
+ * 1. A map preview of the chosen spot; tapping it opens [MapPickerDialog], a full-screen map whose
+ *    pin the user drags (or drags the map under). The pin's final position is what gets saved.
+ * 2. "Use my current location" (GPS) with the runtime permission request.
+ * 3. Pasting a Google Maps link or raw coordinates.
+ * 4. Typing the numbers by hand.
  */
 @Composable
 fun LocationPicker(
@@ -95,19 +66,21 @@ fun LocationPicker(
     modifier: Modifier = Modifier,
     error: Int? = null,
 ) {
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val c = Aghour.colors
 
     var showManual by rememberSaveable { mutableStateOf(false) }
     var pasteInput by rememberSaveable { mutableStateOf("") }
     var pasteError by rememberSaveable { mutableStateOf(false) }
+    var showMapPicker by rememberSaveable { mutableStateOf(false) }
+    val placeLabel = stringResource(R.string.firm_place_label)
+
     val currentLat = latitude.trim().toDoubleOrNull()
     val currentLng = longitude.trim().toDoubleOrNull()
     val hasValidLocation = currentLat != null && currentLng != null
 
     val currentLocation = rememberCurrentLocation { lat, lng ->
-        onCoordinatesChanged("%.6f".format(java.util.Locale.US, lat), "%.6f".format(java.util.Locale.US, lng))
+        onCoordinatesChanged(formatCoordinate(lat), formatCoordinate(lng))
     }
     val isFetchingLocation = currentLocation.fetching
     val onCurrentLocationClick: () -> Unit = currentLocation.request
@@ -115,10 +88,7 @@ fun LocationPicker(
     val applyPastedText: (String) -> Unit = { text ->
         val parsed = LocationUtils.parseCoordinates(text)
         if (parsed != null) {
-            onCoordinatesChanged(
-                "%.6f".format(java.util.Locale.US, parsed.first),
-                "%.6f".format(java.util.Locale.US, parsed.second),
-            )
+            onCoordinatesChanged(formatCoordinate(parsed.first), formatCoordinate(parsed.second))
             pasteInput = ""
             pasteError = false
             focusManager.clearFocus()
@@ -187,19 +157,16 @@ fun LocationPicker(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Preview on Map Action Button
-                OutlinedButton(
-                    onClick = {
-                        context.openMap(currentLat, currentLng, "مكان المنشأة")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.brand),
-                ) {
-                    Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.preview_on_map), style = MaterialTheme.typography.labelMedium)
-                }
+                // The chosen spot on a map; a tap reopens the picker to move the pin.
+                MapPreview(
+                    latitude = currentLat,
+                    longitude = currentLng,
+                    title = placeLabel,
+                    onOpen = { showMapPicker = true },
+                    height = 150.dp,
+                    actionLabel = stringResource(R.string.edit_on_map),
+                    actionIcon = Icons.Outlined.EditLocationAlt,
+                )
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +188,7 @@ fun LocationPicker(
 
             Spacer(Modifier.height(12.dp))
 
-            // Action Buttons Row: GPS Location & Open External Maps App
+            // Action Buttons Row: GPS location, and the map picker
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -254,13 +221,9 @@ fun LocationPicker(
                     )
                 }
 
-                // Button 2: Open External Map App
+                // Button 2: pick on the map
                 OutlinedButton(
-                    onClick = {
-                        val targetLat = currentLat ?: AGHOUR_DEFAULT_LAT
-                        val targetLng = currentLng ?: AGHOUR_DEFAULT_LNG
-                        context.openMap(targetLat, targetLng, "اختار مكان المنشأة")
-                    },
+                    onClick = { showMapPicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
@@ -382,5 +345,17 @@ fun LocationPicker(
                 color = c.bad,
             )
         }
+    }
+
+    if (showMapPicker) {
+        MapPickerDialog(
+            initialLatitude = currentLat,
+            initialLongitude = currentLng,
+            onConfirm = { lat, lng ->
+                onCoordinatesChanged(formatCoordinate(lat), formatCoordinate(lng))
+                showMapPicker = false
+            },
+            onDismiss = { showMapPicker = false },
+        )
     }
 }
