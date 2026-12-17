@@ -50,6 +50,11 @@ sealed interface CheckoutEvent {
     data class Placed(val trackingToken: String, val restaurantName: String) : CheckoutEvent
     /** DorfSys refused some items: back to the cart, where their lines are marked. */
     data object BackToCart : CheckoutEvent
+    /**
+     * DorfSys refused the account's phone (not an Egyptian mobile): it comes from the Aghour profile,
+     * so the user fixes it there. The error stays on checkout for when they come back.
+     */
+    data object EditPhone : CheckoutEvent
 }
 
 /**
@@ -160,6 +165,7 @@ class CheckoutViewModel(
         checkout.clearPending()
         idempotencyKey = newKey()
         val toCart = result.code == "item_unavailable" || result.code == "invalid_options"
+        val badPhone = result.code == "invalid_request" && PHONE_FIELD in result.fields
         if (toCart) cartStore.flag(result.itemIds)
         _state.update {
             it.copy(
@@ -168,7 +174,11 @@ class CheckoutViewModel(
                 // Shown as is, a refused address or account phone included (DorfSys names the field).
                 error = if (toCart) null else result.message,
                 retryAfterSeconds = result.retryAfterSeconds.takeIf { result.code == "rate_limited" },
-                event = if (toCart) CheckoutEvent.BackToCart else null,
+                event = when {
+                    toCart -> CheckoutEvent.BackToCart
+                    badPhone -> CheckoutEvent.EditPhone
+                    else -> null
+                },
             )
         }
     }
@@ -177,6 +187,7 @@ class CheckoutViewModel(
         /** DorfSys's MaxDeliveryAddressLen, checked here to save a round trip. */
         const val MAX_ADDRESS_LENGTH = 500
         const val IDEMPOTENCY_KEY_FIELD = "Idempotency-Key"
+        const val PHONE_FIELD = "phone"
 
         /** DorfSys accepts 16–128 letters, digits, dashes or underscores; a UUID is 36. */
         fun newKey(): String = UUID.randomUUID().toString()

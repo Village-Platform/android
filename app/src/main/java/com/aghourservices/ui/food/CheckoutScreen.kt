@@ -75,6 +75,7 @@ fun CheckoutScreen(
         when (val event = state.event) {
             is CheckoutEvent.Placed -> onPlaced(event.trackingToken, event.restaurantName)
             CheckoutEvent.BackToCart -> onBackToCart()
+            CheckoutEvent.EditPhone -> onEditProfile()
             null -> return@LaunchedEffect
         }
         vm.eventHandled()
