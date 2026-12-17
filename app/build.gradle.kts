@@ -129,6 +129,9 @@ dependencies {
     // In-app maps (firm page preview, location pickers): OpenStreetMap data through MapLibre,
     // no API key. Tiles and style come from OpenFreeMap (see ui/components/OsmMap.kt).
     implementation(libs.maplibre.android)
+    // Home banner videos: ExoPlayer plays them, ui-compose draws them in Compose.
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui.compose)
     implementation(libs.play.app.update)
     implementation(libs.play.review)
 }

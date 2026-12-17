@@ -19,6 +19,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
+import com.aghourservices.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
@@ -61,19 +82,35 @@ fun bannerTarget(destination: String?): BannerTarget? {
 private const val SLIDE_MS = 5_000L
 
 /**
- * «الإعلانات الرئيسية» at the top of Home: the dashboard's images, sliding on their own every few
- * seconds when there is more than one, with dots. A tap opens the banner's [BannerTarget].
+ * «الإعلانات الرئيسية» at the top of Home: the dashboard's banners, sliding on their own when there
+ * is more than one, with dots. A tap opens the banner's [BannerTarget].
+ *
+ * A banner can be an image or a short video ([BannerVideo]): the video plays on the current page
+ * only, muted, by itself on Wi-Fi and after a tap on the play button on mobile data. A page whose
+ * video is playing moves on when the clip ends rather than after [SLIDE_MS]. The banner's
+ * description, when it has one, is written over the bottom of it.
  */
 @Composable
 fun HomeBannerCarousel(banners: List<HomeBannerDto>, onOpen: (BannerTarget) -> Unit, modifier: Modifier = Modifier) {
     if (banners.isEmpty()) return
     val c = Aghour.colors
+    val context = LocalContext.current
     val pager = rememberPagerState { banners.size }
-    if (banners.size > 1) {
+    val scope = rememberCoroutineScope()
+    // Banners whose video the user started by hand (on mobile data). Kept while Home is alive.
+    var playRequested by rememberSaveable { mutableStateOf(setOf<Long>()) }
+    val autoplay = remember(banners) { banners.associate { it.id to context.mayAutoplayVideo(it.videoUrl) } }
+    fun playsVideo(banner: HomeBannerDto) = !banner.videoUrl.isNullOrBlank() && (autoplay[banner.id] == true || banner.id in playRequested)
+    fun next() {
+        if (banners.size > 1) scope.launch { pager.animateScrollToPage((pager.settledPage + 1) % banners.size) }
+    }
+
+    val current = banners.getOrNull(pager.settledPage)
+    if (banners.size > 1 && current != null && !playsVideo(current)) {
         // Restarts after a swipe, so a banner the user just moved to gets its full time.
         LaunchedEffect(pager.settledPage, banners.size) {
             delay(SLIDE_MS)
-            pager.animateScrollToPage((pager.settledPage + 1) % banners.size)
+            next()
         }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -85,15 +122,55 @@ fun HomeBannerCarousel(banners: List<HomeBannerDto>, onOpen: (BannerTarget) -> U
         ) { page ->
             val banner = banners[page]
             val target = bannerTarget(banner.destination)
+            val video = apiAssetUrl(banner.videoUrl)
+            val description = bannerDescription(banner.description)
             Box(
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(2f)
                     .clip(RoundedCornerShape(16.dp))
                     .then(if (target != null) Modifier.clickable { onOpen(target) } else Modifier)
-                    .semantics { contentDescription = banner.title },
+                    .semantics { contentDescription = listOfNotNull(banner.title, description).joinToString("، ") },
             ) {
-                PhotoOrMark(apiAssetUrl(banner.imageUrl), Modifier.fillMaxSize(), markFraction = 0.3f)
+                val poster: @Composable () -> Unit = {
+                    PhotoOrMark(apiAssetUrl(banner.imageUrl), Modifier.fillMaxSize(), markFraction = 0.3f)
+                }
+                if (video != null && page == pager.settledPage && playsVideo(banner)) {
+                    BannerVideo(url = video, loop = banners.size == 1, onEnded = ::next, modifier = Modifier.fillMaxSize(), poster = poster)
+                } else {
+                    poster()
+                }
+                if (description != null) {
+                    // Text over a photo: fixed white on a dark fade, whatever the app theme.
+                    Text(
+                        description,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
+                            .padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 10.dp),
+                    )
+                }
+                if (video != null && !playsVideo(banner)) {
+                    // On mobile data: the user decides whether to spend data on the clip.
+                    Box(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .clickable(onClickLabel = stringResource(R.string.banner_play_video)) { playRequested = playRequested + banner.id },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.banner_play_video), tint = Color.White)
+                    }
+                }
             }
         }
         if (banners.size > 1) {

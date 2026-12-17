@@ -241,13 +241,15 @@ data class HomeDto(
     @SerialName("emergency_numbers") val emergencyNumbers: List<EmergencyNumberDto> = emptyList(),
 )
 
-/** A main banner (GET home_banners). [destination]: see ui/home/bannerTarget. */
+/** A main banner (GET home_banners). [destination]: see ui/home/bannerTarget; media: ui/home/BannerVideo. */
 @Serializable
 data class HomeBannerDto(
     val id: Long,
     val title: String = "",
     val description: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
+    /** Optional MP4 shown instead of the image (which is then its poster). Servers before it omit it. */
+    @SerialName("video_url") val videoUrl: String? = null,
     val destination: String? = null,
 )
 
