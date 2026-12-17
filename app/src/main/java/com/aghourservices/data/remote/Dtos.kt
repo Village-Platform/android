@@ -621,3 +621,10 @@ data class CommentDto(
 
 @Serializable
 data class CommentRequest(val body: String)
+
+/** POST dorfsys/token: [expiresAt] is ISO 8601 (15 minutes after it was signed). */
+@Serializable
+data class DorfSysTokenDto(
+    val token: String,
+    @SerialName("expires_at") val expiresAt: String,
+)
