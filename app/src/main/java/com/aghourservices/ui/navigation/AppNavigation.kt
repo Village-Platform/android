@@ -389,6 +389,9 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     val pendingAction by container.pendingNotificationAction.collectAsStateWithLifecycle()
     val isNavReady = backStack?.lifecycle?.currentStateAsState()?.value == Lifecycle.State.RESUMED
 
+    // A food push tapped while signed out: after signing in, that order in place of the auth screen.
+    var pendingFoodOrder by rememberSaveable { mutableStateOf<String?>(null) }
+
     LaunchedEffect(pendingAction, isNavReady) {
         val action = pendingAction ?: return@LaunchedEffect
         if (!isNavReady) return@LaunchedEffect
@@ -409,7 +412,10 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
             is NotificationClickAction.OpenFoodOrder -> when {
                 appConfig?.foodOrderingOn == false -> nav.go(NotificationsRoute)
-                user == null -> nav.go(LoginRoute)
+                user == null -> {
+                    pendingFoodOrder = action.trackingToken
+                    nav.go(LoginRoute)
+                }
                 // Already showing that order: refresh it instead of stacking a second copy.
                 destination?.hasRoute<FoodOrderRoute>() == true &&
                     backStack?.toRoute<FoodOrderRoute>()?.trackingToken == action.trackingToken ->
@@ -457,6 +463,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         if (!route.hasRoute<LoginRoute>() && !route.hasRoute<RegisterRoute>()) {
             pendingAdd = null
             pendingCheckout = false
+            pendingFoodOrder = null
         }
     }
     val openAdd: (AddTarget) -> Unit = { target ->
@@ -470,12 +477,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             }
         }
     }
-    /** After login or register: the add screen a guest picked, in place of the auth screen; else back. */
+    /** After login or register: the add screen a guest picked (or checkout, or a pushed order), in place of the auth screen; else back. */
     val afterAuth: () -> Unit = {
         val target: Any? = pendingAdd?.let { name -> AddTarget.entries.firstOrNull { it.name == name }?.route }
             ?: CheckoutRoute.takeIf { pendingCheckout }
+            ?: pendingFoodOrder?.let { FoodOrderRoute(it) }
         pendingAdd = null
         pendingCheckout = false
+        pendingFoodOrder = null
         val authId = nav.currentDestination?.id
         if (target != null && authId != null) {
             nav.navigate(target) { popUpTo(authId) { inclusive = true } }
