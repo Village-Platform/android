@@ -1,5 +1,6 @@
 package com.aghourservices.ui.firms
 
+import com.aghourservices.ui.components.FirmVerifiedBadge
 import com.aghourservices.ui.components.firmShareText
 import com.aghourservices.ui.components.shareSignature
 import com.aghourservices.ui.components.LinkifiedText
@@ -345,7 +346,10 @@ private fun FirmDetailContent(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, modifier = Modifier.asHeading())
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, modifier = Modifier.weight(1f, fill = false).asHeading())
+                            if (firm.verified) FirmVerifiedBadge(size = 22.dp)
+                        }
                         Badge(firm.category.name, BadgeTone.Gray)
                     }
 

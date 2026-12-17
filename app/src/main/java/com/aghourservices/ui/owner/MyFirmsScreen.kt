@@ -1,5 +1,6 @@
 package com.aghourservices.ui.owner
 
+import com.aghourservices.ui.components.FirmVerifiedBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -241,7 +242,10 @@ private fun MyFirmCard(
             IconTile(iconUrl, size = 42.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(firm.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(firm.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (firm.verified) FirmVerifiedBadge(Modifier.padding(start = 4.dp), size = 14.dp)
+                }
                 Text(firm.category.name, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
             }
             Spacer(Modifier.width(8.dp))

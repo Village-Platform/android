@@ -1,5 +1,6 @@
 package com.aghourservices.ui.components
 
+import androidx.compose.material.icons.filled.Verified
 import android.app.Activity
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -241,12 +242,19 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Green, modifier: Modifier = 
 }
 
 /**
- * "موثّق" beside a person's name. Driven only by the API's `verified` flag, which a super admin
- * grants (backend #236).
+ * The gold verified check beside a person's name. Driven only by the API's `verified` flag, which a
+ * super admin grants (backend #236). Read out as «موثّق».
  */
 @Composable
-fun VerifiedBadge(modifier: Modifier = Modifier) {
-    Badge(stringResource(R.string.verified), BadgeTone.Brand, modifier, icon = Icons.Outlined.Verified)
+fun VerifiedBadge(modifier: Modifier = Modifier, size: Dp = 16.dp) = VerifiedIcon(Aghour.colors.gold, modifier, size)
+
+/** The green verified check beside a place's name (FirmDto.verified, granted by super admins). */
+@Composable
+fun FirmVerifiedBadge(modifier: Modifier = Modifier, size: Dp = 16.dp) = VerifiedIcon(Aghour.colors.brand, modifier, size)
+
+@Composable
+private fun VerifiedIcon(tint: Color, modifier: Modifier, size: Dp) {
+    Icon(Icons.Filled.Verified, contentDescription = stringResource(R.string.verified), tint = tint, modifier = modifier.size(size))
 }
 
 @Composable

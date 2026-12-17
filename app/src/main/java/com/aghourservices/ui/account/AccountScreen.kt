@@ -364,7 +364,7 @@ private fun SocialProfile(
             // From GET me's `verified` (a super admin's grant), never from the subscription.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(user.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (user.verified) VerifiedBadge()
+                if (user.verified) VerifiedBadge(size = 22.dp)
             }
             Text("\u2066${user.phone}\u2069", style = MaterialTheme.typography.bodyMedium, color = c.muted)
         }

@@ -60,6 +60,10 @@ interface AghourApi {
     @GET("home")
     suspend fun home(): ItemResponse<HomeDto>
 
+    /** «الإعلانات الرئيسية»: the active main banners, in the dashboard's order. */
+    @GET("home_banners")
+    suspend fun homeBanners(@Query("per_page") perPage: Int = 10): ListResponse<HomeBannerDto>
+
     @GET("firms/{id}")
     suspend fun firm(@Path("id") id: Long): ItemResponse<FirmDto>
 

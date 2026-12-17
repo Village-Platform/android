@@ -1,5 +1,6 @@
 package com.aghourservices.data.repository
 
+import com.aghourservices.data.remote.HomeBannerDto
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ArticleDto
@@ -30,6 +31,10 @@ class CatalogRepository(private val api: AghourApi, private val json: Json, priv
      * the screen built from the older per-section endpoints instead, so the app keeps working against
      * a server deployed before it.
      */
+    /** The main banners; a failure just means none are shown. */
+    suspend fun homeBanners(): ApiResult<List<HomeBannerDto>> =
+        safeApiCall(json) { api.homeBanners().data }
+
     suspend fun home(): ApiResult<HomeDto> =
         safeApiCall(json) { api.home().data }.let { result ->
             if (result is ApiResult.Failure && result.httpStatus == 404) homeFromSections() else result
