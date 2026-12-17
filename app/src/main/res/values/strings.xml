@@ -592,6 +592,7 @@
     <string name="food_pin_remove">شيل المكان</string>
     <string name="food_pin_tap_hint">حرّك الخريطة أو اسحب الدبوس لحد باب البيت</string>
     <string name="food_pin_confirm">تمام</string>
+    <string name="banner_play_video">شغّل الفيديو</string>
     <string name="food_notes">ملاحظات (اختياري)</string>
     <string name="food_notes_hint">مثلاً: من غير بصل</string>
     <string name="food_order_items">الطلب</string>
