@@ -38,8 +38,19 @@ data class AppConfigDto(
     /** The DorfSys server the Food Delivery tab talks to (android#73); null hides the tab. */
     @SerialName("dorfsys_api_url") val dorfsysApiUrl: String? = null,
 ) {
-    /** The Food Delivery tab: the `food_ordering` flag on and a DorfSys server to ask. */
+    /**
+     * Ordering food: the cart, checkout and the user's orders. The `food_ordering` flag on and a
+     * DorfSys server to ask. The server refuses a DorfSys token outside it anyway; this only hides
+     * what would fail.
+     */
     val foodOrderingOn: Boolean get() = features["food_ordering"] == true && !dorfsysApiUrl.isNullOrBlank()
+
+    /**
+     * The Food Delivery tab: restaurants and menus. `food_browsing` shows it without ordering.
+     * Versions before it know only `food_ordering`, which still shows the tab on its own, so the
+     * server keeps that flag meaning "may order" (never widen it to people who should only browse).
+     */
+    val foodTabOn: Boolean get() = foodOrderingOn || (features["food_browsing"] == true && !dorfsysApiUrl.isNullOrBlank())
 }
 
 /** Optional support: where people may send money if they want to (InstaPay, Vodafone Cash). */

@@ -556,6 +556,7 @@
     <string name="food_free_delivery">توصيل مجاني</string>
     <string name="food_menu_empty">المنيو فاضي دلوقتي.</string>
     <string name="food_closed_note">المطعم مقفول دلوقتي. تقدر تتفرج على المنيو، والطلب لما يفتح.</string>
+    <string name="food_ordering_soon_note">الطلب من التطبيق هيفتح قريب. لحد ما يفتح تقدر تتفرج على المنيو والأسعار.</string>
     <string name="food_from_price">من %1$s</string>
     <string name="food_add">ضيف</string>
     <string name="food_add_to_cart">ضيف للسلة · %1$s</string>

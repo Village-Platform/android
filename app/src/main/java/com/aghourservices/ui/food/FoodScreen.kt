@@ -62,7 +62,7 @@ import com.aghourservices.ui.theme.Aghour
 /** The Food Delivery tab: the DorfSys restaurants listed in Aghour, open ones first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FoodScreen(onRestaurant: (FoodRestaurantDto) -> Unit, onCart: () -> Unit) {
+fun FoodScreen(onRestaurant: (FoodRestaurantDto) -> Unit, onCart: (() -> Unit)?) {
     val container = appContainer()
     val vm: FoodViewModel = viewModel { FoodViewModel(container.food) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -85,7 +85,7 @@ fun FoodScreen(onRestaurant: (FoodRestaurantDto) -> Unit, onCart: () -> Unit) {
                 )
                 Text(stringResource(R.string.food_subtitle), color = c.muted, fontSize = 13.sp)
             }
-            CartButton(count = cart?.itemCount ?: 0, onClick = onCart)
+            onCart?.let { CartButton(count = cart?.itemCount ?: 0, onClick = it) }
         }
         PullToRefreshBox(
             isRefreshing = state.refreshing,
