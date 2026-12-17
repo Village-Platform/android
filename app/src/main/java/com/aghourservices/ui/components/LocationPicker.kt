@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aghourservices.R
@@ -203,6 +205,7 @@ fun LocationPicker(
                         contentColor = c.ink,
                     ),
                     enabled = !isFetchingLocation,
+                    contentPadding = LocationButtonPadding,
                 ) {
                     if (isFetchingLocation) {
                         CircularProgressIndicator(
@@ -216,8 +219,9 @@ fun LocationPicker(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.use_current_location),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -227,13 +231,15 @@ fun LocationPicker(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
+                    contentPadding = LocationButtonPadding,
                 ) {
                     Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(16.dp), tint = c.brand)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.open_map_picker),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -359,3 +365,6 @@ fun LocationPicker(
         )
     }
 }
+
+/** Two buttons share one row: the default 24 dp side padding left too little room for the label. */
+private val LocationButtonPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)

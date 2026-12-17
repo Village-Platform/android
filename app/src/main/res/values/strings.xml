@@ -180,8 +180,8 @@
     <string name="firm_location">مكان المنشأة على الخريطة</string>
     <string name="location_not_set">لسه محددتش المكان على الخريطة.</string>
     <string name="location_set">المكان اتحدد على الخريطة</string>
-    <string name="use_current_location">حدد مكاني دلوقتي (GPS)</string>
-    <string name="open_map_picker">افتح الخريطة وحدد المكان</string>
+    <string name="use_current_location">مكاني الحالي</string>
+    <string name="open_map_picker">حدد على الخريطة</string>
     <string name="paste_location_link">الزق لينك أو إحداثيات خرائط جوجل</string>
     <string name="paste_location_placeholder">مثلاً: https://maps.app.goo.gl/… أو 30.360, 31.217</string>
     <string name="manual_coordinates">عدّل الإحداثيات بإيدك</string>
