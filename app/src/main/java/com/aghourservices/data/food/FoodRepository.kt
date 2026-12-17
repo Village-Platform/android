@@ -150,6 +150,10 @@ class FoodRepository(
     suspend fun order(trackingToken: String): ApiResult<FoodOrderDto> =
         authed { api, auth -> api.order(trackingToken, auth) }
 
+    /** The driver's first name and latest position; `404 not_found` once the order is not out for delivery. */
+    suspend fun tracking(trackingToken: String): ApiResult<FoodTrackingDto> =
+        authed { api, auth -> api.tracking(trackingToken, auth).data }
+
     /**
      * Cancels an order that is still `pending`; DorfSys answers `not_cancellable` once the restaurant
      * has moved it on. Public route: the tracking token is the credential, so no DorfSys token goes up.
