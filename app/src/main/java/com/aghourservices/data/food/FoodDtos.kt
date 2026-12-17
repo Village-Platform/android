@@ -149,7 +149,8 @@ data class FoodOrderSummaryDto(
 
 /**
  * GET /aghour/orders/{tracking_token} (and the answer of cancel). [steps] maps a status to the time
- * the order reached it, null when it has not. There is no delivery address: DorfSys hides it here.
+ * the order reached it, null when it has not. The delivery address comes only from the aghour route
+ * (token-gated to the order's own user); the public route hides it, and older DorfSys leaves it out.
  */
 @Serializable
 data class FoodOrderDto(
@@ -165,6 +166,9 @@ data class FoodOrderDto(
     @SerialName("total_cents") val totalCents: Int = 0,
     @SerialName("restaurant_name") val restaurantName: String = "",
     @SerialName("restaurant_phone") val restaurantPhone: String? = null,
+    @SerialName("delivery_address") val deliveryAddress: String? = null,
+    @SerialName("delivery_lat") val deliveryLat: Double? = null,
+    @SerialName("delivery_lng") val deliveryLng: Double? = null,
 ) {
     val isFinal: Boolean get() = FoodOrderStatus.isFinal(status)
 }
