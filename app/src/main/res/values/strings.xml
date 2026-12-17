@@ -645,4 +645,10 @@
     <string name="food_order_not_cancellable">المطعم أكد الطلب خلاص، فمينفعش يتلغي من هنا. اتصل بالمطعم.</string>
     <string name="food_order_not_found">مش لاقيين الطلب ده.</string>
     <string name="food_order_timeline">حالة الطلب</string>
+    <string name="food_driver_on_way">%1$s في الطريق ليك</string>
+    <string name="food_driver_on_way_unnamed">المندوب في الطريق ليك</string>
+    <string name="food_driver_distance_m">على بعد %1$s متر</string>
+    <string name="food_driver_distance_km">على بعد %1$s كيلو</string>
+    <string name="food_driver_stale">آخر مكان من دقايق</string>
+    <string name="food_driver_waiting">مستنيين مكان السواق</string>
 </resources>

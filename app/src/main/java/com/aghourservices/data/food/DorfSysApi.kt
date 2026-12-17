@@ -56,6 +56,13 @@ interface DorfSysApi {
         @Header("Authorization") authorization: String,
     ): FoodOrderDto
 
+    /** The driver of one of the user's orders. 404 at any status but `out_for_delivery`. */
+    @GET("aghour/orders/{token}/tracking")
+    suspend fun tracking(
+        @Path("token") token: String,
+        @Header("Authorization") authorization: String,
+    ): FoodTrackingResponse
+
     /** Public: the tracking token is the credential, so no DorfSys token. 409 `not_cancellable` once past `pending`. */
     @POST("public/orders/{token}/cancel")
     suspend fun cancelOrder(@Path("token") token: String): FoodOrderDto

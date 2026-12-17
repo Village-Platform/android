@@ -117,6 +117,9 @@ private fun OrderBody(order: FoodOrderDto, state: FoodOrderUiState, vm: FoodOrde
     ) {
         ErrorBanner(state.message)
         StatusCard(order)
+        if (order.status == FoodOrderStatus.OUT_FOR_DELIVERY) {
+            DriverMapCard(state.tracking, state.driverPosition, state.driverStale, order.deliveryLat, order.deliveryLng)
+        }
         SurfaceCard(padding = 16.dp) {
             Text(stringResource(R.string.food_order_timeline), color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))

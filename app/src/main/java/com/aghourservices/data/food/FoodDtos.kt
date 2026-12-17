@@ -196,3 +196,28 @@ data class FoodOrderLineOptionDto(
     val name: String = "",
     @SerialName("price_delta_cents") val priceDeltaCents: Int = 0,
 )
+
+/** GET /aghour/orders/{tracking_token}/tracking: only while the order is out for delivery. */
+@Serializable
+data class FoodTrackingResponse(val data: FoodTrackingDto)
+
+@Serializable
+data class FoodTrackingDto(
+    val status: String = "",
+    val driver: FoodDriverDto? = null,
+    /** Null when the driver has sent no fix in the last 5 minutes. */
+    val position: FoodPositionDto? = null,
+    /** Straight line to the delivery pin; null without a pin or a position. */
+    @SerialName("distance_m") val distanceM: Int? = null,
+)
+
+/** First name only: the customer never gets the driver's last name or phone. */
+@Serializable
+data class FoodDriverDto(@SerialName("first_name") val firstName: String? = null)
+
+@Serializable
+data class FoodPositionDto(
+    val lat: Double,
+    val lng: Double,
+    @SerialName("recorded_at") val recordedAt: String? = null,
+)
