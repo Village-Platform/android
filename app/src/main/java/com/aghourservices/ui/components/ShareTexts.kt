@@ -40,7 +40,7 @@ fun firmShareText(
     longitude: Double?,
     signature: String,
 ): String {
-    val map = if (latitude != null && longitude != null) "https://maps.google.com/?q=$latitude,$longitude" else null
+    val map = if (latitude != null && longitude != null) mapShareUrl(latitude, longitude) else null
     val lines = listOf(name, category, address, phone, map).mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }
     return withSignature(lines.joinToString("\n"), signature)
 }

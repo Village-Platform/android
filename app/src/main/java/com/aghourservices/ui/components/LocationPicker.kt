@@ -3,7 +3,6 @@ package com.aghourservices.ui.components
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -28,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.EditLocationAlt
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
@@ -57,47 +57,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import com.aghourservices.BuildConfig
 import com.aghourservices.R
 import com.aghourservices.ui.theme.Aghour
 
 /**
- * Default center coordinates for Aghour Al-Kubra (أجهور الكبرى), Qalyubia, Egypt.
- */
-const val AGHOUR_DEFAULT_LAT = 30.3601
-const val AGHOUR_DEFAULT_LNG = 31.2173
-
-/**
- * Utility for parsing coordinates from text, links, or geo URIs.
- */
-object LocationUtils {
-    // Regex matching latitude and longitude numbers in text or URLs
-    private val COORD_REGEX = Regex("""(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)""")
-
-    fun parseCoordinates(input: String): Pair<Double, Double>? {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return null
-
-        val match = COORD_REGEX.find(trimmed) ?: return null
-        val lat = match.groupValues[1].toDoubleOrNull() ?: return null
-        val lng = match.groupValues[2].toDoubleOrNull() ?: return null
-
-        return if (lat in -90.0..90.0 && lng in -180.0..180.0) {
-            Pair(lat, lng)
-        } else {
-            null
-        }
-    }
-}
-
-/**
- * Reusable Location Picker component for firm creation and editing.
- * Replaces manual latitude/longitude numeric text fields with a user-friendly map-based interface:
- * 1. Visual status card showing current coordinates and "Show on Map" preview.
- * 2. GPS "Use My Current Location" button with runtime permissions.
- * 3. "Open Maps App" launcher for pin dropping and location discovery.
- * 4. Smart parser field for pasting Google Maps links or raw coordinates.
- * 5. Expandable manual coordinate override.
+ * Where a firm is, for the firm form. Every route ends in [onCoordinatesChanged] with six-decimal
+ * strings ([formatCoordinate]):
+ * 1. A map preview of the chosen spot; tapping it opens [MapPickerDialog], a full-screen map whose
+ *    pin the user drags (or drags the map under). The pin's final position is what gets saved.
+ * 2. "Use my current location" (GPS) with the runtime permission request.
+ * 3. Pasting a Google Maps link or raw coordinates.
+ * 4. Typing the numbers by hand.
+ *
+ * Without a Maps key (BuildConfig.MAPS_ENABLED false) there is no in-app map: the map button opens
+ * the phone's maps app instead, and the user pastes the link back (3).
  */
 @SuppressLint("MissingPermission")
 @Composable
@@ -116,6 +90,8 @@ fun LocationPicker(
     var pasteInput by rememberSaveable { mutableStateOf("") }
     var pasteError by rememberSaveable { mutableStateOf(false) }
     var isFetchingLocation by remember { mutableStateOf(false) }
+    var showMapPicker by rememberSaveable { mutableStateOf(false) }
+    val placeLabel = stringResource(R.string.firm_place_label)
 
     val currentLat = latitude.trim().toDoubleOrNull()
     val currentLng = longitude.trim().toDoubleOrNull()
@@ -127,10 +103,7 @@ fun LocationPicker(
             Toast.makeText(context, R.string.location_permission_required, Toast.LENGTH_SHORT).show()
         } else {
             isFetchingLocation = true
-            val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-
-            if (!hasPermission) {
+            if (!context.hasLocationPermission()) {
                 isFetchingLocation = false
                 Toast.makeText(context, R.string.location_permission_required, Toast.LENGTH_SHORT).show()
             } else {
@@ -139,18 +112,12 @@ fun LocationPicker(
                 val bestLast = lastKnownGps ?: lastKnownNet
 
                 if (bestLast != null) {
-                    onCoordinatesChanged(
-                        "%.6f".format(java.util.Locale.US, bestLast.latitude),
-                        "%.6f".format(java.util.Locale.US, bestLast.longitude),
-                    )
+                    onCoordinatesChanged(formatCoordinate(bestLast.latitude), formatCoordinate(bestLast.longitude))
                     isFetchingLocation = false
                 } else {
                     val listener = object : LocationListener {
                         override fun onLocationChanged(loc: Location) {
-                            onCoordinatesChanged(
-                                "%.6f".format(java.util.Locale.US, loc.latitude),
-                                "%.6f".format(java.util.Locale.US, loc.longitude),
-                            )
+                            onCoordinatesChanged(formatCoordinate(loc.latitude), formatCoordinate(loc.longitude))
                             isFetchingLocation = false
                             lm.removeUpdates(this)
                         }
@@ -180,9 +147,7 @@ fun LocationPicker(
     }
 
     val onCurrentLocationClick: () -> Unit = {
-        val hasPermission = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (hasPermission) {
+        if (context.hasLocationPermission()) {
             fetchGpsLocation()
         } else {
             permissionLauncher.launch(
@@ -194,10 +159,7 @@ fun LocationPicker(
     val applyPastedText: (String) -> Unit = { text ->
         val parsed = LocationUtils.parseCoordinates(text)
         if (parsed != null) {
-            onCoordinatesChanged(
-                "%.6f".format(java.util.Locale.US, parsed.first),
-                "%.6f".format(java.util.Locale.US, parsed.second),
-            )
+            onCoordinatesChanged(formatCoordinate(parsed.first), formatCoordinate(parsed.second))
             pasteInput = ""
             pasteError = false
             focusManager.clearFocus()
@@ -266,18 +228,28 @@ fun LocationPicker(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Preview on Map Action Button
-                OutlinedButton(
-                    onClick = {
-                        context.openMap(currentLat, currentLng, "مكان المنشأة")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.brand),
-                ) {
-                    Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.preview_on_map), style = MaterialTheme.typography.labelMedium)
+                if (BuildConfig.MAPS_ENABLED) {
+                    // The chosen spot on a map; a tap reopens the picker to move the pin.
+                    MapPreview(
+                        latitude = currentLat,
+                        longitude = currentLng,
+                        title = placeLabel,
+                        onOpen = { showMapPicker = true },
+                        height = 150.dp,
+                        actionLabel = stringResource(R.string.edit_on_map),
+                        actionIcon = Icons.Outlined.EditLocationAlt,
+                    )
+                } else {
+                    OutlinedButton(
+                        onClick = { context.openMap(currentLat, currentLng, placeLabel) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.brand),
+                    ) {
+                        Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.preview_on_map), style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             } else {
                 Row(
@@ -300,7 +272,7 @@ fun LocationPicker(
 
             Spacer(Modifier.height(12.dp))
 
-            // Action Buttons Row: GPS Location & Open External Maps App
+            // Action Buttons Row: GPS location, and the map (in-app picker, or the maps app without a key)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -333,12 +305,14 @@ fun LocationPicker(
                     )
                 }
 
-                // Button 2: Open External Map App
+                // Button 2: pick on the map
                 OutlinedButton(
                     onClick = {
-                        val targetLat = currentLat ?: AGHOUR_DEFAULT_LAT
-                        val targetLng = currentLng ?: AGHOUR_DEFAULT_LNG
-                        context.openMap(targetLat, targetLng, "اختار مكان المنشأة")
+                        if (BuildConfig.MAPS_ENABLED) {
+                            showMapPicker = true
+                        } else {
+                            context.openMap(currentLat ?: AGHOUR_DEFAULT_LAT, currentLng ?: AGHOUR_DEFAULT_LNG, placeLabel)
+                        }
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
@@ -461,5 +435,17 @@ fun LocationPicker(
                 color = c.bad,
             )
         }
+    }
+
+    if (showMapPicker && BuildConfig.MAPS_ENABLED) {
+        MapPickerDialog(
+            initialLatitude = currentLat,
+            initialLongitude = currentLng,
+            onConfirm = { lat, lng ->
+                onCoordinatesChanged(formatCoordinate(lat), formatCoordinate(lng))
+                showMapPicker = false
+            },
+            onDismiss = { showMapPicker = false },
+        )
     }
 }

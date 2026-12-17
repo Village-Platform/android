@@ -124,6 +124,11 @@ ViewModel.
   `Badge`, `Segmented`, `SectionHeader`, `FilterChipsRow`, `SearchPill`, `FormField`, `ErrorBanner`,
   `MessageBox`, `SkeletonRows`, `FirmRow`, `NewsRow`, `IconTile`, `CheckLine`, `Chevron`, and the `Context.openDialer/openWhatsApp/
   openMap/shareText/copyToClipboard` intent helpers.
+- **Maps:** open a location only with `context.openMap(lat, lng, label, MapMode.Place | Directions)`;
+  map URIs are built in one place (`mapIntentSpec` / `mapShareUrl` in `Intents.kt`), never in a screen.
+  To let the user choose a location, use `LocationPicker` (it opens `MapPickerDialog`, a draggable pin,
+  when `BuildConfig.MAPS_ENABLED`; without `MAPS_API_KEY` in `local.properties` it falls back to the
+  maps app + paste a link).
 - Lists that page follow the Explore pattern: `canLoadMore` on the state, `loadMore()` on the VM,
   triggered from the scroll position.
 

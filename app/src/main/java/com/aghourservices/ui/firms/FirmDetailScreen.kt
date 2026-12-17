@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 import com.aghourservices.ui.components.Badge
 import com.aghourservices.ui.components.Chevron
+import com.aghourservices.ui.components.MapMode
 import com.aghourservices.ui.components.MapPreview
 import com.aghourservices.ui.components.UserAvatar
 import com.aghourservices.ui.components.BadgeTone
@@ -386,7 +387,7 @@ private fun FirmDetailContent(
                         ) {
                             if (lat != null && lng != null) {
                                 analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Map))
-                                context.openMap(lat, lng, firm.name)
+                                context.openMap(lat, lng, firm.name, MapMode.Directions)
                             }
                         }
                     }

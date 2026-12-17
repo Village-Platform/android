@@ -190,6 +190,11 @@
     <string name="location_permission_required">لازم تسمح بإذن الموقع عشان نحدد مكانك.</string>
     <string name="fetching_location">بنحدد مكانك…</string>
     <string name="invalid_location_pasted">معرفناش نطلّع الإحداثيات. اتأكد إن اللينك أو النص صح.</string>
+    <string name="firm_place_label">مكان المنشأة</string>
+    <string name="edit_on_map">عدّل على الخريطة</string>
+    <string name="map_picker_title">حدد مكان المنشأة</string>
+    <string name="map_picker_hint">حرّك الخريطة أو اسحب الدبوس لحد المكان المظبوط</string>
+    <string name="map_picker_confirm">ثبّت المكان ده</string>
 
     <!-- FCM & Notifications / Topics -->
     <string name="notification_channel_name">إشعارات أجهور الكبرى</string>

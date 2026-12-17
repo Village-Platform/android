@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -46,13 +47,22 @@ import com.google.maps.android.compose.rememberCameraPositionState
 /**
  * A firm's location as a small Google map with a pin. Lite mode: a static map image rather than an
  * interactive map, which scrolls smoothly inside a page and costs far less memory. Any tap opens
- * the location in the phone's maps app ([onOpen]).
+ * the location in the phone's maps app ([onOpen]); the firm form passes its own action instead.
  *
  * Without a Maps key (BuildConfig.MAPS_ENABLED false, e.g. a local build) it shows a plain card with
  * the same action, so the page never shows a grey, broken map.
  */
 @Composable
-fun MapPreview(latitude: Double, longitude: Double, title: String, onOpen: () -> Unit, modifier: Modifier = Modifier, height: Dp = 170.dp) {
+fun MapPreview(
+    latitude: Double,
+    longitude: Double,
+    title: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 170.dp,
+    actionLabel: String = stringResource(R.string.open_in_maps),
+    actionIcon: ImageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+) {
     val c = Aghour.colors
     val shape = RoundedCornerShape(18.dp)
     Box(modifier.fillMaxWidth().height(height).clip(shape).border(1.dp, c.line, shape)) {
@@ -87,9 +97,9 @@ fun MapPreview(latitude: Double, longitude: Double, title: String, onOpen: () ->
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = c.brand, modifier = Modifier.size(16.dp))
+            Icon(actionIcon, contentDescription = null, tint = c.brand, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(5.dp))
-            Text(stringResource(R.string.open_in_maps), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink)
+            Text(actionLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink)
         }
     }
 }
