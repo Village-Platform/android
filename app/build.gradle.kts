@@ -42,13 +42,6 @@ android {
         versionCode = 56
         versionName = "10.0.2"
 
-        // Google Maps SDK key (Maps on the firm page). In local.properties, never in git. Android
-        // keys ship inside the APK by design: restrict it in Google Cloud to this app's package +
-        // signing SHA-1 and to "Maps SDK for Android" only. Without it the firm page shows the
-        // plain "open in maps" card instead of a map.
-        val mapsApiKey = localProperties.getProperty("MAPS_API_KEY", "")
-        manifestPlaceholders["mapsApiKey"] = mapsApiKey
-        buildConfigField("boolean", "MAPS_ENABLED", "${mapsApiKey.isNotBlank()}")
     }
 
     signingConfigs {
@@ -133,8 +126,9 @@ dependencies {
     // Category icon images from the API (memory + disk cache, honours the server's Cache-Control).
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    // Map preview on the firm page (brings in play-services-maps).
-    implementation(libs.maps.compose)
+    // In-app maps (firm page preview, location pickers): OpenStreetMap data through MapLibre,
+    // no API key. Tiles and style come from OpenFreeMap (see ui/components/OsmMap.kt).
+    implementation(libs.maplibre.android)
     implementation(libs.play.app.update)
     implementation(libs.play.review)
 }

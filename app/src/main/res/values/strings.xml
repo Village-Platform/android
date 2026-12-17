@@ -182,7 +182,6 @@
     <string name="location_set">المكان اتحدد على الخريطة</string>
     <string name="use_current_location">حدد مكاني دلوقتي (GPS)</string>
     <string name="open_map_picker">افتح الخريطة وحدد المكان</string>
-    <string name="preview_on_map">شوفه على الخريطة</string>
     <string name="paste_location_link">الزق لينك أو إحداثيات خرائط جوجل</string>
     <string name="paste_location_placeholder">مثلاً: https://maps.app.goo.gl/… أو 30.360, 31.217</string>
     <string name="manual_coordinates">عدّل الإحداثيات بإيدك</string>
@@ -195,6 +194,8 @@
     <string name="map_picker_title">حدد مكان المنشأة</string>
     <string name="map_picker_hint">حرّك الخريطة أو اسحب الدبوس لحد المكان المظبوط</string>
     <string name="map_picker_confirm">ثبّت المكان ده</string>
+    <string name="map_picker_pin">الدبوس: اسحبه لحد المكان</string>
+    <string name="map_attribution" translatable="false">© OpenStreetMap contributors</string>
 
     <!-- FCM & Notifications / Topics -->
     <string name="notification_channel_name">إشعارات أجهور الكبرى</string>
@@ -589,7 +590,7 @@
     <string name="food_my_location">موقعي الحالي</string>
     <string name="food_pick_on_map">حدد على الخريطة</string>
     <string name="food_pin_remove">شيل المكان</string>
-    <string name="food_pin_tap_hint">دوس على مكانك في الخريطة</string>
+    <string name="food_pin_tap_hint">حرّك الخريطة أو اسحب الدبوس لحد باب البيت</string>
     <string name="food_pin_confirm">تمام</string>
     <string name="food_notes">ملاحظات (اختياري)</string>
     <string name="food_notes_hint">مثلاً: من غير بصل</string>

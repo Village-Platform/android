@@ -32,22 +32,20 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.aghourservices.BuildConfig
 import com.aghourservices.R
 import com.aghourservices.ui.theme.Aghour
 
@@ -59,9 +57,6 @@ import com.aghourservices.ui.theme.Aghour
  * 2. "Use my current location" (GPS) with the runtime permission request.
  * 3. Pasting a Google Maps link or raw coordinates.
  * 4. Typing the numbers by hand.
- *
- * Without a Maps key (BuildConfig.MAPS_ENABLED false) there is no in-app map: the map button opens
- * the phone's maps app instead, and the user pastes the link back (3).
  */
 @Composable
 fun LocationPicker(
@@ -71,7 +66,6 @@ fun LocationPicker(
     modifier: Modifier = Modifier,
     error: Int? = null,
 ) {
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val c = Aghour.colors
 
@@ -163,29 +157,16 @@ fun LocationPicker(
 
                 Spacer(Modifier.height(10.dp))
 
-                if (BuildConfig.MAPS_ENABLED) {
-                    // The chosen spot on a map; a tap reopens the picker to move the pin.
-                    MapPreview(
-                        latitude = currentLat,
-                        longitude = currentLng,
-                        title = placeLabel,
-                        onOpen = { showMapPicker = true },
-                        height = 150.dp,
-                        actionLabel = stringResource(R.string.edit_on_map),
-                        actionIcon = Icons.Outlined.EditLocationAlt,
-                    )
-                } else {
-                    OutlinedButton(
-                        onClick = { context.openMap(currentLat, currentLng, placeLabel) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.brand),
-                    ) {
-                        Icon(Icons.Outlined.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.preview_on_map), style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                // The chosen spot on a map; a tap reopens the picker to move the pin.
+                MapPreview(
+                    latitude = currentLat,
+                    longitude = currentLng,
+                    title = placeLabel,
+                    onOpen = { showMapPicker = true },
+                    height = 150.dp,
+                    actionLabel = stringResource(R.string.edit_on_map),
+                    actionIcon = Icons.Outlined.EditLocationAlt,
+                )
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -207,7 +188,7 @@ fun LocationPicker(
 
             Spacer(Modifier.height(12.dp))
 
-            // Action Buttons Row: GPS location, and the map (in-app picker, or the maps app without a key)
+            // Action Buttons Row: GPS location, and the map picker
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -242,13 +223,7 @@ fun LocationPicker(
 
                 // Button 2: pick on the map
                 OutlinedButton(
-                    onClick = {
-                        if (BuildConfig.MAPS_ENABLED) {
-                            showMapPicker = true
-                        } else {
-                            context.openMap(currentLat ?: AGHOUR_DEFAULT_LAT, currentLng ?: AGHOUR_DEFAULT_LNG, placeLabel)
-                        }
-                    },
+                    onClick = { showMapPicker = true },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = c.ink),
@@ -372,7 +347,7 @@ fun LocationPicker(
         }
     }
 
-    if (showMapPicker && BuildConfig.MAPS_ENABLED) {
+    if (showMapPicker) {
         MapPickerDialog(
             initialLatitude = currentLat,
             initialLongitude = currentLng,

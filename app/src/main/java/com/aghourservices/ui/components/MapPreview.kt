@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,37 +21,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aghourservices.BuildConfig
+import androidx.compose.ui.unit.sp
 import com.aghourservices.R
 import com.aghourservices.ui.theme.Aghour
-import com.google.android.gms.maps.GoogleMapOptions
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapType
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
-import com.google.maps.android.compose.rememberCameraPositionState
 
 /**
- * A firm's location as a small Google map with a pin. Lite mode: a static map image rather than an
- * interactive map, which scrolls smoothly inside a page and costs far less memory. Any tap opens
- * the location in the phone's maps app ([onOpen]); the firm form passes its own action instead.
- *
- * Without a Maps key (BuildConfig.MAPS_ENABLED false, e.g. a local build) it shows a plain card with
- * the same action, so the page never shows a grey, broken map.
+ * A place's location as a small OpenStreetMap image with a pin (see [OsmSnapshot]). Any tap runs
+ * [onOpen]: the firm page opens the phone's maps app, the firm form reopens the map picker.
+ * While the image renders, or with no network, a plain tinted card with the pin shows instead.
  */
 @Composable
 fun MapPreview(
@@ -65,28 +54,25 @@ fun MapPreview(
 ) {
     val c = Aghour.colors
     val shape = RoundedCornerShape(18.dp)
-    Box(modifier.fillMaxWidth().height(height).clip(shape).border(1.dp, c.line, shape)) {
-        if (BuildConfig.MAPS_ENABLED) {
-            val position = remember(latitude, longitude) { LatLng(latitude, longitude) }
-            val camera = rememberCameraPositionState { this.position = CameraPosition.fromLatLngZoom(position, 16f) }
-            GoogleMap(
-                modifier = Modifier.fillMaxSize(),
-                cameraPositionState = camera,
-                googleMapOptionsFactory = { GoogleMapOptions().liteMode(true).mapToolbarEnabled(false) },
-                properties = MapProperties(mapType = MapType.NORMAL, isMyLocationEnabled = false),
-                uiSettings = MapUiSettings(zoomControlsEnabled = false, mapToolbarEnabled = false, scrollGesturesEnabled = false, zoomGesturesEnabled = false),
-                onMapClick = { onOpen() },
-            ) {
-                Marker(state = remember(position) { MarkerState(position) }, title = title, onClick = { onOpen(); true })
-            }
-        } else {
-            Box(
-                Modifier.fillMaxSize().background(c.primary.copy(alpha = 0.08f)).clickable(onClick = onOpen),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.LocationOn, contentDescription = null, tint = MapPin, modifier = Modifier.size(40.dp))
-            }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(shape)
+            .border(1.dp, c.line, shape)
+            .clickable(onClick = onOpen)
+            .semantics { contentDescription = title },
+    ) {
+        OsmSnapshot(latitude, longitude, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().background(c.primary.copy(alpha = 0.08f)))
         }
+        // The pin's tip sits on the point: the glyph's tip is near its bottom edge.
+        Icon(
+            Icons.Filled.LocationOn,
+            contentDescription = null,
+            tint = MapPin,
+            modifier = Modifier.align(Alignment.Center).offset(y = -PreviewPinSize * PIN_TIP_FROM_CENTER).size(PreviewPinSize),
+        )
         Row(
             Modifier
                 .align(Alignment.BottomStart)
@@ -101,7 +87,26 @@ fun MapPreview(
             Spacer(Modifier.width(5.dp))
             Text(actionLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink)
         }
+        MapAttribution(Modifier.align(Alignment.TopEnd))
     }
 }
 
-private val MapPin = Color(0xFFD1242F)
+/** "© OpenStreetMap contributors": the ODbL licence requires it wherever the map shows. */
+@Composable
+internal fun MapAttribution(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.map_attribution),
+        fontSize = 9.sp,
+        color = Color(0xFF333333),
+        modifier = modifier
+            .background(Color.White.copy(alpha = 0.75f), RoundedCornerShape(bottomStart = 6.dp))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+    )
+}
+
+/** Map pins are red on every theme, like the maps people know; the map tiles are light in both. */
+internal val MapPin = Color(0xFFD1242F)
+private val PreviewPinSize = 36.dp
+
+/** LocationOn's tip is at 22/24 of the glyph: that far below the icon's centre. */
+internal const val PIN_TIP_FROM_CENTER = 22f / 24f - 0.5f
