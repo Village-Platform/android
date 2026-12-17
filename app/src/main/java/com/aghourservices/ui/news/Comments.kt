@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -207,36 +208,46 @@ private fun CommentRow(comment: CommentDto, busy: Boolean, onEdit: () -> Unit, o
     val c = Aghour.colors
     val author = comment.author
     val name = author?.name ?: stringResource(R.string.comment_removed_user)
-    Row(verticalAlignment = Alignment.Top) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape)
-                .then(if (author != null) Modifier.clickable { onOpenProfile(author.id) } else Modifier),
-        ) { UserAvatar(name, author?.avatarUrl, size = 36.dp) }
-        Spacer(Modifier.width(8.dp))
-        Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(c.surface2).padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = c.ink)
-                if (author?.verified == true) VerifiedBadge(Modifier.padding(start = 4.dp))
-            }
-            LinkifiedText(comment.body, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp), color = c.ink)
-            Row {
-                Text(relativeTime(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
-                if (comment.edited) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.comment_edited), style = MaterialTheme.typography.labelSmall, color = c.muted)
+    // A full-width card: header (avatar, name, time, ⋮ at the top end), then the body.
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface2)
+            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(36.dp).clip(CircleShape)
+                    .then(if (author != null) Modifier.clickable { onOpenProfile(author.id) } else Modifier),
+            ) { UserAvatar(name, author?.avatarUrl, size = 36.dp) }
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = c.ink)
+                    if (author?.verified == true) VerifiedBadge(Modifier.padding(start = 4.dp))
+                }
+                Row {
+                    Text(relativeTime(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
+                    if (comment.edited) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.comment_edited), style = MaterialTheme.typography.labelSmall, color = c.muted)
+                    }
                 }
             }
+            // Edit for its author, delete for its author or a reviewer: the server's `can`.
+            OwnerItemMenu(
+                description = stringResource(R.string.comment),
+                deleteTitle = stringResource(R.string.comment_delete_title),
+                deleteBody = stringResource(R.string.comment_delete_body),
+                onEdit = if (comment.can?.update == true) onEdit else null,
+                onDelete = if (comment.can?.destroy == true) onDelete else null,
+                enabled = !busy,
+            )
         }
-        // Edit for its author, delete for its author or a reviewer: the server's `can`.
-        OwnerItemMenu(
-            description = stringResource(R.string.comment),
-            deleteTitle = stringResource(R.string.comment_delete_title),
-            deleteBody = stringResource(R.string.comment_delete_body),
-            onEdit = if (comment.can?.update == true) onEdit else null,
-            onDelete = if (comment.can?.destroy == true) onDelete else null,
-            enabled = !busy,
+        Spacer(Modifier.height(8.dp))
+        LinkifiedText(
+            comment.body,
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+            color = c.ink,
+            modifier = Modifier.padding(end = 8.dp),
         )
     }
 }
