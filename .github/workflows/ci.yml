@@ -31,8 +31,12 @@ jobs:
           java-version: 17
 
       # Sets ANDROID_HOME and accepts the SDK licences, so AGP can download platform 37 if the
-      # runner image does not have it yet.
+      # runner image does not have it yet. Its default package list includes the long-retired `tools`
+      # package, which cmdline-tools 16 no longer offers ("Failed to find package 'tools'"): ask
+      # only for platform-tools.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       # Caches the Gradle distribution, dependencies and build cache between runs, and checks the
       # wrapper jar against Gradle's published checksums.

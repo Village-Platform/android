@@ -105,7 +105,7 @@ class AppContainer(context: Context) {
     val admin = AdminRepository(api, json, analytics)
     val marketplace = MarketplaceRepository(api, json, offlineDir = java.io.File(context.filesDir, "market"))
     /** Dashboard-set values: feature flags, support accounts, contact links, minimum app version. */
-    val appConfig = AppConfigStore(context, api, json, appScope)
+    val appConfig = AppConfigStore(context, api, json, appScope, session.token)
     val rating = RatePrompter(context, appScope)
     /** DorfSys, for the Food Delivery tab: its own HTTP client, at the server app_config names. */
     private val dorfsysTokens = DorfSysTokenProvider(api, json)
