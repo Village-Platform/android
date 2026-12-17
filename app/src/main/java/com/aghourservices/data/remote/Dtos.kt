@@ -131,6 +131,10 @@ data class FirmDto(
     /** Ready to show, Egyptian Arabic: "مفتوح · يقفل ١٢ بالليل", "مقفول · يفتح ١٠ الصبح", or the firm's note. */
     @SerialName("status_text") val statusText: String? = null,
     @SerialName("is_featured") val isFeatured: Boolean = false,
+    /** The green verified badge, granted by super admins; false on older API versions. */
+    val verified: Boolean = false,
+    /** Shown first in its category as an ad (the server orders it): tagged «إعلان». */
+    val advertised: Boolean = false,
     /** The owner's public card; null for staff-owned directory entries and on older API versions. */
     val owner: PublicUserDto? = null,
     /** Saved to the signed-in user's favorites (server-side; false for guests). */
@@ -235,6 +239,16 @@ data class HomeDto(
     @SerialName("new_in_market") val newInMarket: List<HomeListingDto> = emptyList(),
     @SerialName("featured_businesses") val featuredBusinesses: List<FirmDto> = emptyList(),
     @SerialName("emergency_numbers") val emergencyNumbers: List<EmergencyNumberDto> = emptyList(),
+)
+
+/** A main banner (GET home_banners). [destination]: see ui/home/bannerTarget. */
+@Serializable
+data class HomeBannerDto(
+    val id: Long,
+    val title: String = "",
+    val description: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val destination: String? = null,
 )
 
 @Serializable

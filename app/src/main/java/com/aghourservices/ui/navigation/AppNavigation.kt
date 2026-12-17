@@ -1,5 +1,6 @@
 package com.aghourservices.ui.navigation
 
+import com.aghourservices.ui.home.BannerTarget
 import com.aghourservices.ui.support.SupportPromptSheet
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
@@ -531,6 +532,18 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onAddFirm = { openAdd(AddTarget.Firm) },
                     onEmergencyDirectory = { nav.go(emergencyContactsDirectoryRoute()) },
                     onSupport = if (supportOn) ({ nav.go(SupportRoute) }) else null,
+                    onBanner = { target ->
+                        when (target) {
+                            is BannerTarget.Web -> context.openLink(target.url)
+                            is BannerTarget.Firm -> nav.go(FirmRoute(target.id))
+                            is BannerTarget.Article -> nav.go(ArticleRoute(target.id))
+                            is BannerTarget.Listing -> nav.go(ListingRoute(target.id))
+                            is BannerTarget.Category -> {
+                                container.exploreRequest.value = ExploreRequest(categoryId = target.id)
+                                nav.navigateToTab(ExploreRoute)
+                            }
+                        }
+                    },
                 )
             }
             composable<EmergencyContactsRoute> { entry ->

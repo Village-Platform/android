@@ -252,7 +252,7 @@ private fun ProfileHeader(profile: PublicUserDto, onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(profile.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (profile.verified) VerifiedBadge()
+                if (profile.verified) VerifiedBadge(size = 22.dp)
             }
             profile.joinedAt?.let { Text(stringResource(R.string.joined_on, formatDate(it)), style = MaterialTheme.typography.bodyMedium, color = c.muted) }
             Spacer(Modifier.height(12.dp))

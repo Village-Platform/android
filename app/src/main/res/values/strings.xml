@@ -468,6 +468,8 @@
     <string name="no_public_posts">مفيش منشورات</string>
     <!-- Granted by a super admin (backend #236), not by a subscription. -->
     <string name="verified">موثّق</string>
+    <!-- A firm the server put first in its category because it has an active ad. -->
+    <string name="ad_tag">إعلان</string>
 
     <!-- Favorites, reactions and comments (server-side) -->
     <plurals name="comments_count">
