@@ -67,6 +67,12 @@ in the `ListResponse<T>` / `ItemResponse<T>` / `DataList<T>` envelopes. `Json` i
 `AuthInterceptor` attaches the bearer token and `Accept-Language: ar`, and clears the session on
 401. Token + user + welcome flag persist in DataStore via `SessionStore`.
 
+**DorfSys (Food Delivery, `data/food/`)** is a second server with its own OkHttp/Retrofit client in
+`FoodRepository`: no `AuthInterceptor`, never send the Aghour token there. Its base URL comes from
+`app_config.dorfsys_api_url` and can change at runtime. The client keeps an HTTP disk cache, so
+`ETag`/`If-None-Match` and an offline copy (`only-if-cached`) come from OkHttp, not app code.
+`CartStore` keeps the cart in DataStore: one restaurant at a time, at most 30 items (DorfSys's limit).
+
 ### Feature flags
 
 `data/config/FeatureFlags.kt` reads `GET app_config` (flags toggled in the admin dashboard at
@@ -75,6 +81,8 @@ answer in DataStore. Features **fail closed**: a fresh install with no network, 
 does not send, means off. `plansEnabled` is `null` while loading — hide entry points, but only close
 an open screen on `false`. The flag is read once in `AppNavigation`, which passes `null` callbacks
 (`onPlans`, `onPayments`, `onAddFirm`) to screens; screens never read flags themselves.
+The Food Delivery tab needs both the `food_ordering` flag and `dorfsys_api_url`
+(`AppConfigDto.foodOrderingOn`); turning it off while a food screen is open sends the user Home.
 
 ## Navigation
 

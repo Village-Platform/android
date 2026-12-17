@@ -98,7 +98,8 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 
 ## Navigation
 
-- Bottom tabs: الرئيسية، استكشف، الأخبار، حسابي. Each tab keeps its state; Back from a tab returns to Home.
+- Bottom tabs: الرئيسية، استكشف، الأخبار، حسابي, plus توصيل أكل while food ordering is on. Each tab keeps its state; Back from a tab returns to Home.
+- If food ordering is turned off while a food screen is open, the app returns to Home.
 - Welcome is shown once on first launch, on top of the app (not in the back stack).
 - Login/Register return to the screen that asked for them (e.g. Plans → Login → back to Plans).
 - `nav.go()` / `nav.back()` ignore taps while a screen is still animating, so double taps cannot
@@ -123,6 +124,7 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 | Pay                                                 | InstaPay / Vodafone Cash account with copy button, transfer reference → sends the request                                                                                                                                                                                                                                       |
 | Profile                                             | Subscription progress (days left) or "subscribe now", menu, logout with confirmation                                                                                                                                                                                                                                            |
 | Notifications                                       | All / unread chips, unread rows tinted gold, mark one or all as read                                                                                                                                                                                                                                                            |
+| Food Delivery (توصيل أكل)                           | Shown only when the `food_ordering` flag is on and `app_config` sends `dorfsys_api_url`. Restaurant list (open first, pull-to-refresh, offline copy), menu with category chips (read-only while the restaurant is closed), item sheet with sizes and extras (required / up to N, live price), cart with quantities, fees and an estimated total |
 | Appearance (dialog from حسابي)                      | Light / dark / follow the phone                                                                                                                                                                                                                                                                                                 |
 | Payments / My firms / My articles / Change password | From the profile menu. My firms and My articles list the user's own submissions in every state (pending, rejected, draft, scheduled, published) with a status badge                                                                                                                                                             |
 | Firm form                                           | Any signed-in user: create from the + button or the profile, edit from their own firm's page (which also has delete with confirmation). New and edited firms go to review                                                                                                                                                       |

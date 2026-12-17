@@ -518,4 +518,45 @@
     <string name="force_update_title">لازم تحدّث التطبيق</string>
     <string name="force_update_body">النسخة اللي عندك قديمة ومش هتشتغل كويس. حدّثها من جوجل بلاي عشان تكمّل.</string>
     <string name="force_update_button">حدّث من جوجل بلاي</string>
+
+    <!-- Food Delivery (DorfSys restaurants, android#73) -->
+    <string name="tab_food">توصيل أكل</string>
+    <string name="food_title">توصيل أكل</string>
+    <string name="food_subtitle">اطلب من مطاعم أجهور لحد باب البيت</string>
+    <string name="food_open">مفتوح</string>
+    <string name="food_closed">مقفول دلوقتي</string>
+    <string name="food_empty">مفيش مطاعم بتوصّل دلوقتي. ارجع بعد شوية.</string>
+    <string name="food_offline">مفيش إنترنت. ده آخر اللي اتحمّل.</string>
+    <string name="food_delivery_fee">التوصيل %1$s</string>
+    <string name="food_free_delivery">توصيل مجاني</string>
+    <string name="food_menu_empty">المنيو فاضي دلوقتي.</string>
+    <string name="food_closed_note">المطعم مقفول دلوقتي. تقدر تتفرج على المنيو، والطلب لما يفتح.</string>
+    <string name="food_from_price">من %1$s</string>
+    <string name="food_add">ضيف</string>
+    <string name="food_add_to_cart">ضيف للسلة · %1$s</string>
+    <string name="food_added">اتضاف للسلة</string>
+    <string name="food_choose_size">اختار الحجم</string>
+    <string name="food_required">مطلوب</string>
+    <string name="food_optional">اختياري</string>
+    <string name="food_pick_one">اختار واحد</string>
+    <string name="food_pick_up_to">اختار لحد %1$d</string>
+    <string name="food_cart">السلة</string>
+    <string name="food_view_cart">شوف السلة</string>
+    <string name="food_cart_description">السلة، فيها %1$d</string>
+    <string name="food_cart_empty">السلة فاضية. اختار مطعم وضيف اللي نفسك فيه.</string>
+    <string name="food_cart_from">من %1$s</string>
+    <string name="food_subtotal">الأصناف</string>
+    <string name="food_delivery">التوصيل</string>
+    <string name="food_service">الخدمة</string>
+    <string name="food_total">الإجمالي</string>
+    <string name="food_total_note">الإجمالي تقريبي، والمطعم بيأكد السعر النهائي.</string>
+    <string name="food_clear_cart">فضّي السلة</string>
+    <string name="food_increase">زوّد واحد</string>
+    <string name="food_decrease">قلّل واحد</string>
+    <string name="food_quantity">الكمية %1$d</string>
+    <string name="food_other_restaurant_title">تبدأ سلة جديدة؟</string>
+    <string name="food_other_restaurant_body">السلة فيها أكل من %1$s. السلة بتاخد مطعم واحد بس، فلو كمّلت هنفضّيها ونضيف ده.</string>
+    <string name="food_other_restaurant_confirm">فضّيها وضيف</string>
+    <string name="food_cart_full">السلة فيها أكتر عدد ممكن (%1$d صنف).</string>
+    <string name="food_back_to_menu">ارجع للمنيو</string>
 </resources>

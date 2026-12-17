@@ -3,6 +3,8 @@ package com.aghourservices.di
 import android.content.Context
 import com.aghourservices.BuildConfig
 import com.aghourservices.data.config.AppConfigStore
+import com.aghourservices.data.food.CartStore
+import com.aghourservices.data.food.FoodRepository
 import com.aghourservices.data.favorites.LegacyFavorites
 import com.aghourservices.data.rating.RatePrompter
 import com.aghourservices.data.repository.EngagementRepository
@@ -100,6 +102,10 @@ class AppContainer(context: Context) {
     /** Dashboard-set values: feature flags, support accounts, contact links, minimum app version. */
     val appConfig = AppConfigStore(context, api, json, appScope)
     val rating = RatePrompter(context, appScope)
+    /** DorfSys, for the Food Delivery tab: its own HTTP client, at the server app_config names. */
+    val food = FoodRepository(json, java.io.File(context.cacheDir, "dorfsys")) { appConfig.config.value?.dorfsysApiUrl }
+    /** The food cart, kept on disk. */
+    val cart = CartStore(context, json, appScope)
     /** Favorites, reactions and comments (server-side; this run's changes shared across screens). */
     val engagement = EngagementRepository(api, json)
     private val legacyFavorites = LegacyFavorites(context, json)
