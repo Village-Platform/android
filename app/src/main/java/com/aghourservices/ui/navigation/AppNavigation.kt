@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Restaurant
 import com.aghourservices.ui.food.CartScreen
 import com.aghourservices.ui.food.CheckoutScreen
 import com.aghourservices.ui.food.FoodOrderScreen
+import com.aghourservices.ui.food.FoodOrdersScreen
 import com.aghourservices.ui.food.FoodScreen
 import com.aghourservices.ui.food.MenuScreen
 import androidx.compose.material3.BottomSheetDefaults
@@ -190,9 +191,12 @@ data object CartRoute
 /** Signed-in users only: a guest goes through LoginRoute first (pendingCheckout). */
 @Serializable
 data object CheckoutRoute
-/** An order just placed (android#74); the live status screen comes with android#75. */
+/** One order's live status: opened after checkout, from "طلباتي", or from a push. [restaurantName] titles it until it loads. */
 @Serializable
-data class FoodOrderRoute(val trackingToken: String, val restaurantName: String)
+data class FoodOrderRoute(val trackingToken: String, val restaurantName: String? = null)
+/** "طلباتي": the user's food orders, newest first. */
+@Serializable
+data object FoodOrdersRoute
 @Serializable
 /** [categoryKey]: a section key from the server (e.g. "critical") to scroll to; null = the top. */
 data class EmergencyContactsRoute(val categoryKey: String? = null)
@@ -403,6 +407,15 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             NotificationClickAction.OpenNotifications -> nav.go(NotificationsRoute)
             is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
             NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
+            is NotificationClickAction.OpenFoodOrder -> when {
+                appConfig?.foodOrderingOn == false -> nav.go(NotificationsRoute)
+                user == null -> nav.go(LoginRoute)
+                // Already showing that order: refresh it instead of stacking a second copy.
+                destination?.hasRoute<FoodOrderRoute>() == true &&
+                    backStack?.toRoute<FoodOrderRoute>()?.trackingToken == action.trackingToken ->
+                    container.foodOrderUpdates.tryEmit(action.trackingToken)
+                else -> nav.go(FoodOrderRoute(action.trackingToken))
+            }
         }
     }
     // Food Delivery turned off in the dashboard while one of its screens is open: back to Home.
@@ -411,13 +424,17 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         val d = destination ?: return@LaunchedEffect
         val config = appConfig ?: return@LaunchedEffect
         val onFood = d.hasRoute<FoodRoute>() || d.hasRoute<FoodMenuRoute>() || d.hasRoute<CartRoute>() ||
-            d.hasRoute<CheckoutRoute>() || d.hasRoute<FoodOrderRoute>()
+            d.hasRoute<CheckoutRoute>() || d.hasRoute<FoodOrderRoute>() || d.hasRoute<FoodOrdersRoute>()
         if (!config.foodOrderingOn && onFood && isNavReady) nav.navigateToTab(HomeRoute)
     }
     // Signed out on checkout (or the session expired: a 401 clears it): back to the cart, which
     // offers to sign in again. Ordering needs an account.
+    // The order screens need the DorfSys token too, which is an account's.
     LaunchedEffect(user, destination?.route, isNavReady) {
-        if (user == null && isNavReady && destination?.hasRoute<CheckoutRoute>() == true) nav.back()
+        val d = destination
+        if (user == null && isNavReady && d != null &&
+            (d.hasRoute<CheckoutRoute>() || d.hasRoute<FoodOrderRoute>() || d.hasRoute<FoodOrdersRoute>())
+        ) nav.back()
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
@@ -634,7 +651,12 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     trackingToken = route.trackingToken,
                     restaurantName = route.restaurantName,
                     onBack = { nav.back() },
-                    onRestaurants = { nav.navigateToTab(FoodRoute) },
+                )
+            }
+            composable<FoodOrdersRoute> {
+                FoodOrdersScreen(
+                    onBack = { nav.back() },
+                    onOrder = { nav.go(FoodOrderRoute(it.trackingToken, it.restaurantName)) },
                 )
             }
             composable<NewsRoute> {
@@ -677,6 +699,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
                     onMyListings = { nav.go(MyListingsRoute) },
+                    onMyOrders = if (foodOn) ({ nav.go(FoodOrdersRoute) }) else null,
                     onFavorites = { nav.go(FavoritesRoute()) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
@@ -787,6 +810,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             NotificationClickAction.OpenNotifications -> {}
                             is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
                             NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
+                            is NotificationClickAction.OpenFoodOrder -> nav.go(FoodOrderRoute(action.trackingToken))
                         }
                     },
                 )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AddBusiness
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AddCircleOutline
@@ -190,6 +191,8 @@ fun AccountScreen(
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
     onMyListings: () -> Unit,
+    /** null while food ordering is off: the row is hidden. */
+    onMyOrders: (() -> Unit)?,
     onFavorites: () -> Unit,
     onDeleteAccount: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
@@ -248,6 +251,7 @@ fun AccountScreen(
     if (showSettings && current != null) {
         SettingsSheet(
             onDismiss = { showSettings = false },
+            onMyOrders = onMyOrders?.let { open -> { showSettings = false; open() } },
             onMyListings = { showSettings = false; onMyListings() },
             onFavorites = { showSettings = false; onFavorites() },
             onNotifications = { showSettings = false; onNotifications() },
@@ -546,6 +550,7 @@ private fun EmptyTab(message: Int) {
 @Composable
 private fun SettingsSheet(
     onDismiss: () -> Unit,
+    onMyOrders: (() -> Unit)?,
     onMyListings: () -> Unit,
     onFavorites: () -> Unit,
     onNotifications: () -> Unit,
@@ -560,6 +565,7 @@ private fun SettingsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface) {
         Column(Modifier.padding(bottom = 16.dp)) {
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleMedium, color = c.ink, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            onMyOrders?.let { MenuRow(Icons.AutoMirrored.Outlined.ReceiptLong, stringResource(R.string.food_my_orders), null, it) }
             MenuRow(Icons.Outlined.ShoppingBag, stringResource(R.string.market_my_listings), null, onMyListings)
             MenuRow(Icons.Outlined.FavoriteBorder, stringResource(R.string.favorites_title), null, onFavorites)
             HorizontalDivider(color = c.line, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
