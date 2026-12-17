@@ -40,6 +40,12 @@ class AghourMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        // An order's status changed: tell an open order screen now, before the early return below.
+        if (message.data["screen"] == "food_order") {
+            message.data["id"]?.takeIf { it.isNotBlank() }?.let { token ->
+                (applicationContext as? AghourApp)?.container?.foodOrderUpdates?.tryEmit(token)
+            }
+        }
         val title = message.notification?.title ?: message.data["title"] ?: getString(R.string.app_name)
         val body = message.notification?.body ?: message.data["body"] ?: return
         val imageUrl = message.notification?.imageUrl?.toString()

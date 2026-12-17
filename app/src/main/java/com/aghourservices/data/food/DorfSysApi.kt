@@ -5,6 +5,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * The DorfSys routes the Food Delivery tab uses, relative to `dorfsys_api_url` from app_config.
@@ -40,4 +41,22 @@ interface DorfSysApi {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: FoodOrderRequest,
     ): FoodOrderPlacedDto
+
+    /** The user's orders, newest first, 20 a page; [before] is the previous page's `next_before`. Never cached (`no-store`). */
+    @GET("aghour/me/orders")
+    suspend fun myOrders(
+        @Header("Authorization") authorization: String,
+        @Query("before") before: String? = null,
+    ): FoodMyOrdersResponse
+
+    /** One of the user's orders; another user's token answers 404. */
+    @GET("aghour/orders/{token}")
+    suspend fun order(
+        @Path("token") token: String,
+        @Header("Authorization") authorization: String,
+    ): FoodOrderDto
+
+    /** Public: the tracking token is the credential, so no DorfSys token. 409 `not_cancellable` once past `pending`. */
+    @POST("public/orders/{token}/cancel")
+    suspend fun cancelOrder(@Path("token") token: String): FoodOrderDto
 }

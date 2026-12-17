@@ -109,3 +109,86 @@ data class FoodOrderPlacedDto(
     @SerialName("tracking_token") val trackingToken: String,
     @SerialName("status_url") val statusUrl: String? = null,
 )
+
+/** The statuses DorfSys gives an order. Kept as strings, not an enum: one the app does not know must not break decoding. */
+object FoodOrderStatus {
+    const val PENDING = "pending"
+    const val RECEIVED = "received"
+    const val PREPARING = "preparing"
+    const val READY = "ready"
+    const val OUT_FOR_DELIVERY = "out_for_delivery"
+    const val DELIVERED = "delivered"
+    const val CANCELLED = "cancelled"
+
+    /** The happy path in timeline order; `cancelled` is a branch off it, not a step. */
+    val STEPS = listOf(PENDING, RECEIVED, PREPARING, READY, OUT_FOR_DELIVERY, DELIVERED)
+
+    /** Nothing changes after these two, so polling stops. */
+    fun isFinal(status: String) = status == DELIVERED || status == CANCELLED
+}
+
+/** GET /aghour/me/orders: one page, newest first. [nextBefore] is the cursor for the next page, null at the end. */
+@Serializable
+data class FoodMyOrdersResponse(
+    val orders: List<FoodOrderSummaryDto> = emptyList(),
+    @SerialName("next_before") val nextBefore: String? = null,
+)
+
+@Serializable
+data class FoodOrderSummaryDto(
+    @SerialName("tracking_token") val trackingToken: String,
+    @SerialName("restaurant_slug") val restaurantSlug: String = "",
+    @SerialName("restaurant_name") val restaurantName: String = "",
+    val status: String = "",
+    @SerialName("cancel_reason") val cancelReason: String? = null,
+    @SerialName("total_cents") val totalCents: Int = 0,
+    @SerialName("created_at") val createdAt: String? = null,
+) {
+    val isFinal: Boolean get() = FoodOrderStatus.isFinal(status)
+}
+
+/**
+ * GET /aghour/orders/{tracking_token} (and the answer of cancel). [steps] maps a status to the time
+ * the order reached it, null when it has not. There is no delivery address: DorfSys hides it here.
+ */
+@Serializable
+data class FoodOrderDto(
+    val status: String = "",
+    @SerialName("cancel_reason") val cancelReason: String? = null,
+    @SerialName("restaurant_slug") val restaurantSlug: String = "",
+    @SerialName("created_at") val createdAt: String? = null,
+    val steps: Map<String, String?> = emptyMap(),
+    val items: List<FoodOrderLineDto> = emptyList(),
+    @SerialName("subtotal_cents") val subtotalCents: Int = 0,
+    @SerialName("delivery_fee_cents") val deliveryFeeCents: Int = 0,
+    @SerialName("service_fee_cents") val serviceFeeCents: Int = 0,
+    @SerialName("total_cents") val totalCents: Int = 0,
+    @SerialName("restaurant_name") val restaurantName: String = "",
+    @SerialName("restaurant_phone") val restaurantPhone: String? = null,
+) {
+    val isFinal: Boolean get() = FoodOrderStatus.isFinal(status)
+}
+
+@Serializable
+data class FoodOrderLineDto(
+    val name: String = "",
+    val quantity: Int = 1,
+    @SerialName("unit_price_cents") val unitPriceCents: Int = 0,
+    val variant: FoodOrderLineVariantDto? = null,
+    val options: List<FoodOrderLineOptionDto> = emptyList(),
+)
+
+@Serializable
+data class FoodOrderLineVariantDto(
+    val name: String = "",
+    @SerialName("name_ar") val nameAr: String = "",
+) {
+    val displayName: String get() = nameAr.ifBlank { name }
+}
+
+@Serializable
+data class FoodOrderLineOptionDto(
+    @SerialName("group_name") val groupName: String = "",
+    val name: String = "",
+    @SerialName("price_delta_cents") val priceDeltaCents: Int = 0,
+)

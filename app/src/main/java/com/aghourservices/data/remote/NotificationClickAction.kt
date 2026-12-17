@@ -15,6 +15,8 @@ sealed interface NotificationClickAction {
     data class OpenListing(val listingId: Long) : NotificationClickAction
     /** Anything else about the user's own listing (rejected, expiring, expired): "my listings". */
     data object OpenMyListings : NotificationClickAction
+    /** A food order changed status: its status screen. [trackingToken] is a string, not a number. */
+    data class OpenFoodOrder(val trackingToken: String) : NotificationClickAction
 }
 
 /** Parses server destination (screen + id) or falls back to notification kind. */
@@ -33,6 +35,8 @@ fun parseNotificationAction(
             // The kind travels with inbox rows, and with pushes once the server adds it to their data.
             "my_listing" -> if (kind == "listing_approved" && id != null) NotificationClickAction.OpenListing(id)
             else NotificationClickAction.OpenMyListings
+            "food_order" -> rawId?.takeIf { it.isNotBlank() }?.let { NotificationClickAction.OpenFoodOrder(it) }
+                ?: NotificationClickAction.OpenNotifications
             else -> NotificationClickAction.OpenNotifications
         }
     }

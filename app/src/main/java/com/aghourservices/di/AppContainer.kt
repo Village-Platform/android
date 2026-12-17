@@ -110,6 +110,11 @@ class AppContainer(context: Context) {
     /** DorfSys, for the Food Delivery tab: its own HTTP client, at the server app_config names. */
     private val dorfsysTokens = DorfSysTokenProvider(api, json)
     val food = FoodRepository(json, java.io.File(context.cacheDir, "dorfsys"), dorfsysTokens) { appConfig.config.value?.dorfsysApiUrl }
+    /**
+     * Tracking tokens a push just reported a change for (`food_order`), so an open order screen
+     * refreshes at once instead of waiting for its next poll. Dropped when nobody is listening.
+     */
+    val foodOrderUpdates = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
     /** The food cart, kept on disk. */
     val cart = CartStore(context, json, appScope)
     /** The last delivery address, for the next checkout. */

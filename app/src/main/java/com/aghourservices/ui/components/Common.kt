@@ -2,6 +2,7 @@ package com.aghourservices.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DeliveryDining
 import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Notifications
@@ -21,8 +22,10 @@ import com.aghourservices.data.remote.ListingStatus
 import com.aghourservices.data.remote.PriceType
 import java.util.Locale
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
@@ -32,6 +35,18 @@ private fun parse(iso: String?): OffsetDateTime? = iso?.let { runCatching { Offs
 
 /** Rails sends ISO-8601 with offset, e.g. 2026-10-24T19:00:00.000+03:00 */
 fun formatDate(iso: String?): String = parse(iso)?.format(DateFormat) ?: ""
+
+/**
+ * "٧:٤٥ م" for a moment of an order's timeline, in the device's zone; one that is not today gets
+ * the short date first ("١٢ ديسمبر ٧:٤٥ م").
+ */
+fun formatClock(iso: String?): String {
+    val time = parse(iso)?.atZoneSameInstant(ZoneId.systemDefault()) ?: return ""
+    val locale = Locale.forLanguageTag("ar")
+    val clock = time.format(DateTimeFormatter.ofPattern("h:mm a", locale))
+    if (time.toLocalDate() == LocalDate.now(time.zone)) return clock
+    return time.format(DateTimeFormatter.ofPattern("d MMM", locale)) + " " + clock
+}
 
 /** "من ساعتين", "من يوم", "من ٣ أيام"… (Egyptian colloquial); falls back to the date after a month. */
 fun relativeTime(iso: String?): String {
@@ -208,6 +223,7 @@ fun firmIconUrl(firm: FirmDto, categories: List<CategoryDto>): String? =
 
 /** Icon for a notification row, from the server's `kind` (unknown kinds get a bell). */
 fun notificationIcon(kind: String): ImageVector = when {
+    "food" in kind -> Icons.Outlined.DeliveryDining
     "listing" in kind -> Icons.Outlined.ShoppingBag
     "firm" in kind -> Icons.Outlined.Storefront
     "article" in kind || "news" in kind -> Icons.Outlined.Newspaper

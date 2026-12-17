@@ -140,6 +140,47 @@ class FoodRepository(
     }
 
     /**
+     * The user's orders, newest first. These routes answer `Cache-Control: private, no-store`, so the
+     * HTTP disk cache never keeps them: personal data stays off the disk and a status is never stale.
+     */
+    suspend fun myOrders(before: String? = null): ApiResult<FoodMyOrdersResponse> =
+        authed { api, auth -> api.myOrders(auth, before) }
+
+    /** One order by its tracking token (a token that is not the user's is `not_found`). Not cached, like [myOrders]. */
+    suspend fun order(trackingToken: String): ApiResult<FoodOrderDto> =
+        authed { api, auth -> api.order(trackingToken, auth) }
+
+    /**
+     * Cancels an order that is still `pending`; DorfSys answers `not_cancellable` once the restaurant
+     * has moved it on. Public route: the tracking token is the credential, so no DorfSys token goes up.
+     */
+    suspend fun cancelOrder(trackingToken: String): ApiResult<FoodOrderDto> {
+        val api = api() ?: return ApiResult.Failure(NOT_CONFIGURED)
+        return safeApiCall(json) { api.cancelOrder(trackingToken) }
+    }
+
+    /**
+     * A call that needs the DorfSys token. A `401 unauthorized` (stale or rotated token) gets a fresh
+     * token and one more try, the same rule [placeOrder] follows.
+     */
+    private suspend fun <T> authed(call: suspend (DorfSysApi, String) -> T): ApiResult<T> {
+        val api = api() ?: return ApiResult.Failure(NOT_CONFIGURED)
+        repeat(2) { attempt ->
+            val token = when (val t = tokens.token()) {
+                is ApiResult.Success -> t.data
+                is ApiResult.Failure -> return t
+            }
+            val result = safeApiCall(json) { call(api, "Bearer $token") }
+            if (result is ApiResult.Failure && result.code == CODE_UNAUTHORIZED && attempt == 0) {
+                tokens.invalidate()
+            } else {
+                return result
+            }
+        }
+        error("unreachable: the second attempt always returns")
+    }
+
+    /**
      * Asks the network (revalidating when [fresh]); if there is no answer at all, the copy on disk,
      * however old, as [Loaded.offline]. A server error is shown as is, never hidden behind a stale copy.
      */
@@ -162,6 +203,10 @@ class FoodRepository(
         const val CODE_UNAUTHORIZED = "unauthorized"
     }
 }
+
+/** DorfSys error codes the order screen branches on. */
+const val CODE_NOT_CANCELLABLE = "not_cancellable"
+const val CODE_NOT_FOUND = "not_found"
 
 /** What placing an order came to. */
 sealed interface PlaceOrderResult {
