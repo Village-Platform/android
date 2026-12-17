@@ -196,10 +196,7 @@
     <string name="map_picker_confirm">ثبّت المكان ده</string>
     <string name="map_picker_pin">الدبوس: اسحبه لحد المكان</string>
     <string name="map_attribution" translatable="false">© OpenStreetMap contributors</string>
-    <string name="map_attribution_esri" translatable="false">Powered by Esri · Esri, Maxar, Earthstar Geographics</string>
     <string name="map_style_streets">شوارع</string>
-    <string name="map_style_satellite">قمر صناعي</string>
-    <string name="map_style_hybrid">قمر صناعي بالأسماء</string>
     <string name="map_style_light">فاتح</string>
     <string name="map_style_dark">ليلي</string>
     <string name="map_style_pick">شكل الخريطة</string>

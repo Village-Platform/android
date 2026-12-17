@@ -31,8 +31,8 @@ import org.maplibre.android.snapshotter.MapSnapshotter
 
 /*
  * In-app maps are drawn by MapLibre Native. Their look comes from a style document ([MapStyle]):
- * OpenStreetMap data from OpenFreeMap (free, no key), or Esri satellite imagery with an ArcGIS key.
- * Every map needs its credits visible (OSM's ODbL licence, Esri's terms): MapLibre's "i" button on
+ * OpenStreetMap data from OpenFreeMap (free, no key). Every map needs its credits visible
+ * (OSM's ODbL licence): MapLibre's "i" button on
  * the live map, [MapAttribution] on the still image.
  */
 

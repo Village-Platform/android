@@ -13,38 +13,32 @@ import org.junit.Test
 class MapStylesTest {
 
     @Test
-    fun satelliteModesNeedTheArcgisKey() {
-        assertEquals(listOf(MapStyle.Streets, MapStyle.Light, MapStyle.Dark), availableMapStyles(arcgisKey = ""))
-        assertEquals(
-            listOf(MapStyle.Streets, MapStyle.Satellite, MapStyle.Hybrid, MapStyle.Light, MapStyle.Dark),
-            availableMapStyles(arcgisKey = "AAPK123"),
-        )
+    fun everyStyleIsOpenStreetMapWithoutAKey() {
+        assertEquals(listOf(MapStyle.Streets, MapStyle.Light, MapStyle.Dark), MapStyle.entries)
     }
 
     @Test
-    fun openStreetMapStylesComeFromOpenFreeMap() {
-        assertEquals("https://tiles.openfreemap.org/styles/liberty", mapStyleUrl(MapStyle.Streets, ""))
-        assertEquals("https://tiles.openfreemap.org/styles/positron", mapStyleUrl(MapStyle.Light, ""))
-        assertEquals("https://tiles.openfreemap.org/styles/dark", mapStyleUrl(MapStyle.Dark, ""))
+    fun stylesComeFromOpenFreeMapByDefault() {
+        assertEquals("https://tiles.openfreemap.org/styles/liberty", mapStyleUrl(MapStyle.Streets))
+        assertEquals("https://tiles.openfreemap.org/styles/positron", mapStyleUrl(MapStyle.Light))
+        assertEquals("https://tiles.openfreemap.org/styles/dark", mapStyleUrl(MapStyle.Dark))
     }
 
     @Test
-    fun esriStylesCarryTheKeyAndArabicLabels() {
-        val base = "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis"
-        assertEquals("$base/imagery/standard?token=AAPK123", mapStyleUrl(MapStyle.Satellite, "AAPK123"))
-        assertEquals("$base/imagery?token=AAPK123&language=ar", mapStyleUrl(MapStyle.Hybrid, "AAPK123"))
-        assertEquals("$base/imagery/standard?token=a%2Bb%2Fc%3D", mapStyleUrl(MapStyle.Satellite, "a+b/c="))
-        assertNull(mapStyleUrl(MapStyle.Satellite, ""))
-        assertNull(mapStyleUrl(MapStyle.Hybrid, "  "))
+    fun theStylesServerCanBeReplaced() {
+        assertEquals("https://maps.example.org/styles/liberty", mapStyleUrl(MapStyle.Streets, "https://maps.example.org/styles"))
+        assertEquals("https://maps.example.org/styles/dark", mapStyleUrl(MapStyle.Dark, "https://maps.example.org/styles/"))
     }
 
     @Test
-    fun savedChoiceFallsBackWhenItIsNotAvailable() {
-        assertEquals(MapStyle.Hybrid, resolveMapStyle("Hybrid", arcgisKey = "k", darkTheme = false))
-        assertEquals(MapStyle.Streets, resolveMapStyle("Hybrid", arcgisKey = "", darkTheme = false))
-        assertEquals(MapStyle.Dark, resolveMapStyle(null, arcgisKey = "", darkTheme = true))
-        assertEquals(MapStyle.Streets, resolveMapStyle("NoSuchStyle", arcgisKey = "", darkTheme = false))
-        assertEquals(MapStyle.Light, resolveMapStyle("Light", arcgisKey = "", darkTheme = true))
+    fun savedChoiceFallsBackWhenItIsNotAStyle() {
+        assertEquals(MapStyle.Light, resolveMapStyle("Light", darkTheme = true))
+        assertEquals(MapStyle.Dark, resolveMapStyle(null, darkTheme = true))
+        assertEquals(MapStyle.Streets, resolveMapStyle(null, darkTheme = false))
+        // Satellite / Hybrid were ArcGIS modes and are gone.
+        assertEquals(MapStyle.Streets, resolveMapStyle("Satellite", darkTheme = false))
+        assertEquals(MapStyle.Dark, resolveMapStyle("Hybrid", darkTheme = true))
+        assertEquals(MapStyle.Streets, resolveMapStyle("NoSuchStyle", darkTheme = false))
     }
 
     private val style = """

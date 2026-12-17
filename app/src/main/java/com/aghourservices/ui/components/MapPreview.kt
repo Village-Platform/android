@@ -89,15 +89,15 @@ fun MapPreview(
             Spacer(Modifier.width(5.dp))
             Text(actionLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink)
         }
-        MapAttribution(style, Modifier.align(Alignment.TopEnd))
+        MapAttribution(Modifier.align(Alignment.TopEnd))
     }
 }
 
-/** The map's credits (OpenStreetMap's ODbL licence, Esri's terms): required wherever it shows. */
+/** The map's credits (OpenStreetMap's ODbL licence): required wherever it shows. */
 @Composable
-internal fun MapAttribution(style: MapStyle, modifier: Modifier = Modifier) {
+internal fun MapAttribution(modifier: Modifier = Modifier) {
     Text(
-        stringResource(style.attribution),
+        stringResource(R.string.map_attribution),
         fontSize = 9.sp,
         color = Color(0xFF333333),
         modifier = modifier

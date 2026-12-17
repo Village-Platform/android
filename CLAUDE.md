@@ -129,9 +129,10 @@ ViewModel.
   (`mapIntentSpec` / `mapShareUrl` in `Intents.kt`), never in a screen. In-app maps are MapLibre
   (`OsmMap.kt`): `MapPreview` for a still map, `MapPickerDialog` (drag the map or the pin) whenever the
   user chooses a location — `LocationPicker` in the firm form, the delivery pin at checkout. Looks come
-  from `MapStyle` (`MapStyles.kt`): Streets / Light / Dark are OpenFreeMap (no key, labels rewritten to
-  Arabic); Satellite / Hybrid are Esri and appear only with `ARCGIS_API_KEY` in `local.properties`.
-  The user's pick is saved in `SettingsStore` and shared by every map. Keep the attribution visible.
+  from `MapStyle` (`MapStyles.kt`): Streets / Light / Dark, all OpenStreetMap from OpenFreeMap (no key,
+  labels rewritten to Arabic, server set by `AGHOUR_MAP_STYLES_URL`). No ArcGIS or other keyed map
+  service. The user's pick is saved in `SettingsStore` and shared by every map. Keep the OSM
+  attribution visible.
 - Lists that page follow the Explore pattern: `canLoadMore` on the state, `loadMore()` on the VM,
   triggered from the scroll position.
 

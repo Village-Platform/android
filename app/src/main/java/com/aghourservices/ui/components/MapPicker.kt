@@ -207,7 +207,7 @@ private fun MapPickerContent(
                     Icon(Icons.Outlined.Layers, contentDescription = stringResource(R.string.map_style_pick), tint = c.brand)
                 }
                 DropdownMenu(expanded = stylesOpen, onDismissRequest = { stylesOpen = false }, containerColor = c.surface) {
-                    availableMapStyles().forEach { style ->
+                    MapStyle.entries.forEach { style ->
                         val selected = style == styleChoice.style
                         DropdownMenuItem(
                             text = { Text(stringResource(style.label), color = c.ink, fontWeight = if (selected) FontWeight.Bold else null) },

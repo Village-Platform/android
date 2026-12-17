@@ -4,10 +4,8 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Satellite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,52 +27,38 @@ import org.maplibre.android.maps.Style
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The looks a map can take. Streets, Light and Dark are OpenStreetMap data from OpenFreeMap (no key).
- * Satellite and Hybrid (satellite + roads and names) are Esri World Imagery through the ArcGIS
- * Basemap Styles service, which needs ARCGIS_API_KEY in local.properties; without it they are hidden.
+ * The looks a map can take, all OpenStreetMap data drawn from OpenFreeMap styles (free, no key).
+ * Credit "© OpenStreetMap contributors" ([R.string.map_attribution]) wherever a map shows.
  */
-enum class MapStyle(@StringRes val label: Int, val icon: ImageVector, internal val esri: Boolean) {
-    Streets(R.string.map_style_streets, Icons.Outlined.Map, esri = false),
-    Satellite(R.string.map_style_satellite, Icons.Outlined.Satellite, esri = true),
-    Hybrid(R.string.map_style_hybrid, Icons.Outlined.Layers, esri = true),
-    Light(R.string.map_style_light, Icons.Outlined.LightMode, esri = false),
-    Dark(R.string.map_style_dark, Icons.Outlined.DarkMode, esri = false),
-    ;
-
-    /** Who must be credited wherever this map shows (licence terms of OSM / Esri). */
-    @get:StringRes val attribution: Int get() = if (esri) R.string.map_attribution_esri else R.string.map_attribution
+enum class MapStyle(@StringRes val label: Int, val icon: ImageVector) {
+    Streets(R.string.map_style_streets, Icons.Outlined.Map),
+    Light(R.string.map_style_light, Icons.Outlined.LightMode),
+    Dark(R.string.map_style_dark, Icons.Outlined.DarkMode),
 }
 
-private const val OPENFREEMAP = "https://tiles.openfreemap.org/styles"
-private const val ARCGIS_STYLES = "https://basemapstyles-api.arcgis.com/arcgis/rest/services/styles/v2/styles/arcgis"
-
-/** The styles this build can show, in menu order. */
-fun availableMapStyles(arcgisKey: String = BuildConfig.ARCGIS_API_KEY): List<MapStyle> =
-    MapStyle.entries.filter { !it.esri || arcgisKey.isNotBlank() }
-
-/** The style document's URL, or null for an Esri style when there is no key. */
-internal fun mapStyleUrl(style: MapStyle, arcgisKey: String): String? {
-    val token by lazy { URLEncoder.encode(arcgisKey.trim(), Charsets.UTF_8.name()) }
+/**
+ * The style document's URL. [stylesUrl] is the folder of OpenFreeMap-compatible styles
+ * (`AGHOUR_MAP_STYLES_URL` in gradle.properties, OpenFreeMap's public server by default), so a
+ * self-hosted copy can take over without a code change.
+ */
+internal fun mapStyleUrl(style: MapStyle, stylesUrl: String = BuildConfig.MAP_STYLES_URL): String {
+    val base = stylesUrl.trimEnd('/')
     return when (style) {
-        MapStyle.Streets -> "$OPENFREEMAP/liberty"
-        MapStyle.Light -> "$OPENFREEMAP/positron"
-        MapStyle.Dark -> "$OPENFREEMAP/dark"
-        MapStyle.Satellite -> if (arcgisKey.isBlank()) null else "$ARCGIS_STYLES/imagery/standard?token=$token"
-        // Esri translates its own labels.
-        MapStyle.Hybrid -> if (arcgisKey.isBlank()) null else "$ARCGIS_STYLES/imagery?token=$token&language=ar"
+        MapStyle.Streets -> "$base/liberty"
+        MapStyle.Light -> "$base/positron"
+        MapStyle.Dark -> "$base/dark"
     }
 }
 
 /**
- * The saved choice ([MapStyle.name]) if this build can show it; otherwise the default, which
- * follows the app's theme so a dark app doesn't flash a white map.
+ * The saved choice ([MapStyle.name]) if it is still a style; otherwise the default, which follows
+ * the app's theme so a dark app doesn't flash a white map.
  */
-fun resolveMapStyle(saved: String?, arcgisKey: String = BuildConfig.ARCGIS_API_KEY, darkTheme: Boolean): MapStyle =
-    availableMapStyles(arcgisKey).firstOrNull { it.name == saved }
+fun resolveMapStyle(saved: String?, darkTheme: Boolean): MapStyle =
+    MapStyle.entries.firstOrNull { it.name == saved }
         ?: if (darkTheme) MapStyle.Dark else MapStyle.Streets
 
 private val ArabicFirst = buildJsonArray {
@@ -119,15 +103,13 @@ internal fun withArabicLabels(styleJson: String, brightText: Boolean = false): S
 /**
  * Loads a style for MapLibre. OpenFreeMap styles are fetched once, relabelled in Arabic, and kept
  * in memory and on disk, so the map still opens offline (MapLibre caches the tiles themselves).
- * Esri styles load straight from their URL. If nothing is cached and the fetch fails, the plain
- * style URL is used and MapLibre retries on its own.
+ * If nothing is cached and the fetch fails, the plain style URL is used and MapLibre retries on its own.
  */
 internal object MapStyleLoader {
     private val memory = ConcurrentHashMap<MapStyle, String>()
 
     suspend fun builder(context: Context, style: MapStyle): Style.Builder {
-        val url = mapStyleUrl(style, BuildConfig.ARCGIS_API_KEY) ?: mapStyleUrl(MapStyle.Streets, "")!!
-        if (style.esri) return Style.Builder().fromUri(url)
+        val url = mapStyleUrl(style)
         val json = memory[style] ?: withContext(Dispatchers.IO) {
             val file = File(context.cacheDir, "map-style-${style.name.lowercase()}.json")
             val fresh = runCatching { download(url) }.getOrNull()?.let { withArabicLabels(it, brightText = style == MapStyle.Dark) }
