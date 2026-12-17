@@ -116,7 +116,8 @@ class ArticleFormViewModel(
     fun submit() {
         val s = _state.value
         if (s.submitting) return
-        val titleError = if (s.title.isBlank()) R.string.error_required else null
+        // The title is optional: the feed leads with the text when there is none.
+        val titleError: Int? = null
         val bodyError = if (s.body.isBlank()) R.string.error_required else null
         if (titleError != null || bodyError != null) {
             _state.update { it.copy(titleError = titleError, bodyError = bodyError) }

@@ -80,6 +80,15 @@ import com.aghourservices.ui.components.kindLabel
 import com.aghourservices.ui.components.kindTone
 import com.aghourservices.ui.components.shareText
 import com.aghourservices.ui.theme.Aghour
+import com.aghourservices.data.repository.FavoriteKind
+import com.aghourservices.ui.components.EngagementCounts
+import com.aghourservices.ui.components.PostActionBar
+import com.aghourservices.ui.components.Reaction
+import com.aghourservices.ui.components.displayTitle
+import com.aghourservices.ui.components.rememberEngagementActions
+import com.aghourservices.ui.components.withLiveEngagement
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.focus.FocusRequester
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,9 +97,14 @@ fun NewsScreen(
     onOpenProfile: (Long) -> Unit,
     access: ContentAccess = ContentAccess.Guest,
     onEditArticle: (ArticleDto) -> Unit = {},
+    /** Opens the article at its comments. */
+    onComments: (ArticleDto) -> Unit = onArticleClick,
+    onLogin: () -> Unit = {},
     bottomClearance: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val container = appContainer()
+    val actions = rememberEngagementActions(onLogin)
+    val signedIn = container.auth.currentUser.collectAsStateWithLifecycle().value != null
     val vm: NewsViewModel = viewModel { NewsViewModel(container.catalog, container.admin, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
     val toastContext = LocalContext.current
@@ -153,12 +167,19 @@ fun NewsScreen(
                         contentPadding = PaddingValues(bottom = 24.dp + bottomClearance),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        // Posts run edge to edge, like a social feed; reactions and comments join the
-                        // bar once the API has them (see PostCard).
-                        items(state.articles, key = { it.id }) { article ->
+                        // Posts run edge to edge, like a social feed. React / comment / save follow the
+                        // server's `can`; a guest sees them and is asked to sign in.
+                        items(state.articles, key = { it.id }) { item ->
+                            val article = withLiveEngagement(item)
+                            val open = !signedIn
                             PostCard(
                                 article = article,
                                 onOpen = { onArticleClick(article) },
+                                onReact = if (open || article.can?.react == true) ({ r -> actions.react(article, r) }) else null,
+                                onComment = if (open || article.can?.comment == true) ({ onComments(article) }) else null,
+                                onFavorite = if (open || article.can?.favorite == true) ({
+                                    actions.toggleFavorite(FavoriteKind.Article, article.id, article.isFavorite)
+                                }) else null,
                                 onAuthorClick = { onOpenProfile(article.author.id) },
                                 onShare = {
                                     container.analytics.log(AnalyticsEvent.Share("article", article.id))
@@ -172,7 +193,7 @@ fun NewsScreen(
                                         OwnerItemMenu(
                                             description = stringResource(R.string.manage_article),
                                             deleteTitle = stringResource(R.string.delete_article_title),
-                                            deleteBody = stringResource(R.string.delete_article_body, article.title),
+                                            deleteBody = stringResource(R.string.delete_article_body, article.displayTitle),
                                             onEdit = if (access.canEdit(article)) ({ onEditArticle(article) }) else null,
                                             onDelete = if (access.canDelete(article)) ({ vm.delete(article.id) }) else null,
                                             enabled = state.deletingId == null,
@@ -204,8 +225,13 @@ fun ArticleScreen(
     onEdit: () -> Unit = {},
     onDeleted: () -> Unit = onBack,
     onOpenProfile: (Long) -> Unit = {},
+    /** Opened from a post's comment button: scroll to the comments and focus the field. */
+    focusComments: Boolean = false,
+    onLogin: () -> Unit = {},
 ) {
     val container = appContainer()
+    val actions = rememberEngagementActions(onLogin)
+    val signedIn = container.auth.currentUser.collectAsStateWithLifecycle().value != null
     val vm: ArticleViewModel = viewModel { ArticleViewModel(container.catalog, container.admin, articleId, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -229,6 +255,27 @@ fun ArticleScreen(
     }
 
     var viewerStart by rememberSaveable { mutableStateOf<Int?>(null) }
+    val live = withLiveEngagement(article)
+    val commentsVm: CommentsViewModel = viewModel(key = "comments-$articleId") {
+        CommentsViewModel(container.engagement, articleId, article.commentsCount)
+    }
+    val comments by commentsVm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(comments.actionError) {
+        comments.actionError?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            commentsVm.actionErrorShown()
+        }
+    }
+    val scroll = rememberScrollState()
+    val commentFocus = remember { FocusRequester() }
+    var focused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focusComments, comments.loading) {
+        if (focusComments && !focused && !comments.loading) {
+            focused = true
+            scroll.animateScrollTo(scroll.maxValue)
+            if (signedIn && live.can?.comment == true) runCatching { commentFocus.requestFocus() }
+        }
+    }
     Column(Modifier.fillMaxSize().background(c.page)) {
         ScreenTitle(title = stringResource(R.string.tab_news), onBack = onBack) {
             IconButton(onClick = {
@@ -241,7 +288,7 @@ fun ArticleScreen(
             OwnerItemMenu(
                 description = stringResource(R.string.manage_article),
                 deleteTitle = stringResource(R.string.delete_article_title),
-                deleteBody = stringResource(R.string.delete_article_body, article.title),
+                deleteBody = stringResource(R.string.delete_article_body, article.displayTitle),
                 onEdit = if (access.canEdit(article)) onEdit else null,
                 onDelete = if (access.canDelete(article)) vm::delete else null,
                 enabled = !state.busy,
@@ -249,7 +296,7 @@ fun ArticleScreen(
             )
         }
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -268,23 +315,61 @@ fun ArticleScreen(
                             Text(article.author.name, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             if (article.author.verified) VerifiedBadge()
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
-                            Spacer(Modifier.width(6.dp))
-                            Badge(kindLabel(article.kind), kindTone(article.kind))
-                        }
+                        Text(formatDate(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
                     }
                 }
-                Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
+                if (article.hasTitle) {
+                    Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
+                }
                 Text(article.body, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp), color = c.ink)
             }
             PostImages(article.attachments, onOpen = { viewerStart = it })
             if (state.actionError != null) {
                 Box(Modifier.padding(horizontal = 16.dp)) { ErrorBanner(state.actionError) }
             }
+            // Reactions, save and share, then the comments: only on a published article (`can`).
+            if (isPublic(article)) {
+                Column {
+                    EngagementCounts(live, onComments = null)
+                    PostActionBar(
+                        onShare = {
+                            container.analytics.log(AnalyticsEvent.Share("article", article.id))
+                            context.shareText(articleShareText(article))
+                        },
+                        myReaction = Reaction.fromKey(live.myReaction),
+                        onReact = if (!signedIn || live.can?.react == true) ({ r -> actions.react(live, r) }) else null,
+                        onComment = if (!signedIn || live.can?.comment == true) ({
+                            actions.requireSignIn { runCatching { commentFocus.requestFocus() } }
+                        }) else null,
+                        isFavorite = live.isFavorite,
+                        onFavorite = if (!signedIn || live.can?.favorite == true) ({
+                            actions.toggleFavorite(FavoriteKind.Article, article.id, live.isFavorite)
+                        }) else null,
+                    )
+                    HorizontalDivider(color = c.line)
+                }
+                CommentsSection(
+                    state = comments,
+                    onRetry = commentsVm::load,
+                    onLoadMore = commentsVm::loadMore,
+                    onEdit = commentsVm::edit,
+                    onDelete = commentsVm::delete,
+                    onOpenProfile = onOpenProfile,
+                )
+            }
+        }
+        if (isPublic(article) && (!signedIn || live.can?.comment == true)) {
+            CommentInputBar(
+                sending = comments.sending,
+                signedIn = signedIn,
+                focusRequester = commentFocus,
+                onRequireSignIn = { actions.requireSignIn {} },
+                onSend = commentsVm::send,
+            )
         }
     }
     viewerStart?.let { start -> ImageViewer(article.attachments, start) { viewerStart = null } }
 }
 
-private fun articleShareText(article: ArticleDto) = "${article.title}\n\n${article.body}"
+private fun articleShareText(article: ArticleDto) =
+    if (article.hasTitle) "${article.title}\n\n${article.body}" else article.body

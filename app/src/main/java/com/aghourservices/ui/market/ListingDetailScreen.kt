@@ -1,5 +1,6 @@
 package com.aghourservices.ui.market
 
+import com.aghourservices.ui.components.displayTitle
 import com.aghourservices.ui.components.VerifiedBadge
 import androidx.compose.ui.text.style.TextOverflow
 import android.net.Uri
@@ -127,7 +128,7 @@ fun ListingDetailScreen(
     onDeleted: () -> Unit = onBack,
 ) {
     val container = appContainer()
-    val vm: ListingDetailViewModel = viewModel(key = "listing-$listingId") { ListingDetailViewModel(container.marketplace, container.analytics, listingId) }
+    val vm: ListingDetailViewModel = viewModel(key = "listing-$listingId") { ListingDetailViewModel(container.marketplace, container.engagement, container.analytics, listingId) }
     val state by vm.state.collectAsStateWithLifecycle()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -167,8 +168,8 @@ fun ListingDetailScreen(
     val loginToSave = stringResource(R.string.listing_login_to_save)
     val loginToReport = stringResource(R.string.listing_login_to_report)
     val loginToContact = stringResource(R.string.listing_login_to_contact)
-    val shareText = stringResource(R.string.listing_share_text, listing.title, listingPrice(listing.price, listing.priceType))
-    val whatsappMessage = stringResource(R.string.listing_whatsapp_message, listing.title)
+    val shareText = stringResource(R.string.listing_share_text, listing.displayTitle, listingPrice(listing.price, listing.priceType))
+    val whatsappMessage = stringResource(R.string.listing_whatsapp_message, listing.displayTitle)
     // A guest is sent to sign in, with a word on why.
     fun requireLogin(message: String, action: () -> Unit) {
         if (signedIn) action() else {
@@ -183,27 +184,29 @@ fun ListingDetailScreen(
             PhotoHeader(
                 listing = listing,
                 isFavorite = state.isFavorite,
+                // Guests see it too (they are asked to sign in); never on your own listing.
                 showFavorite = !listing.mine,
                 onBack = onBack,
                 onShare = { context.shareText(shareText) },
                 onFavorite = { requireLogin(loginToSave, vm::toggleFavorite) },
                 ownerMenu = {
-                    if (listing.mine) {
+                    if (listing.can?.update == true || listing.can?.destroy == true) {
                         // Editing follows «إعلاناتي»: not while it waits for review or once sold.
                         val editable = listing.statusEnum in setOf(ListingStatus.ACTIVE, ListingStatus.EXPIRED, ListingStatus.REJECTED)
                         OwnerItemMenu(
                             description = stringResource(R.string.my_listings_more),
                             deleteTitle = stringResource(R.string.my_listings_delete_title),
-                            deleteBody = stringResource(R.string.my_listings_delete_body, listing.title),
-                            onEdit = if (editable) ({ onEdit(listing.id) }) else null,
-                            onDelete = vm::delete,
+                            deleteBody = stringResource(R.string.my_listings_delete_body, listing.displayTitle),
+                            onEdit = if (editable && listing.can?.update == true) ({ onEdit(listing.id) }) else null,
+                            onDelete = if (listing.can?.destroy == true) vm::delete else null,
                             enabled = !state.deleting,
                             overPhoto = true,
                         )
                     }
                 },
             )
-            Details(listing, onReport = if (listing.mine) null else ({ requireLogin(loginToReport) { reporting = true } }))
+            // Guests get the report button too (they are asked to sign in); the owner never does.
+            Details(listing, onReport = if (listing.mine || (signedIn && listing.can?.report != true)) null else ({ requireLogin(loginToReport) { reporting = true } }))
         }
         BottomBar(
             listing = listing,
@@ -346,7 +349,7 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
                 if (listing.mine && status != null && status != ListingStatus.ACTIVE) Badge(listingStatusLabel(status), BadgeTone.Gold)
             }
             Text(
-                listing.title,
+                listing.displayTitle,
                 color = c.ink,
                 fontSize = 22.sp,
                 lineHeight = 31.sp,

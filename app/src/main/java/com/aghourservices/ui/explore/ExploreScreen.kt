@@ -1,5 +1,8 @@
 package com.aghourservices.ui.explore
 
+import com.aghourservices.data.repository.FavoriteKind
+import com.aghourservices.ui.components.isFavoriteNow
+import com.aghourservices.ui.components.rememberEngagementActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,10 +84,30 @@ import com.aghourservices.ui.components.openMap
 import com.aghourservices.ui.components.openWhatsApp
 import com.aghourservices.ui.components.profileDescription
 import com.aghourservices.ui.theme.Aghour
+import com.aghourservices.ui.components.SearchField
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
+import com.aghourservices.data.remote.CategoryDto
+import com.aghourservices.ui.components.CategoryImage
+import com.aghourservices.ui.components.GoldButton
+import com.aghourservices.ui.components.categoryIconUrl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
+fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit, onLogin: () -> Unit = onProfile) {
     val container = appContainer()
     val vm: ExploreViewModel = viewModel { ExploreViewModel(container.catalog, container.exploreRequest, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -93,9 +116,18 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     val searchFocus = remember { FocusRequester() }
     val context = LocalContext.current
-    val favoriteIds by container.favorites.ids.collectAsStateWithLifecycle()
+    val actions = rememberEngagementActions(onLogin)
+    var showFilters by rememberSaveable { mutableStateOf(false) }
     val c = Aghour.colors
     StatusBarIcons()
+    if (showFilters) {
+        FilterSheet(
+            categories = state.categories,
+            selected = state.categoryIds,
+            onDismiss = { showFilters = false },
+            onApply = { ids -> showFilters = false; vm.setCategories(ids) },
+        )
+    }
 
     // Home's search box: cursor in the field and the keyboard up, once.
     LaunchedEffect(state.focusSearch) {
@@ -133,46 +165,22 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
             }
 
             val searchLabel = stringResource(R.string.explore_search_label)
-            OutlinedTextField(
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            SearchField(
                 value = state.query,
                 onValueChange = vm::onQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .height(50.dp)
-                    .focusRequester(searchFocus)
-                    .semantics { contentDescription = searchLabel },
-                placeholder = { Text(stringResource(R.string.explore_search_hint), color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
-                trailingIcon = {
-                    if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { vm.onQueryChange("") }) {
-                            Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_search), tint = c.muted)
-                        }
-                    }
-                },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                // Design system search field: a 50-high pill on surface with a line border.
-                shape = RoundedCornerShape(50),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = c.surface,
-                    unfocusedContainerColor = c.surface,
-                    focusedTextColor = c.ink,
-                    unfocusedTextColor = c.ink,
-                    focusedBorderColor = c.primary,
-                    unfocusedBorderColor = c.line,
-                    cursorColor = c.primary,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); vm.reload() }),
+                hint = stringResource(R.string.explore_search_hint),
+                label = searchLabel,
+                modifier = Modifier.weight(1f).focusRequester(searchFocus),
+                onSearch = { focus.clearFocus(); vm.reload() },
             )
+            Spacer(Modifier.width(8.dp))
+            FilterButton(count = state.categoryIds.size, onClick = { showFilters = true })
+            }
 
-            FilterRow(
-                openNow = state.openNow,
-                onToggleOpenNow = vm::toggleOpenNow,
-                options = listOf<Pair<Long?, String>>(null to stringResource(R.string.all)) + state.categories.map { it.id to it.name },
-                selected = state.categoryId,
+            CategoryRow(
+                categories = state.categories,
+                selected = state.categoryIds,
                 onSelect = vm::selectCategory,
             )
         }
@@ -207,18 +215,19 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
                         item(key = "count") {
                             val count = arabicNumber(state.total.toLong())
                             Text(
-                                if (state.openNow) stringResource(R.string.explore_count_open, count) else stringResource(R.string.explore_count, count),
+                                stringResource(R.string.explore_count, count),
                                 color = c.muted,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(horizontal = 18.dp),
                             )
                         }
                         items(state.firms, key = { it.id }) { firm ->
+                            val saved = isFavoriteNow(firm)
                             FirmCard(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 firm = firm,
-                                isFavorite = firm.id in favoriteIds,
-                                onToggleFavorite = { container.favorites.toggle(firm) },
+                                isFavorite = saved,
+                                onToggleFavorite = { actions.toggleFavorite(FavoriteKind.Firm, firm.id, saved) },
                                 onClick = { onFirmClick(firm) },
                                 onCall = { phone ->
                                     container.analytics.log(AnalyticsEvent.ContactFirm(firm, AnalyticsEvent.ContactChannel.Call))
@@ -255,20 +264,17 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit) {
 /** Below this window height the Explore header scrolls with the list. */
 private val COMPACT_HEIGHT = 480.dp
 
-/** "Open now" first, then "all" and the categories; one of those is always selected. */
+/**
+ * «الكل» and every category with its icon (the image from the API, the app mark without one). A chip
+ * shows that one category; the filter sheet picks several, and they all show as selected here.
+ */
 @Composable
-private fun FilterRow(
-    openNow: Boolean,
-    onToggleOpenNow: () -> Unit,
-    options: List<Pair<Long?, String>>,
-    selected: Long?,
-    onSelect: (Long?) -> Unit,
-) {
+private fun CategoryRow(categories: List<CategoryDto>, selected: Set<Long>, onSelect: (Long?) -> Unit) {
     val c = Aghour.colors
     val listState = rememberLazyListState()
-    // Bring a category picked on Home into view; index + 1 for the "open now" chip.
-    val selectedIndex = options.indexOfFirst { it.first == selected } + 1
-    LaunchedEffect(selectedIndex, options.size) {
+    // Bring a category picked on Home (or the first picked in the sheet) into view.
+    val selectedIndex = categories.indexOfFirst { it.id in selected } + 1
+    LaunchedEffect(selectedIndex, categories.size) {
         val info = listState.layoutInfo
         val visible = info.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
         val fullyVisible = visible != null && visible.offset >= info.viewportStartOffset && visible.offset + visible.size <= info.viewportEndOffset
@@ -279,23 +285,100 @@ private fun FilterRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "open") {
-            FilterChip(stringResource(R.string.explore_open_now), openNow, onToggleOpenNow) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(if (openNow) c.onPrimary else c.ok))
+        item(key = "all") {
+            val isSelected = selected.isEmpty()
+            // «الكل» leads with a grid icon (design system, filter chips).
+            FilterChip(stringResource(R.string.all), isSelected, onClick = { onSelect(null) }) {
+                Icon(Icons.Outlined.GridView, contentDescription = null, tint = if (isSelected) c.onPrimary else c.muted, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
             }
         }
-        items(options, key = { it.first ?: -1L }) { (id, label) ->
-            val isSelected = id == selected
-            if (id == null) {
-                // «الكل» leads with a grid icon (design system, filter chips).
-                FilterChip(label, isSelected, onClick = { onSelect(null) }) {
-                    Icon(Icons.Outlined.GridView, contentDescription = null, tint = if (isSelected) c.onPrimary else c.muted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                }
-            } else {
-                FilterChip(label, isSelected, onClick = { onSelect(id) })
+        items(categories, key = { it.id }) { category ->
+            FilterChip(category.name, category.id in selected, onClick = { onSelect(category.id) }) {
+                CategoryImage(categoryIconUrl(category.iconUrl), 22.dp, Modifier.clip(RoundedCornerShape(6.dp)))
+                Spacer(Modifier.width(6.dp))
             }
+        }
+    }
+}
+
+/** The search field's filter button, with how many filters are on. */
+@Composable
+private fun FilterButton(count: Int, onClick: () -> Unit) {
+    val c = Aghour.colors
+    val active = count > 0
+    val label = stringResource(R.string.explore_filters)
+    Box(
+        Modifier
+            .size(52.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (active) c.primary else c.surface)
+            .border(1.dp, if (active) c.primary else c.line, RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.Tune, contentDescription = null, tint = if (active) c.onPrimary else c.ink, modifier = Modifier.size(22.dp))
+        if (active) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(4.dp).size(18.dp).clip(CircleShape).background(c.gold),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(arabicNumber(count.toLong()), color = c.onGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/**
+ * Filters for the firm list: any number of categories (`f[category_id_in][]`). Applied together with
+ * «عرض النتايج»; «مسح» clears them. New filters join this sheet as the API allows them.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterSheet(categories: List<CategoryDto>, selected: Set<Long>, onDismiss: () -> Unit, onApply: (Set<Long>) -> Unit) {
+    val c = Aghour.colors
+    var picked by rememberSaveable { mutableStateOf(selected.toList()) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.surface, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.explore_filters),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = c.ink,
+                    modifier = Modifier.weight(1f).asHeading(),
+                )
+                TextButton(onClick = { picked = emptyList() }, enabled = picked.isNotEmpty()) {
+                    Text(stringResource(R.string.explore_filters_clear), color = if (picked.isNotEmpty()) c.brand else c.muted, fontWeight = FontWeight.Bold)
+                }
+            }
+            Text(stringResource(R.string.explore_filter_categories), style = MaterialTheme.typography.titleSmall, color = c.muted, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp)) {
+                items(categories, key = { it.id }) { category ->
+                    val checked = category.id in picked
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .toggleable(checked, role = Role.Checkbox) { on -> picked = if (on) picked + category.id else picked - category.id }
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CategoryImage(categoryIconUrl(category.iconUrl), 32.dp, Modifier.clip(RoundedCornerShape(8.dp)))
+                        Spacer(Modifier.width(12.dp))
+                        Text(category.name, style = MaterialTheme.typography.bodyLarge, color = c.ink, modifier = Modifier.weight(1f))
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = null,
+                            colors = CheckboxDefaults.colors(checkedColor = c.primary, uncheckedColor = c.muted, checkmarkColor = c.onPrimary),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            GoldButton(stringResource(R.string.explore_filters_apply), onClick = { onApply(picked.toSet()) })
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

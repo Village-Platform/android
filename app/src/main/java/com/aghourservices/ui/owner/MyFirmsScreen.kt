@@ -198,8 +198,8 @@ fun MyFirmsScreen(
                             busy = state.deletingId == firm.id,
                             onClick = { onFirmClick(firm) },
                             // The server's `can` narrows it; an older API without it means "yours".
-                            onEdit = if (firm.can?.update != false) ({ onEditFirm(firm) }) else null,
-                            onDelete = if (firm.can?.destroy != false) ({ vm.delete(firm.id) }) else null,
+                            onEdit = if (firm.can?.update == true) ({ onEditFirm(firm) }) else null,
+                            onDelete = if (firm.can?.destroy == true) ({ vm.delete(firm.id) }) else null,
                         )
                     }
                     if (state.loadingMore) {

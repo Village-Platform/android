@@ -102,7 +102,15 @@ class CatalogRepository(private val api: AghourApi, private val json: Json, priv
         safeApiCall(json) { api.categoryFirms(categoryId, query?.takeIf { it.isNotBlank() }, page) }
 
     /** Explore: all visible firms, filtered by name, category and open right now. */
-    suspend fun firms(query: String?, categoryId: Long?, page: Int, perPage: Int = 20, openNow: Boolean = false): ApiResult<ListResponse<FirmDto>> =
+    /** [categoryIds]: any of these categories (Explore's filter sheet); empty = every category. */
+    suspend fun firms(
+        query: String?,
+        categoryId: Long?,
+        page: Int,
+        perPage: Int = 20,
+        openNow: Boolean = false,
+        categoryIds: Set<Long> = emptySet(),
+    ): ApiResult<ListResponse<FirmDto>> =
         safeApiCall(json) {
             api.firms(
                 query = query?.trim()?.takeIf { it.isNotEmpty() },
@@ -110,6 +118,7 @@ class CatalogRepository(private val api: AghourApi, private val json: Json, priv
                 page = page,
                 perPage = perPage,
                 openNow = openNow.takeIf { it },
+                categoryIds = categoryIds.sorted().takeIf { it.isNotEmpty() },
             )
         }
 

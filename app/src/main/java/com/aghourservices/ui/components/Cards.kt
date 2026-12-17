@@ -54,7 +54,7 @@ import com.aghourservices.ui.theme.LightPalette
 /** Marks a title for TalkBack, so screen-reader users can jump between headings. */
 fun Modifier.asHeading(): Modifier = semantics { this.heading() }
 
-/** News row: mark tile, title, optional description preview, kind badge and relative time. */
+/** News row: mark tile, title, optional description preview, author and relative time. */
 @Composable
 fun NewsRow(
     article: ArticleDto,
@@ -78,7 +78,7 @@ fun NewsRow(
             MarkTile(size = 50.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(article.title, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
+                Text(article.displayTitle, style = MaterialTheme.typography.titleSmall, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.asHeading())
                 if (!hasDescription) {
                     ArticleMetadata(article)
                 }
@@ -103,8 +103,8 @@ fun NewsRow(
 private fun ArticleMetadata(article: ArticleDto) {
     val c = Aghour.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Badge(kindLabel(article.kind), kindTone(article.kind))
-        Spacer(Modifier.width(6.dp))
+        Text(article.author.name, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = c.ink, maxLines = 1)
+        Text(" · ", style = MaterialTheme.typography.labelSmall, color = c.muted)
         Text(relativeTime(article.publishedAt), style = MaterialTheme.typography.labelSmall, color = c.muted)
     }
 }

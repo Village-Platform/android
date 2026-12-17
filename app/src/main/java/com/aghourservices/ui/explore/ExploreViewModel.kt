@@ -24,8 +24,8 @@ import kotlin.time.Duration.Companion.milliseconds
 
 data class ExploreUiState(
     val query: String = "",
-    val categoryId: Long? = null,
-    val openNow: Boolean = false,
+    /** The categories the list is filtered to (the chips and the filter sheet); empty = all. */
+    val categoryIds: Set<Long> = emptySet(),
     val categories: List<CategoryDto> = emptyList(),
     val firms: List<FirmDto> = emptyList(),
     val total: Int = 0,
@@ -42,8 +42,9 @@ data class ExploreUiState(
 }
 
 /**
- * Explore tab: every visible firm, filtered by a search box, "open now" and a category. The three
- * combine. Filters can also come from Home or a notification through [requests].
+ * Explore tab: every visible firm, filtered by a search box and any number of categories
+ * (`f[category_id_in][]` on the server). They combine. A category can also come from Home or a
+ * notification through [requests].
  */
 @OptIn(FlowPreview::class)
 class ExploreViewModel(
@@ -93,8 +94,9 @@ class ExploreViewModel(
             return false
         }
         val current = _state.value
-        if (current.categoryId == request.categoryId && current.openNow == request.openNow && current.query.isEmpty()) return false
-        _state.update { it.copy(categoryId = request.categoryId, openNow = request.openNow, query = "") }
+        val ids = setOfNotNull(request.categoryId)
+        if (current.categoryIds == ids && current.query.isEmpty()) return false
+        _state.update { it.copy(categoryIds = ids, query = "") }
         queries.value = ""
         return true
     }
@@ -110,18 +112,17 @@ class ExploreViewModel(
         queries.value = query.trim()
     }
 
-    fun selectCategory(id: Long?) {
-        if (id == _state.value.categoryId) return
-        if (id != null) {
+    /** A chip: that one category alone, or every category for null («الكل»). */
+    fun selectCategory(id: Long?) = setCategories(setOfNotNull(id))
+
+    /** The filter sheet's choice (any number of categories). */
+    fun setCategories(ids: Set<Long>) {
+        if (ids == _state.value.categoryIds) return
+        (ids - _state.value.categoryIds).forEach { id ->
             val name = _state.value.categories.firstOrNull { it.id == id }?.name
             analytics.log(AnalyticsEvent.SelectCategory(id, name, AnalyticsEvent.Source.Explore))
         }
-        _state.update { it.copy(categoryId = id) }
-        reload()
-    }
-
-    fun toggleOpenNow() {
-        _state.update { it.copy(openNow = !it.openNow) }
+        _state.update { it.copy(categoryIds = ids) }
         reload()
     }
 
@@ -146,9 +147,9 @@ class ExploreViewModel(
 
     private suspend fun loadPage(page: Int) {
         val s = _state.value
-        when (val result = catalog.firms(s.query, s.categoryId, page, openNow = s.openNow)) {
+        when (val result = catalog.firms(s.query, categoryId = null, page = page, categoryIds = s.categoryIds)) {
             is ApiResult.Success -> {
-                if (page == 1) logSearch(s.query, s.categoryId, result.data.meta.total)
+                if (page == 1) logSearch(s.query, s.categoryIds.singleOrNull(), result.data.meta.total)
                 _state.update {
                     it.copy(
                         // Offset paging: a firm added or re-sorted on the server between two pages comes

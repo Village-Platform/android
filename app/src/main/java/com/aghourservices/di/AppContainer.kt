@@ -3,8 +3,9 @@ package com.aghourservices.di
 import android.content.Context
 import com.aghourservices.BuildConfig
 import com.aghourservices.data.config.AppConfigStore
-import com.aghourservices.data.favorites.FavoritesStore
+import com.aghourservices.data.favorites.LegacyFavorites
 import com.aghourservices.data.rating.RatePrompter
+import com.aghourservices.data.repository.EngagementRepository
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiErrorReporter
 import com.aghourservices.data.remote.AuthInterceptor
@@ -99,7 +100,9 @@ class AppContainer(context: Context) {
     /** Dashboard-set values: feature flags, support accounts, contact links, minimum app version. */
     val appConfig = AppConfigStore(context, api, json, appScope)
     val rating = RatePrompter(context, appScope)
-    val favorites = FavoritesStore(context, json, appScope)
+    /** Favorites, reactions and comments (server-side; this run's changes shared across screens). */
+    val engagement = EngagementRepository(api, json)
+    private val legacyFavorites = LegacyFavorites(context, json)
 
     /** Filters for the Explore tab picked elsewhere (Home, a notification); Explore applies and clears it. */
     val exploreRequest = MutableStateFlow<ExploreRequest?>(null)
@@ -112,7 +115,14 @@ class AppContainer(context: Context) {
     init {
         ApiErrorReporter.report = crashReporting::recordException
         appScope.launch {
+            var lastUserId: Long? = null
             auth.currentUser.collect { user ->
+                // Another account (or none): this run's favorite / reaction changes were someone else's.
+                if (user?.id != lastUserId) {
+                    engagement.reset()
+                    lastUserId = user?.id
+                    if (user != null) appScope.launch { legacyFavorites.uploadTo(engagement) }
+                }
                 crashReporting.setUserId(user?.id?.toString() ?: "")
                 analytics.setUserId(user?.id?.toString())
                 analytics.setUserRole(user?.role ?: "guest")

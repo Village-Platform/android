@@ -55,7 +55,7 @@ private val ImageHeight = 120.dp
 @Composable
 fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = Modifier) =
     ListingCard(
-        title = listing.title,
+        title = listing.displayTitle,
         coverThumbUrl = listing.coverThumbUrl,
         price = listing.price,
         priceType = listing.priceType,

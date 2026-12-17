@@ -74,10 +74,14 @@ data class ListingFormDraft(
     val priceTypeEnum: PriceType get() = PriceType.fromKey(priceType) ?: PriceType.FIXED
     val priceValue: Int? get() = parsePrice(price)
 
-    /** What the submit button waits for: a photo, a 3–80 letter title, a category and a valid price. */
+    /**
+     * What the submit button waits for: a photo, a category, a valid price, and a title (3–80
+     * letters) or a description: the title is optional, but the listing must say what it is.
+     */
     val isComplete: Boolean
         get() = photos.isNotEmpty() &&
-            title.trim().length in 3..LISTING_TITLE_MAX &&
+            (title.isBlank() || title.trim().length in 3..LISTING_TITLE_MAX) &&
+            (title.isNotBlank() || description.isNotBlank()) &&
             categoryId != null &&
             (priceTypeEnum == PriceType.FREE || (priceValue ?: 0) > 0) &&
             description.length <= LISTING_DESCRIPTION_MAX &&

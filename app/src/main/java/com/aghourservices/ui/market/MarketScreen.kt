@@ -77,6 +77,7 @@ import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.arabicNumber
 import com.aghourservices.ui.components.asHeading
 import com.aghourservices.ui.theme.Aghour
+import com.aghourservices.ui.components.SearchField
 
 /** Space under the grid so the last cards scroll clear of the "sell something" button. */
 /** Room under the last row of the grid. */
@@ -119,34 +120,11 @@ fun MarketScreen(
                     Spacer(Modifier.width(8.dp))
                     MyListingsButton(onMyListings)
                 }
-                OutlinedTextField(
+                SearchField(
                     value = state.query,
                     onValueChange = vm::onQueryChange,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    placeholder = { Text(stringResource(R.string.market_search_hint), color = c.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp)) },
-                    trailingIcon = {
-                        if (state.query.isNotEmpty()) {
-                            IconButton(onClick = { vm.onQueryChange("") }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.clear_search), tint = c.muted)
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium,
-                    // Design system search field: a 50-high pill.
-                    shape = RoundedCornerShape(50),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = c.surface,
-                        unfocusedContainerColor = c.surface,
-                        focusedTextColor = c.ink,
-                        unfocusedTextColor = c.ink,
-                        focusedBorderColor = c.primary,
-                        unfocusedBorderColor = c.line,
-                        cursorColor = c.primary,
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); vm.reload() }),
+                    hint = stringResource(R.string.market_search_hint),
+                    onSearch = { focus.clearFocus(); vm.reload() },
                 )
             }
             FilterChipsRow(

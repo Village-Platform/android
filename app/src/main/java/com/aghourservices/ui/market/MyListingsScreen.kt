@@ -1,5 +1,6 @@
 package com.aghourservices.ui.market
 
+import com.aghourservices.ui.components.displayTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -215,7 +216,7 @@ fun MyListingsScreen(
         )
     }
     confirmDelete?.let { id ->
-        val title = state.listings.firstOrNull { it.id == id }?.title.orEmpty()
+        val title = state.listings.firstOrNull { it.id == id }?.displayTitle.orEmpty()
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(stringResource(R.string.my_listings_delete_title)) },
@@ -309,7 +310,7 @@ private fun MyListingCard(
                 AsyncImage(model = apiAssetUrl(listing.coverThumbUrl), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(listing.title, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listing.displayTitle, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
                 Text(
                     listingPrice(listing.price, listing.priceType),

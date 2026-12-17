@@ -186,8 +186,8 @@ fun MyArticlesScreen(
                                         deleteTitle = stringResource(R.string.delete_article_title),
                                         deleteBody = stringResource(R.string.delete_article_body, article.title),
                                         // The server's `can` narrows it; an older API without it means "yours".
-                                        onEdit = if (article.can?.update != false) ({ onEditArticle(article) }) else null,
-                                        onDelete = if (article.can?.destroy != false) ({ vm.delete(article.id) }) else null,
+                                        onEdit = if (article.can?.update == true) ({ onEditArticle(article) }) else null,
+                                        onDelete = if (article.can?.destroy == true) ({ vm.delete(article.id) }) else null,
                                     )
                                 }
                             }

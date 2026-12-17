@@ -102,6 +102,7 @@
     <string name="filter_deaths">وفيات</string>
     <string name="latest">الأحدث</string>
     <string name="add_your_firm">ضيف منشأتك</string>
+    <string name="add_new">ضيف جديد</string>
     <string name="copy">نسخ</string>
     <string name="copied">اتنسخ</string>
     <string name="my_firms">منشآتي</string>
@@ -170,7 +171,7 @@
     <string name="no_my_firms">لسه مضفتش أي منشأة. دوس + عشان تضيف منشأتك.</string>
     <string name="saved">اتحفظ.</string>
     <string name="add_article">إضافة خبر</string>
-    <string name="article_title">العنوان</string>
+    <string name="article_title">العنوان (اختياري)</string>
     <string name="article_kind">النوع</string>
     <string name="article_body">النص</string>
     <string name="draft">مسودة</string>
@@ -255,7 +256,7 @@
     <string name="tab_market">السوق</string>
     <string name="market_title">سوق أجهور</string>
     <string name="market_subtitle">بيع واشتري جديد ومستعمل من أهل القرية</string>
-    <string name="market_search_hint">ابحث: تلاجة، موبايل، عجل…</string>
+    <string name="market_search_hint">دوّر على تلاجة، موبايل، عجلة…</string>
     <string name="market_my_listings">إعلاناتي</string>
     <string name="market_count">%1$s إعلان</string>
     <string name="market_newest_first">الأحدث أولاً</string>
@@ -301,7 +302,7 @@
     <string name="listing_form_move_earlier">قدّم الصورة</string>
     <string name="listing_form_move_later">أخّر الصورة</string>
     <string name="listing_form_reorder_hint">دوس مطوّل على الصورة واسحبها عشان تغيّر الترتيب</string>
-    <string name="listing_form_title">العنوان</string>
+    <string name="listing_form_title">العنوان (اختياري)</string>
     <string name="listing_form_title_placeholder">مثال: غسالة توشيبا ٨ كيلو</string>
     <string name="listing_form_category">القسم</string>
     <string name="listing_form_condition">الحالة</string>
@@ -415,12 +416,14 @@
     <string name="call_firm_description">اتصال بـ%1$s</string>
 
     <!-- Explore -->
-    <string name="explore_search_hint">ابحث باسم المحل أو الخدمة</string>
-    <string name="explore_search_label">ابحث في الأماكن</string>
-    <string name="explore_open_now">مفتوح دلوقتي</string>
+    <string name="explore_search_hint">دوّر باسم المحل أو الخدمة…</string>
+    <string name="explore_search_label">دوّر في الأماكن</string>
+    <string name="explore_filters">فلتر</string>
+    <string name="explore_filters_clear">مسح</string>
+    <string name="explore_filters_apply">عرض النتايج</string>
+    <string name="explore_filter_categories">الأقسام</string>
     <string name="explore_count">%1$s منشأة</string>
-    <string name="explore_count_open">%1$s منشأة مفتوح دلوقتي</string>
-    <string name="explore_empty">مفيش نتايج.\nجرّب تشيل فلتر «مفتوح دلوقتي» أو قسم تاني.</string>
+    <string name="explore_empty">مفيش نتايج.\nجرّب كلمة تانية أو شيل الفلتر.</string>
     <string name="create_content">إضافة</string>
     <string name="create_choose_title">عايز تضيف إيه؟</string>
     <string name="add_firm_hint">ضيف منشأة أو خدمة لدليل البلد</string>
@@ -464,6 +467,36 @@
     <string name="no_public_posts">مفيش منشورات</string>
     <!-- Granted by a super admin (backend #236), not by a subscription. -->
     <string name="verified">موثّق</string>
+
+    <!-- Favorites, reactions and comments (server-side) -->
+    <string name="post_saved">محفوظ</string>
+    <plurals name="comments_count">
+        <item quantity="zero">%1$s تعليق</item>
+        <item quantity="one">تعليق واحد</item>
+        <item quantity="two">تعليقين</item>
+        <item quantity="few">%1$s تعليقات</item>
+        <item quantity="many">%1$s تعليق</item>
+        <item quantity="other">%1$s تعليق</item>
+    </plurals>
+    <string name="comments_title">التعليقات</string>
+    <string name="comments_empty">مفيش تعليقات لسه. اكتب أول تعليق.</string>
+    <string name="comment_hint">اكتب تعليق…</string>
+    <string name="comment_send">ابعت</string>
+    <string name="comment_edited">(متعدّل)</string>
+    <string name="comment_edit_title">تعديل التعليق</string>
+    <string name="comment_delete_title">تمسح التعليق؟</string>
+    <string name="comment_delete_body">التعليق هيتمسح ومحدش هيشوفه تاني.</string>
+    <string name="comment_removed_user">حساب اتمسح</string>
+    <string name="comments_more">… أقدم</string>
+    <string name="comments_load_more">شوف تعليقات أكتر</string>
+    <string name="login_to_comment">سجّل دخولك عشان تعلّق.</string>
+    <string name="login_to_react">سجّل دخولك عشان تتفاعل.</string>
+    <string name="login_to_save">سجّل دخولك عشان تحفظ في المفضلة.</string>
+    <string name="favorites_tab_firms">أماكن</string>
+    <string name="favorites_tab_articles">أخبار</string>
+    <string name="favorites_tab_listings">السوق</string>
+    <string name="favorites_empty_firms">مفيش أماكن محفوظة. دوس على القلب في أي مكان عشان تحفظه.</string>
+    <string name="favorites_empty_articles">مفيش أخبار محفوظة. دوس «حفظ» تحت أي خبر.</string>
 
     <!-- Optional support, contact us, rating and updates (all values come from GET app_config) -->
     <string name="support_title">ادعمنا</string>

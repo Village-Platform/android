@@ -128,6 +128,8 @@ data class FirmDto(
     @SerialName("is_featured") val isFeatured: Boolean = false,
     /** The owner's public card; null for staff-owned directory entries and on older API versions. */
     val owner: PublicUserDto? = null,
+    /** Saved to the signed-in user's favorites (server-side; false for guests). */
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
 ) {
     /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
     val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
@@ -141,9 +143,27 @@ data class AttachmentDto(
     @SerialName("content_type") val contentType: String? = null,
 )
 
-/** What the signed-in user may do with a firm or an article, from the server's policy. */
+/**
+ * What the signed-in user may do with a firm, an article, a listing or a comment, from the server's
+ * policy. The apps show a control only when its flag is true; the server still decides. Every flag
+ * defaults to false, so a flag an older server does not send hides its control.
+ */
 @Serializable
-data class CanDto(val update: Boolean = false, val destroy: Boolean = false)
+data class CanDto(
+    val update: Boolean = false,
+    val destroy: Boolean = false,
+    /** Approve / reject a submission (reviewers). */
+    val review: Boolean = false,
+    /** Firms: change the status (super admins). */
+    val moderate: Boolean = false,
+    /** Save to favorites (any signed-in user). */
+    val favorite: Boolean = false,
+    /** Articles: react and comment (signed-in users, published articles). */
+    val react: Boolean = false,
+    val comment: Boolean = false,
+    /** Listings: report (signed-in users other than the owner). */
+    val report: Boolean = false,
+)
 
 @Serializable
 data class AuthorDto(
@@ -175,7 +195,8 @@ data class PublicUserDto(
 @Serializable
 data class ArticleDto(
     val id: Long,
-    val title: String,
+    /** Optional: "" when the author wrote none (show the body instead, see [hasTitle]). */
+    val title: String = "",
     val body: String,
     val kind: String,
     @SerialName("published_at") val publishedAt: String? = null,
@@ -187,9 +208,18 @@ data class ArticleDto(
     val can: CanDto? = null,
     /** Up to five images (issue #169). Empty on older API versions. */
     val attachments: List<AttachmentDto> = emptyList(),
-    /** خبر / إعلان / مقال / وفاة, sent only inside GET /home. */
+    /** خبر / إعلان / مقال / وفاة, sent only inside GET /home (no longer shown). */
     @SerialName("type_label") val typeLabel: String? = null,
-)
+    /** Counts per reaction key (like / love / pray). */
+    val reactions: Map<String, Int> = emptyMap(),
+    @SerialName("reactions_count") val reactionsCount: Int = 0,
+    /** The signed-in user's own reaction key, null if none. */
+    @SerialName("my_reaction") val myReaction: String? = null,
+    @SerialName("comments_count") val commentsCount: Int = 0,
+    @SerialName("is_favorite") val isFavorite: Boolean = false,
+) {
+    val hasTitle: Boolean get() = title.isNotBlank()
+}
 
 /** GET /home: the whole home screen in one call. `user` is null for a guest. */
 @Serializable
@@ -221,18 +251,23 @@ data class HomeNewsDto(
 @Serializable
 data class HomeArticleDto(
     val id: Long,
-    val title: String,
+    /** Optional: "" without one (lead with [excerpt] then). */
+    val title: String = "",
     val kind: String,
     @SerialName("type_label") val typeLabel: String? = null,
     val excerpt: String? = null,
     @SerialName("cover_url") val coverUrl: String? = null,
     @SerialName("published_at") val publishedAt: String? = null,
+    /** The author's public card; null on older API versions. */
+    val author: AuthorDto? = null,
+    @SerialName("comments_count") val commentsCount: Int = 0,
 )
 
 @Serializable
 data class HomeListingDto(
     val id: Long,
-    val title: String,
+    /** Optional: "" without one. */
+    val title: String = "",
     @SerialName("cover_thumb_url") val coverThumbUrl: String? = null,
     val price: Int? = null,
     @SerialName("price_type") val priceType: String = "fixed",
@@ -418,7 +453,8 @@ data class ListingImageDto(
 @Serializable
 data class ListingDto(
     val id: Long,
-    val title: String,
+    /** Optional: "" without one (the cards then show the category). */
+    val title: String = "",
     /** Whole pounds; null exactly when [priceType] is free. */
     val price: Int? = null,
     @SerialName("price_type") val priceType: String,
@@ -456,7 +492,8 @@ data class ContactDto(
 @Serializable
 data class ListingDetailsDto(
     val id: Long,
-    val title: String,
+    /** Optional: "" without one (the screen then leads with the description). */
+    val title: String = "",
     val description: String? = null,
     val price: Int? = null,
     @SerialName("price_type") val priceType: String,
@@ -469,7 +506,10 @@ data class ListingDetailsDto(
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("is_favorite") val isFavorite: Boolean = false,
     val images: List<ListingImageDto> = emptyList(),
+    /** Old servers only; new code reads [can]. */
     val mine: Boolean = false,
+    /** What the viewer may do (ListingPolicy): edit, delete, favorite, report, review. */
+    val can: CanDto? = null,
     val seller: SellerDto? = null,
     /** null for guests: ask them to sign in before calling. */
     val contact: ContactDto? = null,
@@ -483,7 +523,8 @@ data class ListingDetailsDto(
 @Serializable
 data class MyListingDto(
     val id: Long,
-    val title: String,
+    /** Optional: "" without one. */
+    val title: String = "",
     val description: String? = null,
     val price: Int? = null,
     @SerialName("price_type") val priceType: String,
@@ -501,6 +542,7 @@ data class MyListingDto(
     @SerialName("sold_at") val soldAt: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
+    val can: CanDto? = null,
 ) {
     val statusEnum: ListingStatus? get() = ListingStatus.fromKey(status)
     val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
@@ -515,3 +557,36 @@ data class FavoriteStateDto(
 
 @Serializable
 data class ReportListingRequest(val reason: String, val note: String? = null)
+
+// ---- Favorites (listings, firms, articles), reactions and comments ----
+
+/** POST / DELETE <items>/{id}/favorite. The id comes back as listing_id / firm_id / article_id. */
+@Serializable
+data class FavoriteToggleDto(@SerialName("is_favorite") val isFavorite: Boolean)
+
+@Serializable
+data class ReactionRequest(val kind: String)
+
+/** PUT / DELETE articles/{id}/reaction: the article's new counts. */
+@Serializable
+data class ReactionStateDto(
+    @SerialName("article_id") val articleId: Long,
+    val reactions: Map<String, Int> = emptyMap(),
+    @SerialName("reactions_count") val reactionsCount: Int = 0,
+    @SerialName("my_reaction") val myReaction: String? = null,
+)
+
+/** A comment under an article (and later firms and listings). */
+@Serializable
+data class CommentDto(
+    val id: Long,
+    val body: String,
+    /** null for an account deleted since. */
+    val author: AuthorDto? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    val edited: Boolean = false,
+    val can: CanDto? = null,
+)
+
+@Serializable
+data class CommentRequest(val body: String)

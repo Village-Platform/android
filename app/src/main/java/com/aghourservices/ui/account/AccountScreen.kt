@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AddBusiness
 import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.PhotoCamera
@@ -114,6 +115,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ProfileUiState(
@@ -122,9 +124,16 @@ data class ProfileUiState(
     /** Server totals (the lists above hold the first page only). */
     val firmsTotal: Int = 0,
     val articlesTotal: Int = 0,
+    /** The newest saved firms (server-side favorites) and how many there are. */
+    val favoriteFirms: List<FirmDto> = emptyList(),
+    val favoritesTotal: Int = 0,
 )
 
-class ProfileViewModel(private val auth: AuthRepository, private val owner: OwnerRepository) : ViewModel() {
+class ProfileViewModel(
+    private val auth: AuthRepository,
+    private val owner: OwnerRepository,
+    private val engagement: com.aghourservices.data.repository.EngagementRepository,
+) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
@@ -138,14 +147,26 @@ class ProfileViewModel(private val auth: AuthRepository, private val owner: Owne
             auth.refreshMe()
             val firms = async { owner.myFirms(page = 1, perPage = 50) }
             val articles = async { owner.myArticles(page = 1, perPage = 50) }
+            val favorites = async { engagement.favoriteFirms(page = 1, perPage = PROFILE_PREVIEW) }
             val firmsPage = (firms.await() as? ApiResult.Success)?.data
             val articlesPage = (articles.await() as? ApiResult.Success)?.data
+            val favoritesPage = (favorites.await() as? ApiResult.Success)?.data
             _state.value = ProfileUiState(
+                favoriteFirms = favoritesPage?.data.orEmpty(),
+                favoritesTotal = favoritesPage?.meta?.total ?: 0,
                 firms = firmsPage?.data.orEmpty(),
                 articles = articlesPage?.data.orEmpty(),
                 firmsTotal = firmsPage?.meta?.total ?: 0,
                 articlesTotal = articlesPage?.meta?.total ?: 0,
             )
+        }
+    }
+
+    /** After the user saved or removed a firm somewhere: the favorites tab only. */
+    fun refreshFavorites() {
+        viewModelScope.launch {
+            val page = (engagement.favoriteFirms(page = 1, perPage = PROFILE_PREVIEW) as? ApiResult.Success)?.data ?: return@launch
+            _state.update { it.copy(favoriteFirms = page.data, favoritesTotal = page.meta.total) }
         }
     }
 }
@@ -172,10 +193,12 @@ fun AccountScreen(
     onFirmClick: (FirmDto) -> Unit,
     onArticleClick: (ArticleDto) -> Unit,
     onAddFirm: () -> Unit,
+    /** Opens the add sheet (firm, news, death notice, sell): the same as the bar's +. */
+    onAdd: () -> Unit = onAddFirm,
 ) {
     val container = appContainer()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
-    val vm: ProfileViewModel = viewModel { ProfileViewModel(container.auth, container.owner) }
+    val vm: ProfileViewModel = viewModel { ProfileViewModel(container.auth, container.owner, container.engagement) }
     val state by vm.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val c = Aghour.colors
@@ -184,10 +207,12 @@ fun AccountScreen(
     var showTheme by rememberSaveable { mutableStateOf(false) }
     var showFullAvatar by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    val favorites by container.favorites.firms.collectAsStateWithLifecycle()
+    val favoriteChanges by container.engagement.favorites.collectAsStateWithLifecycle()
     StatusBarIcons()
 
     LaunchedEffect(user?.id) { if (user != null) vm.refresh() }
+    // A heart tapped elsewhere (or here): reload the tab from the server.
+    LaunchedEffect(favoriteChanges) { if (user != null && favoriteChanges.isNotEmpty()) vm.refreshFavorites() }
 
     val current = user
     if (current == null) {
@@ -202,12 +227,13 @@ fun AccountScreen(
         SocialProfile(
             user = current,
             state = state,
-            favorites = favorites,
             onBack = onBack,
             onSettings = { showSettings = true },
             onEditProfile = onEditProfile,
             onAvatarClick = if (current.avatarUrl != null) { { showFullAvatar = true } } else null,
             onAddFirm = onAddFirm,
+            onAdd = onAdd,
+            onFavorites = onFavorites,
             onMyFirms = onMyFirms,
             onMyArticles = onMyArticles,
             onFirmClick = onFirmClick,
@@ -278,12 +304,13 @@ private enum class ProfileTab(val label: Int, val icon: ImageVector) {
 private fun SocialProfile(
     user: UserDto,
     state: ProfileUiState,
-    favorites: List<FirmDto>,
     onBack: () -> Unit,
     onSettings: () -> Unit,
     onEditProfile: () -> Unit,
     onAvatarClick: (() -> Unit)?,
     onAddFirm: () -> Unit,
+    onAdd: () -> Unit,
+    onFavorites: () -> Unit,
     onMyFirms: () -> Unit,
     onMyArticles: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
@@ -344,14 +371,14 @@ private fun SocialProfile(
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Stat(state.firmsTotal, R.string.stat_firms, Modifier.weight(1f)) { tab = ProfileTab.Firms }
                     VerticalDivider(Modifier.height(32.dp), color = c.line)
-                    Stat(favorites.size, R.string.stat_favorites, Modifier.weight(1f)) { tab = ProfileTab.Favorites }
+                    Stat(state.favoritesTotal, R.string.stat_favorites, Modifier.weight(1f)) { tab = ProfileTab.Favorites }
                     VerticalDivider(Modifier.height(32.dp), color = c.line)
                     Stat(state.articlesTotal, R.string.stat_posts, Modifier.weight(1f)) { tab = ProfileTab.Posts }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(stringResource(R.string.edit_profile), Icons.Outlined.Edit, primary = true, modifier = Modifier.weight(1.2f), onClick = onEditProfile)
-                PillButton(stringResource(R.string.add_your_firm), Icons.Outlined.AddBusiness, modifier = Modifier.weight(1f), onClick = onAddFirm)
+                PillButton(stringResource(R.string.add_new), Icons.Outlined.AddCircleOutline, modifier = Modifier.weight(1f), onClick = onAdd)
             }
 
             // Tabs
@@ -393,8 +420,13 @@ private fun SocialProfile(
                     )
                 }
                 ProfileTab.Favorites -> {
-                    if (favorites.isEmpty()) EmptyTab(R.string.empty_favorites)
-                    else FirmGrid(favorites, onFirmClick, badge = { Badge(it.category.name, BadgeTone.Gray) })
+                    if (state.favoriteFirms.isEmpty()) {
+                        EmptyTab(R.string.empty_favorites)
+                    } else {
+                        // Saved posts and listings are on the Favorites screen, beside the firms.
+                        ManageLink(onFavorites)
+                        FirmGrid(state.favoriteFirms, onFirmClick, badge = { Badge(it.category.name, BadgeTone.Gray) })
+                    }
                 }
                 ProfileTab.Posts -> {
                     if (state.articles.isEmpty()) {

@@ -48,6 +48,8 @@ interface AghourApi {
         @Query("sort") sort: String? = null,
         /** true = only firms open right now (Cairo time); firms with unknown hours are left out. */
         @Query("open_now") openNow: Boolean? = null,
+        /** Explore's filter sheet: any of these categories (ransack category_id_in). */
+        @Query("f[category_id_in][]") categoryIds: List<Long>? = null,
     ): ListResponse<FirmDto>
 
     /** The home screen in one call: user, categories, news, market, featured firms, emergency numbers. */
@@ -70,6 +72,51 @@ interface AghourApi {
 
     @GET("articles/{id}")
     suspend fun article(@Path("id") id: Long): ItemResponse<ArticleDto>
+
+    // ---- Favorites (server-side), reactions and comments ----
+
+    @POST("firms/{id}/favorite")
+    suspend fun favoriteFirm(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
+
+    @DELETE("firms/{id}/favorite")
+    suspend fun unfavoriteFirm(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
+
+    @POST("articles/{id}/favorite")
+    suspend fun favoriteArticle(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
+
+    @DELETE("articles/{id}/favorite")
+    suspend fun unfavoriteArticle(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
+
+    @GET("me/favorites/firms")
+    suspend fun favoriteFirms(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 20): ListResponse<FirmDto>
+
+    @GET("me/favorites/articles")
+    suspend fun favoriteArticles(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 20): ListResponse<ArticleDto>
+
+    /** kind: like / love / pray. One per user; sending another changes it. */
+    @PUT("articles/{id}/reaction")
+    suspend fun react(@Path("id") id: Long, @Body body: ReactionRequest): ItemResponse<ReactionStateDto>
+
+    @DELETE("articles/{id}/reaction")
+    suspend fun unreact(@Path("id") id: Long): ItemResponse<ReactionStateDto>
+
+    /** Oldest first, 30 per page. Public. */
+    @GET("articles/{id}/comments")
+    suspend fun articleComments(@Path("id") id: Long, @Query("page") page: Int = 1): ListResponse<CommentDto>
+
+    @POST("articles/{id}/comments")
+    suspend fun addArticleComment(@Path("id") id: Long, @Body body: CommentRequest): ItemResponse<CommentDto>
+
+    @PATCH("articles/{id}/comments/{commentId}")
+    suspend fun updateArticleComment(
+        @Path("id") id: Long,
+        @Path("commentId") commentId: Long,
+        @Body body: CommentRequest,
+    ): ItemResponse<CommentDto>
+
+    /** 204 No Content. */
+    @DELETE("articles/{id}/comments/{commentId}")
+    suspend fun deleteArticleComment(@Path("id") id: Long, @Path("commentId") commentId: Long): Response<Unit>
 
     /** A public profile. 404 for users with nothing public (the server hides that they exist). */
     @GET("users/{id}")

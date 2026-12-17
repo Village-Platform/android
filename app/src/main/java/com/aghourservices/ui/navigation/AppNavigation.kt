@@ -166,7 +166,8 @@ data object NewListingRoute
 @Serializable
 data object MyListingsRoute
 @Serializable
-data object FavoritesRoute
+/** [tab]: the market opens its saved listings; the profile opens the places. */
+data class FavoritesRoute(val tab: com.aghourservices.ui.market.FavoritesTab = com.aghourservices.ui.market.FavoritesTab.Firms)
 @Serializable
 data class EditListingRoute(val listingId: Long)
 @Serializable
@@ -181,7 +182,8 @@ data object AccountRoute
 @Serializable
 data class FirmRoute(val firmId: Long)
 @Serializable
-data class ArticleRoute(val articleId: Long)
+/** [comments]: opened from a post's comment button, so it scrolls to the comments. */
+data class ArticleRoute(val articleId: Long, val comments: Boolean = false)
 
 /** Someone's public profile (owner of a firm, author of a post). */
 @Serializable
@@ -373,9 +375,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
-    // The bar (and its + button) is only on the tabs: a deep link or notification that pushes a
-    // screen while the sheet is open closes it, so it does not pop back up later.
-    LaunchedEffect(currentTab) { if (currentTab == null) showAddSheet = false }
+    // Opened by the bar's + (tabs) or the profile's «ضيف جديد». A deep link or notification that
+    // pushes another screen while it is open closes it, so it does not pop back up later.
+    var addSheetRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(destination?.route) { if (destination?.route != addSheetRoute) showAddSheet = false }
+    val openAddSheet: () -> Unit = {
+        addSheetRoute = destination?.route
+        showAddSheet = true
+    }
 
     // An add option chosen by a guest: they sign in (or register) first, then land on it.
     var pendingAdd by rememberSaveable { mutableStateOf<String?>(null) }
@@ -416,7 +423,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                 MainBottomBar(
                     current = currentTab,
                     onTab = { nav.navigateToTab(it.route) },
-                    onAdd = { showAddSheet = true },
+                    onAdd = openAddSheet,
                 )
             }
         },
@@ -499,12 +506,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onBack = { nav.back() },
                 )
             }
-            composable<ExploreRoute> { ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, onProfile = openProfile) }
+            composable<ExploreRoute> {
+                ExploreScreen(onFirmClick = { nav.go(FirmRoute(it.id)) }, onProfile = openProfile, onLogin = { nav.go(LoginRoute) })
+            }
             composable<MarketRoute> {
                 MarketScreen(
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
-                    onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute) },
+                    onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute(com.aghourservices.ui.market.FavoritesTab.Listings)) },
                 )
             }
             composable<NewsRoute> {
@@ -513,6 +522,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onOpenProfile = { nav.go(UserRoute(it)) },
                     access = contentAccess,
                     onEditArticle = { nav.go(EditArticleRoute(it.id)) },
+                    onComments = { nav.go(ArticleRoute(it.id, comments = true)) },
+                    onLogin = { nav.go(LoginRoute) },
                 )
             }
             composable<AccountRoute> {
@@ -545,17 +556,24 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onMyFirms = { nav.go(MyFirmsRoute) },
                     onMyArticles = { nav.go(MyArticlesRoute) },
                     onMyListings = { nav.go(MyListingsRoute) },
-                    onFavorites = { nav.go(FavoritesRoute) },
+                    onFavorites = { nav.go(FavoritesRoute()) },
                     onDeleteAccount = { nav.go(DeleteAccountRoute) },
                     onFirmClick = { nav.go(FirmRoute(it.id)) },
                     onArticleClick = { nav.go(ArticleRoute(it.id)) },
                     onAddFirm = { nav.go(NewFirmRoute) },
+                    onAdd = openAddSheet,
                 )
             }
 
             // ---- Details ----
-            composable<FavoritesRoute> {
-                FavoritesScreen(onBack = { nav.back() }, onListingClick = { nav.go(ListingRoute(it.id)) })
+            composable<FavoritesRoute> { entry ->
+                FavoritesScreen(
+                    onBack = { nav.back() },
+                    onListingClick = { nav.go(ListingRoute(it.id)) },
+                    onFirmClick = { nav.go(FirmRoute(it.id)) },
+                    onArticleClick = { nav.go(ArticleRoute(it.id)) },
+                    initialTab = entry.toRoute<FavoritesRoute>().tab,
+                )
             }
             composable<MyListingsRoute> {
                 MyListingsScreen(
@@ -606,16 +624,20 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     access = contentAccess,
                     onEdit = { nav.go(EditFirmRoute(firmId)) },
                     onOpenProfile = { nav.go(UserRoute(it)) },
+                    onLogin = { nav.go(LoginRoute) },
                 )
             }
             composable<ArticleRoute> { entry ->
-                val articleId = entry.toRoute<ArticleRoute>().articleId
+                val route = entry.toRoute<ArticleRoute>()
+                val articleId = route.articleId
                 ArticleScreen(
                     articleId = articleId,
                     onBack = { nav.back() },
                     access = contentAccess,
                     onEdit = { nav.go(EditArticleRoute(articleId)) },
                     onOpenProfile = { nav.go(UserRoute(it)) },
+                    focusComments = route.comments,
+                    onLogin = { nav.go(LoginRoute) },
                 )
             }
             composable<UserRoute> { entry ->
@@ -717,7 +739,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
         }
     }
 
-    if (showAddSheet && currentTab != null) {
+    if (showAddSheet) {
         AddSheet(onDismiss = { showAddSheet = false }, onPick = openAdd)
     }
 }

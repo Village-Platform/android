@@ -29,18 +29,16 @@ import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.ui.theme.Aghour
 
 /**
- * Which edit / delete controls to show on a firm or an article: its owner / author, and a super admin
- * (FirmPolicy / ArticlePolicy: `super_admin? || owner?`). The server's `can`, computed for the signed-in
- * user, decides when it is sent; an older API without `can` falls back to ownership alone. A UI hint
- * only: the server still checks every request.
+ * Which edit / delete controls to show on a firm or an article. Only the server's `can` decides
+ * (FirmPolicy / ArticlePolicy, computed for the signed-in user): no role or ownership is checked
+ * here, so a policy change on the server needs no app update. A missing `can` shows nothing. A UI
+ * hint only: the server still checks every request.
  */
 data class ContentAccess(val userId: Long?) {
-    private fun isMe(id: Long?) = userId != null && id == userId
-
-    fun canEdit(firm: FirmDto): Boolean = userId != null && (firm.can?.update ?: isMe(firm.ownerId))
-    fun canDelete(firm: FirmDto): Boolean = userId != null && (firm.can?.destroy ?: isMe(firm.ownerId))
-    fun canEdit(article: ArticleDto): Boolean = userId != null && (article.can?.update ?: isMe(article.author.id))
-    fun canDelete(article: ArticleDto): Boolean = userId != null && (article.can?.destroy ?: isMe(article.author.id))
+    fun canEdit(firm: FirmDto): Boolean = userId != null && firm.can?.update == true
+    fun canDelete(firm: FirmDto): Boolean = userId != null && firm.can?.destroy == true
+    fun canEdit(article: ArticleDto): Boolean = userId != null && article.can?.update == true
+    fun canDelete(article: ArticleDto): Boolean = userId != null && article.can?.destroy == true
 
     companion object {
         val Guest = ContentAccess(userId = null)
