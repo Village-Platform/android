@@ -10,10 +10,6 @@ plugins {
 }
 
 
-val localProperties = Properties().apply {
-    load(rootProject.file("local.properties").inputStream())
-}
-
 // Upload key for Google Play (Play App Signing re-signs with the app signing key). The key and its
 // passwords live outside the repo; without the file, release builds are simply left unsigned.
 val uploadKeyProps = Properties().apply {

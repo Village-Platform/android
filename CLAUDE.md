@@ -10,15 +10,21 @@ Native Android client (Kotlin + Compose) for the أجهور الكبرى village
 ## Build & verify
 
 ```bash
-./gradlew assembleDebug     # main check after any change (~3 s incremental)
-./gradlew lintDebug         # Android lint
-./gradlew installDebug      # push to a connected device/emulator
+make build        # debug APK — main check after any change
+make lint         # Android lint
+make ci           # build + lint, exactly what GitHub Actions runs (.github/workflows/ci.yml)
+make install      # push to a connected device/emulator (`make run` also launches it)
+make bundle-release API_URL_RELEASE=https://…/api/v1/   # AAB for Play
 ```
 
-There are no unit or instrumentation tests yet (`app/src/test` / `app/src/androidTest` do not
-exist), so `assembleDebug` is the only automated signal — always run it before reporting done.
+The Makefile passes the `AGHOUR_API_URL_*` Gradle properties (both are required on every build,
+since Gradle configures both build types); override the debug one with `API_URL_DEBUG=…`.
+No Android Studio needed.
 
-Requires JDK 17+ and Android SDK 37 (`local.properties` → `sdk.dir`, not in git).
+There are no unit or instrumentation tests yet (`app/src/test` / `app/src/androidTest` do not
+exist), so `make ci` is the only automated signal — always run it before reporting done.
+
+Requires JDK 17+ and Android SDK 37 (`ANDROID_HOME`, or `sdk.dir` in `local.properties`, not in git).
 
 ## Backend
 
