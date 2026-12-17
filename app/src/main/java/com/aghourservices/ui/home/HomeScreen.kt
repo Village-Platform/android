@@ -1,5 +1,7 @@
 package com.aghourservices.ui.home
 
+import com.aghourservices.data.analytics.AnalyticsEvent
+import com.aghourservices.ui.support.SupportCard
 import com.aghourservices.ui.components.displayTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +51,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,7 +121,6 @@ import com.aghourservices.ui.components.categoryIconUrl
 import com.aghourservices.ui.components.firstName
 import com.aghourservices.ui.components.greeting
 import com.aghourservices.ui.components.kindLabel
-import com.aghourservices.data.emergency.EmergencyContactsRepository
 import com.aghourservices.ui.emergency.EmergencyContactIconView
 import com.aghourservices.ui.components.relativeTime
 import com.aghourservices.ui.components.shimmer
@@ -145,11 +147,14 @@ fun HomeScreen(
     onFirmClick: (FirmDto) -> Unit,
     onAddFirm: () -> Unit,
     onEmergencyDirectory: () -> Unit,
+    /** Opens the support screen; null while the dashboard offers no support (the card is hidden). */
+    onSupport: (() -> Unit)? = null,
 ) {
     val container = appContainer()
     val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.admin.changes, container.marketplace.changes) }
     val state by vm.state.collectAsStateWithLifecycle()
     val user by container.auth.currentUser.collectAsStateWithLifecycle()
+    val supportCardVisible by container.support.homeCardVisible.collectAsStateWithLifecycle()
     val scroll = rememberScrollState()
     val c = Aghour.colors
     StatusBarIcons()
@@ -194,7 +199,7 @@ fun HomeScreen(
             }
 
             // Order: categories, add-business card, new in the market, featured firms, latest news,
-            // emergency numbers.
+            // the support card (until closed), emergency numbers.
             if (!loading) AddFirmCard(onAddFirm)
 
             when {
@@ -209,6 +214,20 @@ fun HomeScreen(
             when {
                 loading -> SkeletonRows(3, Modifier.padding(horizontal = 16.dp))
                 home?.latestNews?.featured != null -> LatestNews(home.latestNews.featured, home.latestNews.items, onArticleClick, onSeeAllNews)
+            }
+
+            if (!loading && onSupport != null && supportCardVisible) {
+                SupportCard(
+                    onOpen = {
+                        container.analytics.log(AnalyticsEvent.SupportPrompt("home", "open"))
+                        onSupport()
+                    },
+                    onClose = {
+                        container.support.hideHomeCard()
+                        container.analytics.log(AnalyticsEvent.SupportPrompt("home", "close"))
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
             }
 
             if (!loading) EmergencyContacts(onEmergencyDirectory)
@@ -522,6 +541,10 @@ private fun FeaturedFirms(firms: List<FirmDto>, onClick: (FirmDto) -> Unit, onSe
 private fun EmergencyContacts(
     onDirectory: () -> Unit,
 ) {
+    val repository = appContainer().emergency
+    val directory by repository.directory.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { repository.refresh() }
+    val shortcuts = directory.homeShortcuts.take(HOME_EMERGENCY_SHORTCUTS)
     val c = Aghour.colors
     val shape = RoundedCornerShape(14.dp)
     Column(
@@ -551,7 +574,7 @@ private fun EmergencyContacts(
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EmergencyContactsRepository.homeShortcuts.forEach { contact ->
+            shortcuts.forEach { contact ->
                 Column(
                     Modifier
                         .weight(1f)
@@ -571,9 +594,9 @@ private fun EmergencyContacts(
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         EmergencyContactIconView(contact.icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                        Text(contact.homeLabel ?: contact.name, color = c.ink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+                        Text(contact.homeLabel, color = c.ink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
                         Text(
-                            contact.phoneNumber.orEmpty(),
+                            contact.phoneNumber,
                             color = c.brand,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
@@ -640,3 +663,6 @@ private fun MarketSkeleton() {
 private fun SkeletonBox(width: Dp, height: Dp, corner: Dp) {
     Box(Modifier.width(width).height(height).clip(RoundedCornerShape(corner)).shimmer())
 }
+
+/** The Home strip has room for three; the dashboard decides which (show on Home). */
+private const val HOME_EMERGENCY_SHORTCUTS = 3

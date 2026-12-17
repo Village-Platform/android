@@ -52,6 +52,10 @@ interface AghourApi {
         @Query("f[category_id_in][]") categoryIds: List<Long>? = null,
     ): ListResponse<FirmDto>
 
+    /** The emergency directory: sections, numbers and filter chips. Kept on the device for offline use. */
+    @GET("emergency_numbers")
+    suspend fun emergencyNumbers(): ItemResponse<EmergencyDirectoryDto>
+
     /** The home screen in one call: user, categories, news, market, featured firms, emergency numbers. */
     @GET("home")
     suspend fun home(): ItemResponse<HomeDto>
@@ -81,17 +85,8 @@ interface AghourApi {
     @DELETE("firms/{id}/favorite")
     suspend fun unfavoriteFirm(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
 
-    @POST("articles/{id}/favorite")
-    suspend fun favoriteArticle(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
-
-    @DELETE("articles/{id}/favorite")
-    suspend fun unfavoriteArticle(@Path("id") id: Long): ItemResponse<FavoriteToggleDto>
-
     @GET("me/favorites/firms")
     suspend fun favoriteFirms(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 20): ListResponse<FirmDto>
-
-    @GET("me/favorites/articles")
-    suspend fun favoriteArticles(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 20): ListResponse<ArticleDto>
 
     /** kind: like / love / pray. One per user; sending another changes it. */
     @PUT("articles/{id}/reaction")

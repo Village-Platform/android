@@ -282,7 +282,9 @@
     <string name="listing_login_to_contact">سجّل دخولك عشان تتواصل مع البائع</string>
     <string name="listing_login_to_save">سجّل دخولك عشان تحفظ الإعلان</string>
     <string name="listing_login_to_report">سجّل دخولك عشان تبلّغ عن الإعلان</string>
-    <string name="listing_share_text">%1$s\n%2$s\nمن سوق أجهور على تطبيق أجهور الكبرى</string>
+    <string name="listing_share_text">%1$s\n%2$s</string>
+    <!-- Ends every shared post, place and listing; %1$s is the Play Store link. -->
+    <string name="share_signature">من تطبيق أجهور الكبرى\n%1$s</string>
     <string name="listing_count_zero">مفيش إعلانات تانية</string>
     <string name="listing_count_one">إعلان واحد</string>
     <string name="listing_count_two">إعلانين</string>
@@ -404,7 +406,6 @@
     <string name="emergency_call_description">اتصل بـ%1$s، %2$s</string>
     <string name="emergency_contacts_title">دليل الطوارئ والخدمات</string>
     <string name="emergency_contacts_all">كل أرقام الطوارئ</string>
-    <string name="emergency_number_unavailable">رقم الهاتف غير متاح</string>
     <string name="emergency_alternative_number">رقم بديل:</string>
     <string name="home_categories">الأقسام</string>
     <string name="home_latest_news">آخر أخبار القرية</string>
@@ -469,7 +470,6 @@
     <string name="verified">موثّق</string>
 
     <!-- Favorites, reactions and comments (server-side) -->
-    <string name="post_saved">محفوظ</string>
     <plurals name="comments_count">
         <item quantity="zero">%1$s تعليق</item>
         <item quantity="one">تعليق واحد</item>
@@ -493,10 +493,8 @@
     <string name="login_to_react">سجّل دخولك عشان تتفاعل.</string>
     <string name="login_to_save">سجّل دخولك عشان تحفظ في المفضلة.</string>
     <string name="favorites_tab_firms">أماكن</string>
-    <string name="favorites_tab_articles">أخبار</string>
     <string name="favorites_tab_listings">السوق</string>
     <string name="favorites_empty_firms">مفيش أماكن محفوظة. دوس على القلب في أي مكان عشان تحفظه.</string>
-    <string name="favorites_empty_articles">مفيش أخبار محفوظة. دوس «حفظ» تحت أي خبر.</string>
 
     <!-- Optional support, contact us, rating and updates (all values come from GET app_config) -->
     <string name="support_title">ادعمنا</string>
@@ -509,6 +507,13 @@
     <string name="support_copy_account">انسخ</string>
     <string name="support_copied">اتنسخ ✓</string>
     <string name="support_thanks">شكرًا من قلبنا ❤️</string>
+    <string name="support_card_title">ادعم أجهور الكبرى</string>
+    <string name="support_card_body">التطبيق مجاني لكل أهل البلد، ودعمك بيساعدنا نكمّل ونطوّره.</string>
+    <string name="support_card_close">اقفل</string>
+    <string name="support_prompt_title">مبسوط من التطبيق؟</string>
+    <string name="support_prompt_body">أجهور الكبرى مجاني وهيفضل مجاني. لو حابب، دعم بسيط منك بيساعدنا نكمّل ونضيف خدمات جديدة.</string>
+    <string name="support_prompt_action">ادعمنا</string>
+    <string name="support_prompt_later">مش دلوقتي</string>
     <string name="section_support">الدعم والتواصل</string>
     <string name="contact_facebook">صفحتنا على فيسبوك</string>
     <string name="contact_whatsapp">كلمنا واتساب</string>

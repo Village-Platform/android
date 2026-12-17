@@ -284,6 +284,32 @@ data class HomeListingDto(
 @Serializable
 data class EmergencyNumberDto(val id: Long, val name: String, val number: String)
 
+/** GET emergency_numbers: the emergency directory (backend docs/home-discover-api.md). */
+@Serializable
+data class EmergencyDirectoryDto(
+    val categories: List<EmergencyCategoryDto> = emptyList(),
+    val filters: List<EmergencyFilterDto> = emptyList(),
+)
+
+@Serializable
+data class EmergencyCategoryDto(val key: String, val name: String, val numbers: List<EmergencyDirectoryNumberDto> = emptyList())
+
+@Serializable
+data class EmergencyDirectoryNumberDto(
+    val id: Long,
+    val name: String,
+    val number: String,
+    @SerialName("alternative_number") val alternativeNumber: String? = null,
+    /** A key of EmergencyContactIcon; unknown keys show as a phone. */
+    val icon: String? = null,
+    val tags: List<String> = emptyList(),
+    @SerialName("show_on_home") val showOnHome: Boolean = false,
+    @SerialName("home_label") val homeLabel: String? = null,
+)
+
+@Serializable
+data class EmergencyFilterDto(val key: String, val name: String)
+
 @Serializable
 data class UserDto(
     val id: Long,

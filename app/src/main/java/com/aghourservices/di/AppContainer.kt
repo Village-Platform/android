@@ -1,5 +1,7 @@
 package com.aghourservices.di
 
+import com.aghourservices.data.remote.safeApiCall
+import com.aghourservices.data.emergency.EmergencyContactsRepository
 import android.content.Context
 import com.aghourservices.BuildConfig
 import com.aghourservices.data.config.AppConfigStore
@@ -7,6 +9,7 @@ import com.aghourservices.data.food.CartStore
 import com.aghourservices.data.food.FoodRepository
 import com.aghourservices.data.favorites.LegacyFavorites
 import com.aghourservices.data.rating.RatePrompter
+import com.aghourservices.data.support.SupportPrompter
 import com.aghourservices.data.repository.EngagementRepository
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiErrorReporter
@@ -106,6 +109,15 @@ class AppContainer(context: Context) {
     val food = FoodRepository(json, java.io.File(context.cacheDir, "dorfsys")) { appConfig.config.value?.dorfsysApiUrl }
     /** The food cart, kept on disk. */
     val cart = CartStore(context, json, appScope)
+    /** When to invite people to support the app (Home card, the sheet after a good moment). */
+    val support = SupportPrompter(context, appScope)
+    /** The emergency directory: the server's, the last one saved on the device, or the bundled one. */
+    val emergency = EmergencyContactsRepository(
+        fetch = { safeApiCall(json) { api.emergencyNumbers().data } },
+        json = json,
+        cacheFile = java.io.File(context.filesDir, "emergency_numbers.json"),
+        scope = appScope,
+    )
     /** Favorites, reactions and comments (server-side; this run's changes shared across screens). */
     val engagement = EngagementRepository(api, json)
     private val legacyFavorites = LegacyFavorites(context, json)
@@ -138,8 +150,18 @@ class AppContainer(context: Context) {
             auth.fetchGuestToken()
         }
         // A firm, article or listing saved: a good moment to ask for a rating later (RatePrompter).
-        appScope.launch { admin.changes.drop(1).collect { rating.recordPositive() } }
-        appScope.launch { marketplace.changes.drop(1).collect { rating.recordPositive() } }
+        appScope.launch {
+            admin.changes.drop(1).collect {
+                rating.recordPositive()
+                support.recordPositive()
+            }
+        }
+        appScope.launch {
+            marketplace.changes.drop(1).collect {
+                rating.recordPositive()
+                support.recordPositive()
+            }
+        }
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             appScope.launch {
                 device.registerDevice(token)

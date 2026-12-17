@@ -1,5 +1,8 @@
 package com.aghourservices.ui.news
 
+import com.aghourservices.ui.components.articleShareText
+import com.aghourservices.ui.components.shareSignature
+import com.aghourservices.ui.components.LinkifiedText
 import com.aghourservices.ui.components.VerifiedBadge
 import androidx.compose.ui.text.style.TextOverflow
 import com.aghourservices.data.analytics.AnalyticsEvent
@@ -80,7 +83,6 @@ import com.aghourservices.ui.components.kindLabel
 import com.aghourservices.ui.components.kindTone
 import com.aghourservices.ui.components.shareText
 import com.aghourservices.ui.theme.Aghour
-import com.aghourservices.data.repository.FavoriteKind
 import com.aghourservices.ui.components.EngagementCounts
 import com.aghourservices.ui.components.PostActionBar
 import com.aghourservices.ui.components.Reaction
@@ -141,6 +143,7 @@ fun NewsScreen(
     LaunchedEffect(reachedEnd, state.canLoadMore) { if (reachedEnd && state.canLoadMore) vm.loadMore() }
     val c = Aghour.colors
     val context = LocalContext.current
+    val signature = shareSignature()
 
     Column(Modifier.fillMaxSize().background(c.page)) {
         ScreenTitle(stringResource(R.string.news_title))
@@ -177,13 +180,10 @@ fun NewsScreen(
                                 onOpen = { onArticleClick(article) },
                                 onReact = if (open || article.can?.react == true) ({ r -> actions.react(article, r) }) else null,
                                 onComment = if (open || article.can?.comment == true) ({ onComments(article) }) else null,
-                                onFavorite = if (open || article.can?.favorite == true) ({
-                                    actions.toggleFavorite(FavoriteKind.Article, article.id, article.isFavorite)
-                                }) else null,
                                 onAuthorClick = { onOpenProfile(article.author.id) },
                                 onShare = {
                                     container.analytics.log(AnalyticsEvent.Share("article", article.id))
-                                    context.shareText(articleShareText(article))
+                                    context.shareText(articleShareText(article.title, article.body, signature))
                                 },
                                 // Its author or a super admin: edit / delete, as on the post's page.
                                 ownerMenu = if (access.canEdit(article) || access.canDelete(article)) ({
@@ -235,6 +235,7 @@ fun ArticleScreen(
     val vm: ArticleViewModel = viewModel { ArticleViewModel(container.catalog, container.admin, articleId, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val signature = shareSignature()
     val article = state.article
     val c = Aghour.colors
     val deletedMessage = stringResource(R.string.article_deleted)
@@ -280,7 +281,7 @@ fun ArticleScreen(
         ScreenTitle(title = stringResource(R.string.tab_news), onBack = onBack) {
             IconButton(onClick = {
                 container.analytics.log(AnalyticsEvent.Share("article", article.id))
-                context.shareText(articleShareText(article))
+                context.shareText(articleShareText(article.title, article.body, signature))
             }) {
                 Icon(Icons.Outlined.Share, stringResource(R.string.share), tint = c.ink)
             }
@@ -321,7 +322,7 @@ fun ArticleScreen(
                 if (article.hasTitle) {
                     Text(article.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = c.ink, modifier = Modifier.asHeading())
                 }
-                Text(article.body, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp), color = c.ink)
+                LinkifiedText(article.body, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 28.sp), color = c.ink)
             }
             PostImages(article.attachments, onOpen = { viewerStart = it })
             if (state.actionError != null) {
@@ -334,16 +335,12 @@ fun ArticleScreen(
                     PostActionBar(
                         onShare = {
                             container.analytics.log(AnalyticsEvent.Share("article", article.id))
-                            context.shareText(articleShareText(article))
+                            context.shareText(articleShareText(article.title, article.body, signature))
                         },
                         myReaction = Reaction.fromKey(live.myReaction),
                         onReact = if (!signedIn || live.can?.react == true) ({ r -> actions.react(live, r) }) else null,
                         onComment = if (!signedIn || live.can?.comment == true) ({
                             actions.requireSignIn { runCatching { commentFocus.requestFocus() } }
-                        }) else null,
-                        isFavorite = live.isFavorite,
-                        onFavorite = if (!signedIn || live.can?.favorite == true) ({
-                            actions.toggleFavorite(FavoriteKind.Article, article.id, live.isFavorite)
                         }) else null,
                     )
                     HorizontalDivider(color = c.line)
@@ -371,5 +368,3 @@ fun ArticleScreen(
     viewerStart?.let { start -> ImageViewer(article.attachments, start) { viewerStart = null } }
 }
 
-private fun articleShareText(article: ArticleDto) =
-    if (article.hasTitle) "${article.title}\n\n${article.body}" else article.body

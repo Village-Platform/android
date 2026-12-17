@@ -51,13 +51,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.ListResponse
 import com.aghourservices.data.repository.FavoriteKind
 import com.aghourservices.ui.components.FilterChipsRow
 import com.aghourservices.ui.components.FirmCard
-import com.aghourservices.ui.components.NewsRow
 import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.isFavoriteNow
 import com.aghourservices.ui.components.openDialer
@@ -137,7 +135,9 @@ class FavoritesViewModel(private val market: MarketplaceRepository) : ViewModel(
 }
 
 /** The Favorites screen's tabs, in the order of the server's Favorite::FAVORITABLE_TYPES. */
-enum class FavoritesTab { Firms, Articles, Listings }
+/** Part of FavoritesRoute: kept by name so the minified release build can still read the route. */
+@androidx.annotation.Keep
+enum class FavoritesTab { Firms, Listings }
 
 /** A user's saved firms or articles, newest saved first, paged (the listings tab has its own VM). */
 class SavedItemsViewModel<T>(private val load: suspend (page: Int) -> ApiResult<ListResponse<T>>, private val id: (T) -> Long) : ViewModel() {
@@ -203,7 +203,6 @@ fun FavoritesScreen(
     onBack: () -> Unit,
     onListingClick: (ListingDto) -> Unit,
     onFirmClick: (FirmDto) -> Unit = {},
-    onArticleClick: (ArticleDto) -> Unit = {},
     initialTab: FavoritesTab = FavoritesTab.Firms,
 ) {
     var tab by rememberSaveable { mutableStateOf(initialTab) }
@@ -212,7 +211,6 @@ fun FavoritesScreen(
         FilterChipsRow(
             options = listOf(
                 FavoritesTab.Firms to stringResource(R.string.favorites_tab_firms),
-                FavoritesTab.Articles to stringResource(R.string.favorites_tab_articles),
                 FavoritesTab.Listings to stringResource(R.string.favorites_tab_listings),
             ),
             selected = tab,
@@ -222,7 +220,6 @@ fun FavoritesScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 FavoritesTab.Firms -> SavedFirms(onFirmClick)
-                FavoritesTab.Articles -> SavedArticles(onArticleClick)
                 FavoritesTab.Listings -> SavedListings(onListingClick)
             }
         }
@@ -256,25 +253,6 @@ private fun SavedFirms(onFirmClick: (FirmDto) -> Unit) {
                 onWhatsApp = { context.openWhatsApp(it) },
                 onMap = { if (firm.latitude != null && firm.longitude != null) context.openMap(firm.latitude, firm.longitude, firm.name) },
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SavedArticles(onArticleClick: (ArticleDto) -> Unit) {
-    val container = appContainer()
-    val vm: SavedItemsViewModel<ArticleDto> = viewModel(key = "saved-articles") {
-        SavedItemsViewModel({ page -> container.engagement.favoriteArticles(page) }, { it.id })
-    }
-    val state by vm.state.collectAsStateWithLifecycle()
-    ReloadOnReturn(vm::refresh)
-    SavedList(
-        state.loading, state.refreshing, state.error, state.items.isEmpty(), state.canLoadMore, state.loadingMore,
-        emptyText = R.string.favorites_empty_articles, onRefresh = vm::refresh, onRetry = vm::reload, onLoadMore = vm::loadMore,
-    ) {
-        items(state.items, key = { it.id }) { article ->
-            NewsRow(article, onClick = { onArticleClick(article) }, modifier = Modifier.padding(horizontal = 16.dp), showDescription = true)
         }
     }
 }

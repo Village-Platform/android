@@ -63,6 +63,11 @@ Every event the Android app sends to Google Analytics for Firebase. The source o
 | `listing_created` | A new listing was sent for review | `listing_id`, `category_id`, `photos` |
 | `listing_sold` | Owner marked a listing as sold | `listing_id`, `category_id` |
 | `manage_content` | A firm or article write from the app succeeded | `entity`: `firm` / `article`, `action`: `create` / `update` / `delete` |
+| `support_opened` | Support screen shown | — |
+| `support_action` | A support account copied or its app opened | `method`: `instapay` / `vodafone_cash`, `action`: `copy` / `open` |
+| `support_prompt` | The invitation to support, outside its screen | `placement`: `home` / `profile` / `sheet`, `action`: `shown` (sheet) / `open` / `close` |
+| `contact_us` | Contact us tapped | `channel`: `facebook` / `whatsapp` |
+| `rate_app` | Play in-app review launched | `source`: `prompt` / `menu` |
 
 `submit_payment` is not a GA4 `purchase`: an admin still has to confirm the transfer. Revenue
 should be sent from the server when the subscription is approved.
