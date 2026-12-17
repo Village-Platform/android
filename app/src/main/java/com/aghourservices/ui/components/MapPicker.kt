@@ -38,6 +38,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -114,6 +120,9 @@ private fun MapPickerContent(
     // How far the pin has been dragged from the centre, in screen pixels.
     val pinOffset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val mapView = rememberMapView()
+    val context = LocalContext.current
+    val styleChoice = rememberMapStyleChoice()
+    var stylesOpen by remember { mutableStateOf(false) }
 
     DisposableEffect(mapView) {
         mapView.getMapAsync { m ->
@@ -121,7 +130,6 @@ private fun MapPickerContent(
             m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isCompassEnabled = false
             m.uiSettings.isLogoEnabled = false // the "i" attribution button stays
-            m.setStyle(OSM_STYLE_URL)
             val zoom = if (initialLatitude != null && initialLongitude != null) 17.0 else 15.0
             m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(start).zoom(zoom).build()))
             m.addOnCameraMoveListener { m.cameraPosition.target?.let { center = it } }
@@ -133,6 +141,12 @@ private fun MapPickerContent(
             map = m
         }
         onDispose { map = null }
+    }
+
+    // The look follows the user's pick (saved for every map); switching keeps the camera where it is.
+    LaunchedEffect(map, styleChoice.style) {
+        val m = map ?: return@LaunchedEffect
+        m.setStyle(MapStyleLoader.builder(context, styleChoice.style))
     }
 
     val here = rememberCurrentLocation { lat, lng ->
@@ -188,6 +202,25 @@ private fun MapPickerContent(
                         )
                     },
             )
+            Box(Modifier.align(Alignment.TopStart).padding(12.dp)) {
+                SmallFloatingActionButton(onClick = { stylesOpen = true }, containerColor = c.surface) {
+                    Icon(Icons.Outlined.Layers, contentDescription = stringResource(R.string.map_style_pick), tint = c.brand)
+                }
+                DropdownMenu(expanded = stylesOpen, onDismissRequest = { stylesOpen = false }, containerColor = c.surface) {
+                    availableMapStyles().forEach { style ->
+                        val selected = style == styleChoice.style
+                        DropdownMenuItem(
+                            text = { Text(stringResource(style.label), color = c.ink, fontWeight = if (selected) FontWeight.Bold else null) },
+                            leadingIcon = { Icon(style.icon, contentDescription = null, tint = if (selected) c.brand else c.muted) },
+                            trailingIcon = if (selected) ({ Icon(Icons.Filled.Check, contentDescription = null, tint = c.brand) }) else null,
+                            onClick = {
+                                stylesOpen = false
+                                styleChoice.choose(style)
+                            },
+                        )
+                    }
+                }
+            }
             SmallFloatingActionButton(
                 onClick = here.request,
                 containerColor = c.surface,

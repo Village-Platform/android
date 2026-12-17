@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,14 +30,11 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.snapshotter.MapSnapshotter
 
 /*
- * In-app maps are OpenStreetMap data drawn by MapLibre Native, with vector tiles and the style from
- * OpenFreeMap: free, no account and no API key. If OpenFreeMap ever goes away, only this URL changes
- * (any MapLibre style works: a self-hosted one, MapTiler, Stadia...).
- *
- * Attribution is required by the OpenStreetMap licence (ODbL): MapLibre's "i" button shows it on
- * the live map, and MapPreview draws it on the static image.
+ * In-app maps are drawn by MapLibre Native. Their look comes from a style document ([MapStyle]):
+ * OpenStreetMap data from OpenFreeMap (free, no key), or Esri satellite imagery with an ArcGIS key.
+ * Every map needs its credits visible (OSM's ODbL licence, Esri's terms): MapLibre's "i" button on
+ * the live map, [MapAttribution] on the still image.
  */
-const val OSM_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty"
 
 /** MapLibre must be initialised once before any map or snapshot; later calls are no-ops. */
 internal fun Context.ensureMapLibre() {
@@ -89,13 +87,16 @@ internal fun OsmSnapshot(
     latitude: Double,
     longitude: Double,
     modifier: Modifier = Modifier,
+    style: MapStyle = MapStyle.Streets,
     zoom: Double = 16.0,
     placeholder: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var image by remember(latitude, longitude) { mutableStateOf<ImageBitmap?>(null) }
+    var image by remember(latitude, longitude, style) { mutableStateOf<ImageBitmap?>(null) }
+    var styleBuilder by remember(style) { mutableStateOf<Style.Builder?>(null) }
+    LaunchedEffect(style) { styleBuilder = MapStyleLoader.builder(context, style) }
 
     Box(modifier.onSizeChanged { size = it }) {
         val current = image
@@ -103,13 +104,14 @@ internal fun OsmSnapshot(
         else Image(current, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 
-    DisposableEffect(latitude, longitude, size) {
-        if (size.width == 0 || size.height == 0) return@DisposableEffect onDispose {}
+    DisposableEffect(latitude, longitude, size, styleBuilder) {
+        val builder = styleBuilder
+        if (size.width == 0 || size.height == 0 || builder == null) return@DisposableEffect onDispose {}
         context.ensureMapLibre()
         // Options take dp; the pixel ratio renders labels at the screen's density.
         val options = MapSnapshotter.Options((size.width / density).toInt(), (size.height / density).toInt())
             .withPixelRatio(density)
-            .withStyleBuilder(Style.Builder().fromUri(OSM_STYLE_URL))
+            .withStyleBuilder(builder)
             .withCameraPosition(CameraPosition.Builder().target(LatLng(latitude, longitude)).zoom(zoom).build())
             .withLogo(false)
             .withAttribution(false) // drawn by the caller, where it doesn't collide with its buttons

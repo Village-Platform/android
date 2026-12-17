@@ -37,7 +37,8 @@ import com.aghourservices.R
 import com.aghourservices.ui.theme.Aghour
 
 /**
- * A place's location as a small OpenStreetMap image with a pin (see [OsmSnapshot]). Any tap runs
+ * A place's location as a small map image with a pin (see [OsmSnapshot]), in the map style the
+ * user last picked ([rememberMapStyleChoice]). Any tap runs
  * [onOpen]: the firm page opens the phone's maps app, the firm form reopens the map picker.
  * While the image renders, or with no network, a plain tinted card with the pin shows instead.
  */
@@ -54,6 +55,7 @@ fun MapPreview(
 ) {
     val c = Aghour.colors
     val shape = RoundedCornerShape(18.dp)
+    val style = rememberMapStyleChoice().style
     Box(
         modifier
             .fillMaxWidth()
@@ -63,7 +65,7 @@ fun MapPreview(
             .clickable(onClick = onOpen)
             .semantics { contentDescription = title },
     ) {
-        OsmSnapshot(latitude, longitude, modifier = Modifier.fillMaxSize()) {
+        OsmSnapshot(latitude, longitude, modifier = Modifier.fillMaxSize(), style = style) {
             Box(Modifier.fillMaxSize().background(c.primary.copy(alpha = 0.08f)))
         }
         // The pin's tip sits on the point: the glyph's tip is near its bottom edge.
@@ -87,15 +89,15 @@ fun MapPreview(
             Spacer(Modifier.width(5.dp))
             Text(actionLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink)
         }
-        MapAttribution(Modifier.align(Alignment.TopEnd))
+        MapAttribution(style, Modifier.align(Alignment.TopEnd))
     }
 }
 
-/** "© OpenStreetMap contributors": the ODbL licence requires it wherever the map shows. */
+/** The map's credits (OpenStreetMap's ODbL licence, Esri's terms): required wherever it shows. */
 @Composable
-internal fun MapAttribution(modifier: Modifier = Modifier) {
+internal fun MapAttribution(style: MapStyle, modifier: Modifier = Modifier) {
     Text(
-        stringResource(R.string.map_attribution),
+        stringResource(style.attribution),
         fontSize = 9.sp,
         color = Color(0xFF333333),
         modifier = modifier

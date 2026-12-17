@@ -42,6 +42,12 @@ android {
         versionCode = 56
         versionName = "10.0.2"
 
+        // ArcGIS Location Platform API key for the satellite map modes (Esri World Imagery). In
+        // local.properties, never in git. It ships inside the APK like any mobile map key, so in the
+        // ArcGIS dashboard give it only the "Basemap styles" privilege and keep the free-tier limit
+        // in mind. Without it the app shows only the OpenStreetMap modes (Streets, Light, Dark).
+        val arcgisKey = localProperties.getProperty("ARCGIS_API_KEY", "").replace("\"", "")
+        buildConfigField("String", "ARCGIS_API_KEY", "\"$arcgisKey\"")
     }
 
     signingConfigs {
