@@ -25,6 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.outlined.Restaurant
+import com.aghourservices.ui.food.CartScreen
+import com.aghourservices.ui.food.FoodScreen
+import com.aghourservices.ui.food.MenuScreen
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
@@ -172,6 +177,13 @@ data class FavoritesRoute(val tab: com.aghourservices.ui.market.FavoritesTab = c
 data class EditListingRoute(val listingId: Long)
 @Serializable
 data object NewsRoute
+/** Food Delivery: DorfSys restaurants (android#73). A tab only while app_config turns it on. */
+@Serializable
+data object FoodRoute
+@Serializable
+data class FoodMenuRoute(val slug: String)
+@Serializable
+data object CartRoute
 @Serializable
 data class EmergencyContactsRoute(val categoryId: EmergencyCategoryId? = null)
 
@@ -250,7 +262,15 @@ private val tabs = listOf(
         Icons.Filled.Newspaper,
         Icons.Outlined.Newspaper
     ) { it.hasRoute<NewsRoute>() },
+    Tab(
+        FoodRoute,
+        R.string.tab_food,
+        Icons.Filled.Restaurant,
+        Icons.Outlined.Restaurant
+    ) { it.hasRoute<FoodRoute>() },
 )
+
+private val foodTab = tabs[4]
 
 /** What the add sheet can open. Each needs an account: a guest signs in first, then lands on it. */
 private enum class AddTarget(val route: Any) {
@@ -325,6 +345,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
     // Set in the dashboard (app_config): support accounts and contact links. Hidden until known.
     val appConfig by container.appConfig.config.collectAsStateWithLifecycle()
     val supportOn = appConfig?.support?.available == true
+    // The Food Delivery tab: the food_ordering flag and a DorfSys server (null while loading = hidden).
+    val foodOn = appConfig?.foodOrderingOn == true
     val contact = appConfig?.contact
     val context = LocalContext.current
     // The app is for end users whatever their role: staff moderate from the dashboard. These only
@@ -372,6 +394,14 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
             NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
         }
+    }
+    // Food Delivery turned off in the dashboard while one of its screens is open: back to Home.
+    // Only on a known answer: while app_config loads (null) nothing is closed.
+    LaunchedEffect(appConfig?.foodOrderingOn, destination?.route, isNavReady) {
+        val d = destination ?: return@LaunchedEffect
+        val config = appConfig ?: return@LaunchedEffect
+        val onFood = d.hasRoute<FoodRoute>() || d.hasRoute<FoodMenuRoute>() || d.hasRoute<CartRoute>()
+        if (!config.foodOrderingOn && onFood && isNavReady) nav.navigateToTab(HomeRoute)
     }
     val currentTab = destination?.let { d -> tabs.firstOrNull { it.matches(d) } }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
@@ -422,6 +452,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             if (currentTab != null) {
                 MainBottomBar(
                     current = currentTab,
+                    showFood = foodOn,
                     onTab = { nav.navigateToTab(it.route) },
                     onAdd = openAddSheet,
                 )
@@ -514,6 +545,31 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
                     onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute(com.aghourservices.ui.market.FavoritesTab.Listings)) },
+                )
+            }
+            composable<FoodRoute> {
+                FoodScreen(
+                    onRestaurant = { nav.go(FoodMenuRoute(it.slug)) },
+                    onCart = { nav.go(CartRoute) },
+                )
+            }
+            composable<FoodMenuRoute> { entry ->
+                MenuScreen(
+                    slug = entry.toRoute<FoodMenuRoute>().slug,
+                    onBack = { nav.back() },
+                    onCart = { nav.go(CartRoute) },
+                )
+            }
+            composable<CartRoute> {
+                CartScreen(
+                    onBack = { nav.back() },
+                    // From that restaurant's menu: back to it, not a second copy on top.
+                    onMenu = { slug ->
+                        val previous = nav.previousBackStackEntry
+                        val fromMenu = previous?.destination?.hasRoute<FoodMenuRoute>() == true &&
+                            previous.toRoute<FoodMenuRoute>().slug == slug
+                        if (fromMenu) nav.back() else nav.go(FoodMenuRoute(slug))
+                    },
                 )
             }
             composable<NewsRoute> {
@@ -751,7 +807,7 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
  * inside the bar (nothing rises over the content) and opens [AddSheet].
  */
 @Composable
-private fun MainBottomBar(current: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit) {
+private fun MainBottomBar(current: Tab, showFood: Boolean, onTab: (Tab) -> Unit, onAdd: () -> Unit) {
     val c = Aghour.colors
     Column(Modifier.fillMaxWidth().background(c.surface)) {
         HorizontalDivider(color = c.line)
@@ -763,8 +819,9 @@ private fun MainBottomBar(current: Tab, onTab: (Tab) -> Unit, onAdd: () -> Unit)
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Right to left: الرئيسية، استكشف، (+)، السوق، الأخبار
+            // Right to left: الرئيسية، (توصيل أكل)، استكشف، (+)، السوق، الأخبار
             BarTab(tabs[0], tabs[0] == current) { onTab(tabs[0]) }
+            if (showFood) BarTab(foodTab, foodTab == current) { onTab(foodTab) }
             BarTab(tabs[1], tabs[1] == current) { onTab(tabs[1]) }
             AddButton(onAdd)
             BarTab(tabs[2], tabs[2] == current) { onTab(tabs[2]) }

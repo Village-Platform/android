@@ -35,7 +35,12 @@ data class AppConfigDto(
     val support: SupportConfigDto = SupportConfigDto(),
     val contact: ContactConfigDto = ContactConfigDto(),
     val android: AndroidConfigDto = AndroidConfigDto(),
-)
+    /** The DorfSys server the Food Delivery tab talks to (android#73); null hides the tab. */
+    @SerialName("dorfsys_api_url") val dorfsysApiUrl: String? = null,
+) {
+    /** The Food Delivery tab: the `food_ordering` flag on and a DorfSys server to ask. */
+    val foodOrderingOn: Boolean get() = features["food_ordering"] == true && !dorfsysApiUrl.isNullOrBlank()
+}
 
 /** Optional support: where people may send money if they want to (InstaPay, Vodafone Cash). */
 @Serializable
