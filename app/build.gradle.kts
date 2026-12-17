@@ -22,6 +22,14 @@ val uploadKeyProps = Properties().apply {
     file(path).takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+fun requiredApiBaseUrl(propertyName: String): String {
+    val value = providers.gradleProperty(propertyName).orNull
+    if (value.isNullOrBlank()) {
+        throw GradleException("Required Gradle property '$propertyName' is missing or blank.")
+    }
+    return value
+}
+
 android {
     namespace = "com.aghourservices"
     compileSdk = 37
@@ -64,14 +72,15 @@ android {
             // Firebase app. aghour-dev must register com.aghourservices.dev.
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-             buildConfigField("String", "API_BASE_URL", "\"${localProperties.getProperty("DEV_API_URL", "")}\"")        }
+            buildConfigField("String", "API_BASE_URL", "\"${requiredApiBaseUrl("AGHOUR_API_URL_DEBUG")}\"")
+        }
         release {
             // R8: shrink + optimize + obfuscate. Play flags bundles below 25 % obfuscation (DEX
             // optimization, enforced Feb 2027). Crashlytics uploads the mapping file automatically.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "API_BASE_URL", "\"${localProperties.getProperty("API_URL", "")}\"")
+            buildConfigField("String", "API_BASE_URL", "\"${requiredApiBaseUrl("AGHOUR_API_URL_RELEASE")}\"")
             signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
@@ -126,4 +135,6 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     // Map preview on the firm page (brings in play-services-maps).
     implementation(libs.maps.compose)
+    implementation(libs.play.app.update)
+    implementation(libs.play.review)
 }

@@ -43,8 +43,8 @@ data class FirmInput(
 data class ArticleInput(val title: String, val body: String, val kind: String, val publishedAt: String?)
 
 /**
- * End users' writes: their own firms and articles. Moderation, categories and plans
- * are managed in the dashboard. The server's policies decide what is allowed; this class only sends.
+ * End users' writes: their own firms and articles. Moderation and categories are managed in the
+ * dashboard. The server's policies decide what is allowed; this class only sends.
  * [changes] goes up after every successful write, so any screen showing server data can reload.
  */
 class AdminRepository(

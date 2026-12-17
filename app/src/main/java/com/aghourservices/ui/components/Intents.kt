@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 
 private fun Context.startSafely(intent: Intent) {
     try {
@@ -13,8 +14,17 @@ private fun Context.startSafely(intent: Intent) {
     }
 }
 
-fun Context.openDialer(phone: String) =
-    startSafely(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+internal data class DialIntentSpec(val action: String, val uri: String)
+
+internal fun dialIntentSpec(phone: String?): DialIntentSpec? {
+    val value = phone?.takeIf(String::isNotBlank) ?: return null
+    return DialIntentSpec(Intent.ACTION_DIAL, "tel:$value")
+}
+
+fun Context.openDialer(phone: String?) {
+    val spec = dialIntentSpec(phone) ?: return
+    startSafely(Intent(spec.action, spec.uri.toUri()))
+}
 
 /** Egyptian local numbers (01xxxxxxxxx) become international (201xxxxxxxxx) for wa.me links. */
 fun Context.openWhatsApp(number: String) {
@@ -41,3 +51,13 @@ fun Context.openLink(url: String) =
 /** Directions to a place in Google Maps (the app when installed, the website otherwise). */
 fun Context.openDirections(lat: Double, lng: Double) =
     startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng")))
+
+/** This app's Google Play page: the Play Store app when installed, the website otherwise. */
+fun Context.openPlayStore() {
+    val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+    try {
+        startActivity(market)
+    } catch (_: ActivityNotFoundException) {
+        startSafely(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageName")))
+    }
+}

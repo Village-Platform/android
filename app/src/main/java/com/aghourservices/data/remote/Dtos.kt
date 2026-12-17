@@ -12,7 +12,7 @@ data class ListResponse<T>(val data: List<T>, val meta: PageMeta)
 @Serializable
 data class ItemResponse<T>(val data: T)
 
-/** Lists that are not paginated (no meta), e.g. payment methods. */
+/** Lists that are not paginated (no meta). */
 @Serializable
 data class DataList<T>(val data: List<T>)
 
@@ -25,9 +25,46 @@ data class PageMeta(
     @SerialName("unread_count") val unreadCount: Int = 0,
 )
 
-/** GET app_config. Unknown flags are ignored; a missing flag means off. */
+/**
+ * GET app_config, edited in the dashboard. Unknown flags are ignored and a missing flag means off;
+ * an unset value is null and whatever it would show stays hidden.
+ */
 @Serializable
-data class AppConfigDto(val features: Map<String, Boolean> = emptyMap())
+data class AppConfigDto(
+    val features: Map<String, Boolean> = emptyMap(),
+    val support: SupportConfigDto = SupportConfigDto(),
+    val contact: ContactConfigDto = ContactConfigDto(),
+    val android: AndroidConfigDto = AndroidConfigDto(),
+)
+
+/** Optional support: where people may send money if they want to (InstaPay, Vodafone Cash). */
+@Serializable
+data class SupportConfigDto(
+    val instapay: String? = null,
+    /** An ipn.eg payment link: opens the InstaPay app on the transfer. */
+    @SerialName("instapay_link") val instapayLink: String? = null,
+    @SerialName("vodafone_cash") val vodafoneCash: String? = null,
+    /** The thank-you text for the support screen (the server sends a default one). */
+    val message: String? = null,
+) {
+    /** At least one account to show: otherwise the support entry points are hidden. */
+    val available: Boolean get() = !instapay.isNullOrBlank() || !vodafoneCash.isNullOrBlank()
+}
+
+@Serializable
+data class ContactConfigDto(
+    @SerialName("facebook_url") val facebookUrl: String? = null,
+    /** Local spelling, digits only: 01xxxxxxxxx. */
+    val whatsapp: String? = null,
+) {
+    val available: Boolean get() = !facebookUrl.isNullOrBlank() || !whatsapp.isNullOrBlank()
+}
+
+@Serializable
+data class AndroidConfigDto(
+    /** Installs with a lower versionCode must update from Google Play before using the app. */
+    @SerialName("min_version_code") val minVersionCode: Int? = null,
+)
 
 @Serializable
 data class ErrorEnvelope(val error: ApiErrorBody)
@@ -266,47 +303,6 @@ val UserDto?.canManageArticles: Boolean get() = this != null
 data class AuthPayload(val token: String, val user: UserDto)
 
 @Serializable
-data class SubscriptionPlanDto(
-    val id: Long,
-    val name: String,
-    val description: String? = null,
-    @SerialName("price_cents") val priceCents: Int,
-    @SerialName("duration_days") val durationDays: Int,
-    @SerialName("max_firms") val maxFirms: Int,
-    val position: Int = 0,
-    /** Only a super admin receives inactive plans. */
-    val active: Boolean = true,
-)
-
-@Serializable
-data class PaymentMethodDto(val key: String, val name: String, val account: String? = null)
-
-@Serializable
-data class PlanRefDto(
-    val id: Long,
-    val name: String,
-    @SerialName("duration_days") val durationDays: Int,
-    @SerialName("max_firms") val maxFirms: Int,
-)
-
-@Serializable
-data class SubscriptionDto(
-    val id: Long,
-    val status: String,
-    /** pending / rejected / scheduled / current / expired */
-    val state: String,
-    val plan: PlanRefDto,
-    @SerialName("payment_method") val paymentMethod: String,
-    @SerialName("amount_cents") val amountCents: Int,
-    @SerialName("transaction_reference") val transactionReference: String,
-    @SerialName("days_left") val daysLeft: Int? = null,
-    @SerialName("starts_at") val startsAt: String? = null,
-    @SerialName("ends_at") val endsAt: String? = null,
-    @SerialName("rejection_reason") val rejectionReason: String? = null,
-    @SerialName("created_at") val createdAt: String? = null,
-)
-
-@Serializable
 data class NotificationDto(
     val id: Long,
     val kind: String,
@@ -332,17 +328,6 @@ data class RegisterUser(
     val email: String? = null,
     val password: String,
     @SerialName("password_confirmation") val passwordConfirmation: String,
-)
-
-@Serializable
-data class CreateSubscriptionRequest(val subscription: NewSubscription)
-
-@Serializable
-data class NewSubscription(
-    @SerialName("subscription_plan_id") val planId: Long,
-    @SerialName("payment_method") val paymentMethod: String,
-    @SerialName("transaction_reference") val transactionReference: String,
-    @SerialName("payer_phone") val payerPhone: String? = null,
 )
 
 @Serializable

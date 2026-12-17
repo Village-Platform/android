@@ -56,7 +56,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,6 +64,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,7 +76,6 @@ import coil3.compose.AsyncImage
 import com.aghourservices.R
 import com.aghourservices.data.remote.ArticleDto
 import com.aghourservices.data.remote.CategoryDto
-import com.aghourservices.data.remote.EmergencyNumberDto
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.remote.HomeArticleDto
 import com.aghourservices.data.remote.AuthorDto
@@ -119,7 +118,8 @@ import com.aghourservices.ui.components.categoryIconUrl
 import com.aghourservices.ui.components.firstName
 import com.aghourservices.ui.components.greeting
 import com.aghourservices.ui.components.kindLabel
-import com.aghourservices.ui.components.openDialer
+import com.aghourservices.data.emergency.EmergencyContactsRepository
+import com.aghourservices.ui.emergency.EmergencyContactIconView
 import com.aghourservices.ui.components.relativeTime
 import com.aghourservices.ui.components.shimmer
 import com.aghourservices.ui.theme.Aghour
@@ -144,6 +144,7 @@ fun HomeScreen(
     onSell: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
     onAddFirm: () -> Unit,
+    onEmergencyDirectory: () -> Unit,
 ) {
     val container = appContainer()
     val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.admin.changes, container.marketplace.changes) }
@@ -210,9 +211,7 @@ fun HomeScreen(
                 home?.latestNews?.featured != null -> LatestNews(home.latestNews.featured, home.latestNews.items, onArticleClick, onSeeAllNews)
             }
 
-            if (!home?.emergencyNumbers.isNullOrEmpty()) {
-                EmergencyNumbers(home.emergencyNumbers)
-            }
+            if (!loading) EmergencyContacts(onEmergencyDirectory)
         }
     }
 }
@@ -519,44 +518,70 @@ private fun FeaturedFirms(firms: List<FirmDto>, onClick: (FirmDto) -> Unit, onSe
     }
 }
 
-/** The emergency strip: each number opens the dialer with it typed in (never calls by itself). */
 @Composable
-private fun EmergencyNumbers(numbers: List<EmergencyNumberDto>, modifier: Modifier = Modifier) {
+private fun EmergencyContacts(
+    onDirectory: () -> Unit,
+) {
     val c = Aghour.colors
-    val context = LocalContext.current
+    val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier
+        Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
             .background(c.surface)
-            .border(1.dp, c.line, RoundedCornerShape(14.dp))
+            .border(1.dp, c.line, shape)
+            .clickable(role = Role.Button, onClick = onDirectory)
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(R.string.emergency_numbers), color = c.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.asHeading())
-        numbers.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { number ->
-                    val description = stringResource(R.string.emergency_call_description, number.name, number.number)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.emergency_numbers),
+                color = c.ink,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).asHeading(),
+            )
+            Text(
+                stringResource(R.string.emergency_contacts_all),
+                color = c.brand,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EmergencyContactsRepository.homeShortcuts.forEach { contact ->
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.surface2)
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
                     Column(
                         Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(c.surface2)
-                            .clickable { context.openDialer(number.number) }
-                            .clearAndSetSemantics { contentDescription = description; role = Role.Button }
-                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                            .fillMaxWidth()
+                            .heightIn(min = 66.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .padding(horizontal = 2.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        Text(arabicDigits(number.number), color = c.brand, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                        Text(number.name, color = c.muted, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                        EmergencyContactIconView(contact.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Text(contact.homeLabel ?: contact.name, color = c.ink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+                        Text(
+                            contact.phoneNumber.orEmpty(),
+                            color = c.brand,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
+                        )
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

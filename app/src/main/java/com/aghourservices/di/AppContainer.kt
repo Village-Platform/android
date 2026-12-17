@@ -2,8 +2,9 @@ package com.aghourservices.di
 
 import android.content.Context
 import com.aghourservices.BuildConfig
-import com.aghourservices.data.config.FeatureFlags
+import com.aghourservices.data.config.AppConfigStore
 import com.aghourservices.data.favorites.LegacyFavorites
+import com.aghourservices.data.rating.RatePrompter
 import com.aghourservices.data.repository.EngagementRepository
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiErrorReporter
@@ -26,6 +27,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -95,7 +97,9 @@ class AppContainer(context: Context) {
     val owner = OwnerRepository(api, json)
     val admin = AdminRepository(api, json, analytics)
     val marketplace = MarketplaceRepository(api, json, offlineDir = java.io.File(context.filesDir, "market"))
-    val features = FeatureFlags(context, api, json, appScope)
+    /** Dashboard-set values: feature flags, support accounts, contact links, minimum app version. */
+    val appConfig = AppConfigStore(context, api, json, appScope)
+    val rating = RatePrompter(context, appScope)
     /** Favorites, reactions and comments (server-side; this run's changes shared across screens). */
     val engagement = EngagementRepository(api, json)
     private val legacyFavorites = LegacyFavorites(context, json)
@@ -127,6 +131,9 @@ class AppContainer(context: Context) {
         appScope.launch {
             auth.fetchGuestToken()
         }
+        // A firm, article or listing saved: a good moment to ask for a rating later (RatePrompter).
+        appScope.launch { admin.changes.drop(1).collect { rating.recordPositive() } }
+        appScope.launch { marketplace.changes.drop(1).collect { rating.recordPositive() } }
         FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
             appScope.launch {
                 device.registerDevice(token)

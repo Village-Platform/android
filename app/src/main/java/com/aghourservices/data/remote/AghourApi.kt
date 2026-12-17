@@ -152,26 +152,14 @@ interface AghourApi {
     @HTTP(method = "DELETE", path = "me", hasBody = true)
     suspend fun deleteMe(@Body body: DeleteMeRequest)
 
-    // ---- Firm owners: plans, payment, subscriptions ----
+    // ---- App config ----
 
-    @GET("subscription_plans")
-    suspend fun plans(): ListResponse<SubscriptionPlanDto>
-
-    /** Feature flags from the dashboard: { data: { features: { "plans": false } } }. Public. */
+    /**
+     * Set in the dashboard: feature flags, the optional support accounts, contact links and the
+     * minimum Android version. Public, cached 5 minutes by the server.
+     */
     @GET("app_config")
     suspend fun appConfig(): ItemResponse<AppConfigDto>
-
-    @GET("payment_methods")
-    suspend fun paymentMethods(): DataList<PaymentMethodDto>
-
-    @GET("subscriptions")
-    suspend fun subscriptions(
-        @Query("page") page: Int = 1,
-        @Query("per_page") perPage: Int = 20,
-    ): ListResponse<SubscriptionDto>
-
-    @POST("subscriptions")
-    suspend fun createSubscription(@Body body: CreateSubscriptionRequest): ItemResponse<SubscriptionDto>
 
     // ---- Notifications ----
 
