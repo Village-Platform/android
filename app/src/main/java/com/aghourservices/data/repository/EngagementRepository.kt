@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 
 /** What a user can save to their favorites. Matches the server's Favorite::FAVORITABLE_TYPES. */
-enum class FavoriteKind { Firm, Article, Listing }
+enum class FavoriteKind { Firm, Listing }
 
 /**
  * Favorites, reactions and comments. The server is the source of truth: every DTO carries
@@ -55,7 +55,6 @@ class EngagementRepository(private val api: AghourApi, private val json: Json) {
         val result = safeApiCall(json) {
             when (kind) {
                 FavoriteKind.Firm -> if (favorite) api.favoriteFirm(id) else api.unfavoriteFirm(id)
-                FavoriteKind.Article -> if (favorite) api.favoriteArticle(id) else api.unfavoriteArticle(id)
                 FavoriteKind.Listing ->
                     return@safeApiCall (if (favorite) api.favoriteListing(id) else api.unfavoriteListing(id)).data.isFavorite
             }.data.isFavorite
@@ -69,9 +68,6 @@ class EngagementRepository(private val api: AghourApi, private val json: Json) {
 
     suspend fun favoriteFirms(page: Int, perPage: Int = 20): ApiResult<ListResponse<FirmDto>> =
         safeApiCall(json) { api.favoriteFirms(page = page, perPage = perPage) }
-
-    suspend fun favoriteArticles(page: Int, perPage: Int = 20): ApiResult<ListResponse<ArticleDto>> =
-        safeApiCall(json) { api.favoriteArticles(page = page, perPage = perPage) }
 
     // ---- Reactions ----
 
@@ -110,7 +106,6 @@ fun Map<Pair<FavoriteKind, Long>, Boolean>.isFavorite(kind: FavoriteKind, id: Lo
 fun ArticleDto.withEngagement(
     reactions: Map<Long, ReactionStateDto>,
     commentCounts: Map<Long, Int>,
-    favorites: Map<Pair<FavoriteKind, Long>, Boolean>,
 ): ArticleDto {
     val r = reactions[id]
     return copy(
@@ -118,6 +113,5 @@ fun ArticleDto.withEngagement(
         reactionsCount = r?.reactionsCount ?: reactionsCount,
         myReaction = if (r != null) r.myReaction else myReaction,
         commentsCount = commentCounts[id] ?: commentsCount,
-        isFavorite = favorites.isFavorite(FavoriteKind.Article, id, isFavorite),
     )
 }

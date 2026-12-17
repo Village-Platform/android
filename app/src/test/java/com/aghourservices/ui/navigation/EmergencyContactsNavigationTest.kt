@@ -7,6 +7,6 @@ class EmergencyContactsNavigationTest {
 
     @Test
     fun homeEmergencySectionOpensTheUnfilteredDirectory() {
-        assertNull(emergencyContactsDirectoryRoute().categoryId)
+        assertNull(emergencyContactsDirectoryRoute().categoryKey)
     }
 }

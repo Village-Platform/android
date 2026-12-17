@@ -23,12 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.VolunteerActivism
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -286,8 +284,8 @@ enum class Reaction(val key: String, val icon: ImageVector, val label: Int, val 
  * a few lines, the photos (none, one, two, or a grid with "+N"), the reaction and comment counts, and
  * the action bar.
  *
- * The user's reaction and the counts come from [article] (the server). [onReact], [onComment] and
- * [onFavorite] are null where the server's `can` closes them (and for guests, the caller passes a
+ * The user's reaction and the counts come from [article] (the server). [onReact] and [onComment]
+ * are null where the server's `can` closes them (and for guests, the caller passes a
  * sign-in prompt instead): their buttons are then left out. Share always works.
  */
 @Composable
@@ -298,7 +296,6 @@ fun PostCard(
     modifier: Modifier = Modifier,
     onReact: ((Reaction?) -> Unit)? = null,
     onComment: (() -> Unit)? = null,
-    onFavorite: (() -> Unit)? = null,
     /** Opens the author's public profile; null leaves the header plain. */
     onAuthorClick: (() -> Unit)? = null,
     /** The ⋮ for its author or a super admin (OwnerItemMenu), at the end of the header. */
@@ -353,8 +350,6 @@ fun PostCard(
             myReaction = myReaction,
             onReact = onReact,
             onComment = onComment,
-            isFavorite = article.isFavorite,
-            onFavorite = onFavorite,
         )
         HorizontalDivider(color = c.line)
     }
@@ -368,7 +363,7 @@ fun ExpandableText(text: String, modifier: Modifier = Modifier, collapsedLines: 
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
     Column(modifier) {
-        Text(
+        LinkifiedText(
             text,
             style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
             color = c.ink,
@@ -460,7 +455,7 @@ fun EngagementCounts(article: ArticleDto, onComments: (() -> Unit)?, modifier: M
     }
 }
 
-/** Like (long press: pick a reaction), comment, save and share. Missing callbacks = button left out. */
+/** Like (long press: pick a reaction), comment and share. Missing callbacks = button left out. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PostActionBar(
@@ -468,8 +463,6 @@ fun PostActionBar(
     myReaction: Reaction?,
     onReact: ((Reaction?) -> Unit)?,
     onComment: (() -> Unit)?,
-    isFavorite: Boolean,
-    onFavorite: (() -> Unit)?,
 ) {
     val c = Aghour.colors
     var picking by remember { mutableStateOf(false) }
@@ -489,14 +482,6 @@ fun PostActionBar(
             }
             if (onComment != null) {
                 ActionCell(Icons.AutoMirrored.Outlined.Chat, stringResource(R.string.comment), c.muted, Modifier.weight(1f).clickable(onClick = onComment))
-            }
-            if (onFavorite != null) {
-                ActionCell(
-                    if (isFavorite) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                    stringResource(if (isFavorite) R.string.post_saved else R.string.save),
-                    if (isFavorite) c.brand else c.muted,
-                    Modifier.weight(1f).clickable(onClick = onFavorite),
-                )
             }
             ActionCell(Icons.Outlined.Share, stringResource(R.string.share), c.muted, Modifier.weight(1f).clickable(onClick = onShare))
         }

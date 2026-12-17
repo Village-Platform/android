@@ -30,6 +30,7 @@ internal fun EmergencyContactIconView(
 }
 
 internal fun EmergencyContactIcon.imageVector(): ImageVector = when (this) {
+    EmergencyContactIcon.PHONE -> Icons.Outlined.Phone
     EmergencyContactIcon.AMBULANCE -> Icons.Outlined.MedicalServices
     EmergencyContactIcon.POLICE -> Icons.Outlined.LocalPolice
     EmergencyContactIcon.FIRE -> Icons.Outlined.LocalFireDepartment

@@ -1,5 +1,7 @@
 package com.aghourservices.ui.account
 
+import com.aghourservices.data.analytics.AnalyticsEvent
+import com.aghourservices.ui.support.SupportCard
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -176,7 +178,7 @@ fun AccountScreen(
     onBack: () -> Unit,
     onLogin: () -> Unit,
     onRegister: () -> Unit,
-    /** null while the dashboard has no support account: the row is hidden. */
+    /** null while the dashboard has no support account: the card and the row are hidden. */
     onSupport: (() -> Unit)?,
     /** Contact us; each null while the dashboard has no such link. */
     onFacebook: (() -> Unit)?,
@@ -222,6 +224,7 @@ fun AccountScreen(
             onNotifications = onNotifications,
             onAbout = { showAbout = true },
             reachUs = ReachUs(onSupport, onFacebook, onWhatsApp, onRateApp),
+            onSupportCard = onSupport?.let { open -> { container.analytics.log(AnalyticsEvent.SupportPrompt("profile", "open")); open() } },
         )
     } else {
         SocialProfile(
@@ -238,6 +241,7 @@ fun AccountScreen(
             onMyArticles = onMyArticles,
             onFirmClick = onFirmClick,
             onArticleClick = onArticleClick,
+            onSupportCard = onSupport?.let { open -> { container.analytics.log(AnalyticsEvent.SupportPrompt("profile", "open")); open() } },
         )
     }
 
@@ -315,6 +319,8 @@ private fun SocialProfile(
     onMyArticles: () -> Unit,
     onFirmClick: (FirmDto) -> Unit,
     onArticleClick: (ArticleDto) -> Unit,
+    /** null while the dashboard offers no support. */
+    onSupportCard: (() -> Unit)?,
 ) {
     val c = Aghour.colors
     var tab by rememberSaveable { mutableStateOf(ProfileTab.Firms) }
@@ -380,6 +386,7 @@ private fun SocialProfile(
                 PillButton(stringResource(R.string.edit_profile), Icons.Outlined.Edit, primary = true, modifier = Modifier.weight(1.2f), onClick = onEditProfile)
                 PillButton(stringResource(R.string.add_new), Icons.Outlined.AddCircleOutline, modifier = Modifier.weight(1f), onClick = onAdd)
             }
+            onSupportCard?.let { SupportCard(onOpen = it) }
 
             // Tabs
             Column {
@@ -606,6 +613,7 @@ private fun GuestProfile(
     onNotifications: () -> Unit,
     onAbout: () -> Unit,
     reachUs: ReachUs,
+    onSupportCard: (() -> Unit)?,
 ) {
     val c = Aghour.colors
     Column(Modifier.fillMaxSize().background(c.page)) {
@@ -622,6 +630,7 @@ private fun GuestProfile(
             }
             GoldButton(stringResource(R.string.login), onLogin)
             GhostButton(stringResource(R.string.register), onRegister, height = 50.dp)
+            onSupportCard?.let { SupportCard(onOpen = it) }
             MenuGroup(R.string.section_app) {
                 MenuRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), null, onNotifications)
                 MenuDivider()

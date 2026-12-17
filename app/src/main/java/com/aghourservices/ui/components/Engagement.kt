@@ -83,14 +83,13 @@ fun rememberEngagementActions(onLogin: () -> Unit): EngagementActions {
     }
 }
 
-/** [article] with this run's reactions, comment counts and favorites applied (recomposes on change). */
+/** [article] with this run's reactions and comment counts applied (recomposes on change). */
 @Composable
 fun withLiveEngagement(article: ArticleDto): ArticleDto {
     val engagement = appContainer().engagement
     val reactions by engagement.reactions.collectAsStateWithLifecycle()
     val counts by engagement.commentCounts.collectAsStateWithLifecycle()
-    val favorites by engagement.favorites.collectAsStateWithLifecycle()
-    return article.withEngagement(reactions, counts, favorites)
+    return article.withEngagement(reactions, counts)
 }
 
 /** Whether [firm] is in the user's favorites, with this run's changes applied. */

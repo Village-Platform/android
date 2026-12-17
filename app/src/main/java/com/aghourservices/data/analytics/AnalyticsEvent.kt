@@ -95,6 +95,13 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
     data class SupportAction(val method: String, val action: String) :
         AnalyticsEvent("support_action", mapOf("method" to method, "action" to action))
 
+    /**
+     * The invitation to support outside the support screen: [placement] home (card) / profile (card) /
+     * sheet (after a good moment); [action] shown (sheet) / open / close.
+     */
+    data class SupportPrompt(val placement: String, val action: String) :
+        AnalyticsEvent("support_prompt", mapOf("placement" to placement, "action" to action))
+
     /** "Contact us" tapped ([channel]: facebook / whatsapp). */
     data class ContactUs(val channel: String) : AnalyticsEvent("contact_us", mapOf("channel" to channel))
 

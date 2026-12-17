@@ -1,5 +1,9 @@
 package com.aghourservices.ui.market
 
+import com.aghourservices.ui.components.withSignature
+import com.aghourservices.ui.components.shareSignature
+import androidx.compose.material3.LocalTextStyle
+import com.aghourservices.ui.components.LinkifiedText
 import com.aghourservices.ui.components.displayTitle
 import com.aghourservices.ui.components.VerifiedBadge
 import androidx.compose.ui.text.style.TextOverflow
@@ -168,7 +172,7 @@ fun ListingDetailScreen(
     val loginToSave = stringResource(R.string.listing_login_to_save)
     val loginToReport = stringResource(R.string.listing_login_to_report)
     val loginToContact = stringResource(R.string.listing_login_to_contact)
-    val shareText = stringResource(R.string.listing_share_text, listing.displayTitle, listingPrice(listing.price, listing.priceType))
+    val shareText = withSignature(stringResource(R.string.listing_share_text, listing.displayTitle, listingPrice(listing.price, listing.priceType)), shareSignature())
     val whatsappMessage = stringResource(R.string.listing_whatsapp_message, listing.displayTitle)
     // A guest is sent to sign in, with a word on why.
     fun requireLogin(message: String, action: () -> Unit) {
@@ -380,7 +384,7 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
         listing.description?.takeIf { it.isNotBlank() }?.let { description ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.listing_description), color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.asHeading())
-                Text(description, color = c.ink, fontSize = 15.sp, lineHeight = 27.sp)
+                LinkifiedText(description, color = c.ink, style = LocalTextStyle.current.copy(fontSize = 15.sp, lineHeight = 27.sp))
             }
         }
 
