@@ -1,0 +1,46 @@
+.PHONY: build lint ci install run apk-release bundle-release clean
+
+# Build from the command line: needs JDK 17+ and the Android SDK (ANDROID_HOME, or sdk.dir in
+# local.properties). Android Studio is not required.
+#
+# The app reads its API base URLs from Gradle properties (AGHOUR_API_URL_DEBUG / _RELEASE), and Gradle
+# configures both build types on every run, so each build needs both. A debug build gets a stand-in
+# release URL (never compiled into a debug APK) and the reverse.
+#   make build                                        # debug APK against the emulator's localhost
+#   API_URL_DEBUG=http://192.168.1.5:3000/api/v1/ make install
+#   API_URL_RELEASE=https://.../api/v1/ make bundle-release
+API_URL_DEBUG ?= http://10.0.2.2:3000/api/v1/
+STAND_IN_URL := https://unused.invalid/api/v1/
+
+DEBUG_PROPS := -PAGHOUR_API_URL_DEBUG=$(API_URL_DEBUG) -PAGHOUR_API_URL_RELEASE=$(STAND_IN_URL)
+# Without API_URL_RELEASE, Gradle falls back to AGHOUR_API_URL_RELEASE in ~/.gradle/gradle.properties,
+# and fails if that is missing too: a release build never gets a stand-in URL.
+RELEASE_PROPS := -PAGHOUR_API_URL_DEBUG=$(STAND_IN_URL) $(if $(API_URL_RELEASE),-PAGHOUR_API_URL_RELEASE=$(API_URL_RELEASE))
+
+APP_ID_DEBUG := com.aghourservices.dev
+
+build: # debug APK -> app/build/outputs/apk/debug/app-debug.apk
+	./gradlew assembleDebug $(DEBUG_PROPS)
+
+lint: # Android lint on the debug variant -> app/build/reports/lint-results-debug.html
+	./gradlew lintDebug $(DEBUG_PROPS)
+
+ci: # what CI runs: debug build + lint
+	./gradlew assembleDebug lintDebug $(DEBUG_PROPS)
+
+install: # build and install the debug APK on the connected phone/emulator
+	./gradlew installDebug $(DEBUG_PROPS)
+
+run: install # install, then launch the app
+	adb shell monkey -p $(APP_ID_DEBUG) -c android.intent.category.LAUNCHER 1 >/dev/null
+
+apk-release: # release APK (R8), signed with the upload key if ~/.android-keys/aghour-legacy.properties exists
+	./gradlew assembleRelease $(RELEASE_PROPS)
+	@echo "app/build/outputs/apk/release/"
+
+bundle-release: # release AAB for Google Play
+	./gradlew bundleRelease $(RELEASE_PROPS)
+	@echo "app/build/outputs/bundle/release/app-release.aab"
+
+clean:
+	./gradlew clean
