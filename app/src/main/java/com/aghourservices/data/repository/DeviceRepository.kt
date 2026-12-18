@@ -1,6 +1,7 @@
 package com.aghourservices.data.repository
 
 import com.aghourservices.BuildConfig
+import com.aghourservices.data.remote.APP_PLATFORM
 import com.aghourservices.data.remote.AghourApi
 import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.DeviceDto
@@ -21,7 +22,7 @@ class DeviceRepository(
             token = fcmToken,
             locale = "ar",
             appVersion = BuildConfig.VERSION_NAME,
-            platform = "android",
+            platform = APP_PLATFORM,
         )
         return safeApiCall(json) { api.registerDevice(installationId, body).data }
     }
