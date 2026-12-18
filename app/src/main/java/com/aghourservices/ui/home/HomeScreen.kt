@@ -190,11 +190,18 @@ fun HomeScreen(
                     onSupport = onSupport,
                 )
                 SearchPill(stringResource(R.string.home_search_hint), onClick = { onExplore(ExploreRequest(focusSearch = true)) })
-                // Food delivery's front door (it has no tab): first thing under search.
-                if (food != null) HomeFoodCard(food)
             }
 
-            HomeBannerCarousel(state.banners, onOpen = onBanner)
+            // Food delivery (it has no tab) is the carousel's first page, framed like the ads; the
+            // order on its way or the cart sits right under it.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeBannerCarousel(
+                    state.banners,
+                    onOpen = onBanner,
+                    leading = food?.let { f -> { HomeFoodSlide(f.onOpen) } },
+                )
+                if (food != null) HomeFoodStrip(food, Modifier.padding(horizontal = 16.dp))
+            }
 
             if (state.error != null && home == null) {
                 MessageBox(state.error!!, onRetry = { vm.load() })
@@ -205,7 +212,7 @@ fun HomeScreen(
                 !home?.categories.isNullOrEmpty() -> Categories(home.categories, onCategoryClick, onAll = { onExplore(ExploreRequest()) })
             }
 
-            // Order: food (above, under search), banners, categories, add-business card, new in the market, featured firms, latest news,
+            // Order: banners (food first), categories, add-business card, new in the market, featured firms, latest news,
             // the support card (until closed), emergency numbers.
             if (!loading) AddFirmCard(onAddFirm)
 

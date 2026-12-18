@@ -1,7 +1,6 @@
 package com.aghourservices.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -83,13 +84,64 @@ class ActiveFoodOrderViewModel(private val food: FoodRepository) : ViewModel() {
 }
 
 /**
- * The food card at the top of Home: green (an action), a gold delivery mark, «توصيل أكل» and a short
- * line. Under it, one strip at most: the order on its way (most useful: people come back to check it),
- * else the cart waiting to be ordered.
+ * Food delivery as the first page of «الإعلانات الرئيسية»: the same frame as the dashboard's banners,
+ * drawn by the app (green, a gold delivery mark, «توصيل أكل», a line and «اطلب»). A tap opens the
+ * restaurants. Fills the page [HomeBannerCarousel] gives it.
  */
 @Composable
-fun HomeFoodCard(actions: HomeFoodActions, modifier: Modifier = Modifier) {
+fun HomeFoodSlide(onOpen: () -> Unit) {
     val c = Aghour.colors
+    val title = stringResource(R.string.food_title)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.linearGradient(listOf(c.primary, c.primary.copy(alpha = 0.78f))))
+            .clickable(role = Role.Button, onClickLabel = title, onClick = onOpen),
+    ) {
+        // A large faint mark in the empty corner above «اطلب»: the slide's picture, in the brand's colours.
+        Icon(
+            Icons.Outlined.DeliveryDining,
+            contentDescription = null,
+            tint = c.onPrimary.copy(alpha = 0.12f),
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = (-14).dp).size(130.dp),
+        )
+        Row(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(46.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.DeliveryDining, contentDescription = null, tint = c.onGold, modifier = Modifier.size(28.dp))
+                }
+                Text(title, color = c.onPrimary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    stringResource(R.string.food_home_subtitle),
+                    color = c.onPrimary.copy(alpha = 0.88f),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Row(
+                Modifier
+                    .align(Alignment.Bottom)
+                    .clip(RoundedCornerShape(50))
+                    .background(c.onPrimary)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.food_home_order), color = c.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = c.primary, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+/**
+ * Under the carousel, while it matters: the order on its way (people come back to check it), else
+ * the cart waiting to be ordered. Nothing otherwise.
+ */
+@Composable
+fun HomeFoodStrip(actions: HomeFoodActions, modifier: Modifier = Modifier) {
     val container = appContainer()
     val cart by container.cart.cart.collectAsStateWithLifecycle()
     val orderVm: ActiveFoodOrderViewModel? = actions.onOrder?.let { viewModel { ActiveFoodOrderViewModel(container.food) } }
@@ -100,73 +152,36 @@ fun HomeFoodCard(actions: HomeFoodActions, modifier: Modifier = Modifier) {
             onPauseOrDispose {}
         }
     }
-    val shape = RoundedCornerShape(20.dp)
-
-    Column(modifier.fillMaxWidth().clip(shape).border(1.dp, c.line, shape).background(c.surface)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(Brush.linearGradient(listOf(c.primary, c.primary.copy(alpha = 0.82f))))
-                .clickable(role = Role.Button, onClick = actions.onOpen)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(c.gold), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.DeliveryDining, contentDescription = null, tint = c.onGold, modifier = Modifier.size(30.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.food_title), color = c.onPrimary, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                Text(
-                    stringResource(R.string.food_home_subtitle),
-                    color = c.onPrimary.copy(alpha = 0.85f),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(c.onPrimary)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.food_home_order), color = c.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = c.primary, modifier = Modifier.size(16.dp))
-            }
-        }
-
-        val currentCart = cart
-        when {
-            activeOrder != null && actions.onOrder != null -> FoodStrip(
-                icon = Icons.Outlined.Restaurant,
-                text = stringResource(
-                    R.string.food_home_active_order,
-                    activeOrder.restaurantName,
-                    stringResource(foodStatusLabel(activeOrder.status)),
-                ),
-                action = stringResource(R.string.food_home_track),
-                onClick = { actions.onOrder.invoke(activeOrder.trackingToken, activeOrder.restaurantName) },
-            )
-            currentCart != null && currentCart.itemCount > 0 && actions.onCart != null -> FoodStrip(
-                icon = Icons.Outlined.ShoppingCart,
-                text = stringResource(R.string.food_home_cart, arabicNumber(currentCart.itemCount.toLong()), currentCart.restaurantName),
-                action = stringResource(R.string.food_home_open_cart),
-                onClick = actions.onCart,
-            )
-        }
+    val currentCart = cart
+    val shape = RoundedCornerShape(14.dp)
+    when {
+        activeOrder != null && actions.onOrder != null -> FoodStrip(
+            icon = Icons.Outlined.Restaurant,
+            text = stringResource(
+                R.string.food_home_active_order,
+                activeOrder.restaurantName,
+                stringResource(foodStatusLabel(activeOrder.status)),
+            ),
+            action = stringResource(R.string.food_home_track),
+            onClick = { actions.onOrder.invoke(activeOrder.trackingToken, activeOrder.restaurantName) },
+            modifier = modifier.clip(shape),
+        )
+        currentCart != null && currentCart.itemCount > 0 && actions.onCart != null -> FoodStrip(
+            icon = Icons.Outlined.ShoppingCart,
+            text = stringResource(R.string.food_home_cart, arabicNumber(currentCart.itemCount.toLong()), currentCart.restaurantName),
+            action = stringResource(R.string.food_home_open_cart),
+            onClick = actions.onCart,
+            modifier = modifier.clip(shape),
+        )
     }
 }
 
-/** A line under the card: an icon, what is waiting, and the action in green. */
+/** One line under the carousel: an icon, what is waiting, and the action in green. */
 @Composable
-private fun FoodStrip(icon: ImageVector, text: String, action: String, onClick: () -> Unit) {
+private fun FoodStrip(icon: ImageVector, text: String, action: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Aghour.colors
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .background(c.highlight)
             .clickable(role = Role.Button, onClick = onClick)
