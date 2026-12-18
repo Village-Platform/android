@@ -6,11 +6,13 @@
 # The app reads its API base URLs from Gradle properties (AGHOUR_API_URL_DEBUG / _RELEASE), and Gradle
 # configures both build types on every run, so each build needs both. A debug build gets a stand-in
 # release URL (never compiled into a debug APK) and the reverse.
-#   make build                                        # debug APK against the emulator's localhost
+#   make build                                        # debug APK against staging (the default)
+#   API_URL_DEBUG=http://10.0.2.2:3000/api/v1/ make run   # emulator's localhost Rails
 #   API_URL_DEBUG=http://192.168.1.5:3000/api/v1/ make install
 #   API_URL_RELEASE=https://.../api/v1/ make bundle-release
-API_URL_DEBUG ?= http://10.0.2.2:3000/api/v1/
-STAND_IN_URL := https://unused.invalid/api/v1/
+STAGING_URL := https://aghour-staging.dorfsys.com/api/v1/
+API_URL_DEBUG ?= $(STAGING_URL)
+STAND_IN_URL := $(STAGING_URL)
 
 DEBUG_PROPS := -PAGHOUR_API_URL_DEBUG=$(API_URL_DEBUG) -PAGHOUR_API_URL_RELEASE=$(STAND_IN_URL)
 # Without API_URL_RELEASE, Gradle falls back to AGHOUR_API_URL_RELEASE in ~/.gradle/gradle.properties,
