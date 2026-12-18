@@ -66,7 +66,7 @@ class ListingFormDraftTest {
 
         assertEquals(4500, request.price)
         assertEquals(2L, request.categoryId)
-        assertEquals("like_new", request.condition.key)
+        assertEquals("like_new", request.condition?.key)
     }
 
     @Test
@@ -75,5 +75,29 @@ class ListingFormDraftTest {
         assertEquals(FormPhoto.Picked("/cache/a.img"), FormPhoto.decode("p:/cache/a.img"))
         assertNull(FormPhoto.decode("x:1"))
         assertEquals("e:12:/rails/a.webp", FormPhoto.Existing(12, "/rails/a.webp").key)
+    }
+
+    @Test
+    fun keepsOneDecimalPointForAreas() {
+        assertEquals("2.5", cleanDecimalInput("2.5"))
+        assertEquals("٢.٥", cleanDecimalInput("٢٫٥"))
+        assertEquals("12.25", cleanDecimalInput("12,257"))
+        assertEquals("1.53", cleanDecimalInput("1.5.3"))
+        assertEquals(2.5, parseDecimal("2.5")!!, 0.0)
+        assertEquals(2.5, parseDecimal("٢٫٥")!!, 0.0)
+        assertEquals(120.0, parseDecimal("١٢٠")!!, 0.0)
+        assertNull(parseDecimal("."))
+        assertNull(parseDecimal(""))
+    }
+
+    @Test
+    fun warnsBeforeARealEstateEditThatGoesBackToReview() {
+        val flat = complete.copy(photos = listOf("e:1:/rails/a.webp"), dealType = "rent", priceUnit = "per_month", attributes = mapOf("rooms" to "3", "furnishing" to "furnished"))
+
+        assertFalse(flat.copy(attributes = flat.attributes + ("floor" to " ")).changesReviewedFields(flat))
+        assertTrue(flat.copy(attributes = flat.attributes + ("rooms" to "4")).changesReviewedFields(flat))
+        assertTrue(flat.copy(dealType = "sale").changesReviewedFields(flat))
+        assertTrue(flat.copy(priceUnit = "total").changesReviewedFields(flat))
+        assertTrue(flat.copy(rentPeriod = "yearly").changesReviewedFields(flat))
     }
 }

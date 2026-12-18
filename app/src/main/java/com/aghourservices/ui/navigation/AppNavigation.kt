@@ -178,6 +178,11 @@ data object MyListingsRoute
 data class FavoritesRoute(val tab: com.aghourservices.ui.market.FavoritesTab = com.aghourservices.ui.market.FavoritesTab.Firms)
 @Serializable
 data class EditListingRoute(val listingId: Long)
+/** Wanted requests and alerts: [alerts] opens the saved searches, [mine] the user's own requests. */
+@Serializable
+data class WantedHubRoute(val alerts: Boolean = false, val mine: Boolean = false)
+@Serializable
+data object NewWantedRoute
 @Serializable
 data object NewsRoute
 /** Food Delivery: DorfSys restaurants (android#73). Opened from the Home card and the Explore tile while app_config turns it on. */
@@ -403,6 +408,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
             NotificationClickAction.OpenNotifications -> nav.go(NotificationsRoute)
             is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
             NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
+            NotificationClickAction.OpenMyWanted -> nav.go(WantedHubRoute(mine = true))
+            NotificationClickAction.OpenSavedSearches -> nav.go(WantedHubRoute(alerts = true))
             is NotificationClickAction.OpenFoodOrder -> when {
                 appConfig?.foodOrderingOn == false -> nav.go(NotificationsRoute)
                 user == null -> {
@@ -631,7 +638,24 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                     onListingClick = { nav.go(ListingRoute(it.id)) },
                     onMyListings = { if (user == null) nav.go(LoginRoute) else nav.go(MyListingsRoute) },
                     onFavorites = { if (user == null) nav.go(LoginRoute) else nav.go(FavoritesRoute(com.aghourservices.ui.market.FavoritesTab.Listings)) },
+                    onWanted = { nav.go(WantedHubRoute()) },
+                    onLogin = { nav.go(LoginRoute) },
                 )
+            }
+            composable<WantedHubRoute> { entry ->
+                val route = entry.toRoute<WantedHubRoute>()
+                com.aghourservices.ui.realestate.WantedHubScreen(
+                    startTab = if (route.alerts) com.aghourservices.ui.realestate.WantedHubTab.Alerts else com.aghourservices.ui.realestate.WantedHubTab.Wanted,
+                    startMine = route.mine,
+                    onBack = { nav.back() },
+                    onLogin = { nav.go(LoginRoute) },
+                    onNewWanted = { nav.go(NewWantedRoute) },
+                    // Opened from the market: go back to it. From a push: switch to the tab.
+                    onOpenSearch = { if (!nav.popBackStack<MarketRoute>(inclusive = false)) nav.navigateToTab(MarketRoute) },
+                )
+            }
+            composable<NewWantedRoute> {
+                com.aghourservices.ui.realestate.WantedFormScreen(onBack = { nav.back() }, onSent = { nav.back() })
             }
             composable<FoodRoute> {
                 FoodScreen(
@@ -843,6 +867,8 @@ private fun MainNavigation(openLogin: Boolean, onLoginOpened: () -> Unit) {
                             NotificationClickAction.OpenNotifications -> {}
                             is NotificationClickAction.OpenListing -> nav.go(ListingRoute(action.listingId))
                             NotificationClickAction.OpenMyListings -> nav.go(MyListingsRoute)
+                            NotificationClickAction.OpenMyWanted -> nav.go(WantedHubRoute(mine = true))
+                            NotificationClickAction.OpenSavedSearches -> nav.go(WantedHubRoute(alerts = true))
                             is NotificationClickAction.OpenFoodOrder -> nav.go(FoodOrderRoute(action.trackingToken))
                         }
                     },

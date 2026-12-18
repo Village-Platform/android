@@ -90,7 +90,7 @@ class MarketplaceDtosTest {
 
     @Test
     fun mapsEveryServerKey() {
-        assertEquals(ListingStatus.entries, listOf("pending", "active", "rejected", "sold", "expired").map { ListingStatus.fromKey(it) })
+        assertEquals(ListingStatus.entries, listOf("pending", "active", "rejected", "sold", "expired", "rented").map { ListingStatus.fromKey(it) })
         assertEquals(PriceType.entries, listOf("fixed", "negotiable", "free").map { PriceType.fromKey(it) })
         assertEquals(ListingCondition.entries, listOf("new", "like_new", "used").map { ListingCondition.fromKey(it) })
         assertFalse(ListingStatus.fromKey(null) != null)

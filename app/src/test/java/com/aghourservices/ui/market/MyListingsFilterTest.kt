@@ -24,6 +24,12 @@ class MyListingsFilterTest {
     }
 
     @Test
+    fun soldAlsoShowsRented() {
+        assertTrue(MyListingsFilter.SOLD.shows(listing("rented")))
+        assertFalse(MyListingsFilter.ACTIVE.shows(listing("rented")))
+    }
+
+    @Test
     fun allShowsEverything() {
         listOf("pending", "active", "rejected", "sold", "expired").forEach { assertTrue(MyListingsFilter.ALL.shows(listing(it))) }
         assertTrue(MyListingsFilter.ALL.statuses.isEmpty())

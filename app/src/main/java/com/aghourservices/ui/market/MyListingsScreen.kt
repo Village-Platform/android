@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.aghourservices.R
+import com.aghourservices.data.remote.DealType
 import com.aghourservices.data.remote.ListingStatus
 import com.aghourservices.data.remote.MyListingDto
 import com.aghourservices.ui.components.FilterChipsRow
@@ -103,7 +104,7 @@ private fun statusColors(status: ListingStatus?): StatusColors {
         ListingStatus.ACTIVE -> c.ok
         ListingStatus.PENDING -> c.goldInk
         ListingStatus.REJECTED -> c.bad
-        ListingStatus.SOLD -> c.brand
+        ListingStatus.SOLD, ListingStatus.RENTED -> c.brand
         ListingStatus.EXPIRED, null -> c.muted
     }
     return StatusColors(background = tint.copy(alpha = 0.10f), content = tint, border = tint.copy(alpha = 0.35f))
@@ -197,7 +198,9 @@ fun MyListingsScreen(
                         onOpen = onOpen,
                         onEdit = onEdit,
                         onSold = { confirmSold = it },
-                        onRenew = vm::renew,
+                        onRenew = { id ->
+                            if (state.listings.firstOrNull { it.id == id }?.statusEnum == ListingStatus.RENTED) vm.markAvailable(id) else vm.renew(id)
+                        },
                         onDelete = { confirmDelete = it },
                         onLoadMore = vm::loadMore,
                     )
@@ -207,11 +210,16 @@ fun MyListingsScreen(
     }
 
     confirmSold?.let { id ->
+        val rent = state.listings.firstOrNull { it.id == id }?.dealTypeEnum == DealType.RENT
         AlertDialog(
             onDismissRequest = { confirmSold = null },
-            title = { Text(stringResource(R.string.my_listings_sold_title)) },
-            text = { Text(stringResource(R.string.my_listings_sold_body)) },
-            confirmButton = { TextButton(onClick = { confirmSold = null; vm.markSold(id) }) { Text(stringResource(R.string.my_listings_sold_confirm)) } },
+            title = { Text(stringResource(if (rent) R.string.my_listings_rented_title else R.string.my_listings_sold_title)) },
+            text = { Text(stringResource(if (rent) R.string.my_listings_rented_body else R.string.my_listings_sold_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmSold = null; if (rent) vm.markRented(id) else vm.markSold(id) }) {
+                    Text(stringResource(if (rent) R.string.my_listings_rented_confirm else R.string.my_listings_sold_confirm))
+                }
+            },
             dismissButton = { TextButton(onClick = { confirmSold = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -311,9 +319,11 @@ private fun MyListingCard(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(listing.displayTitle, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
+                // Real estate: the server's text (per m², per qirat, a month's rent); price alone is the unit price.
+                val estatePrice = listing.priceText?.takeIf { listing.isRealEstate }
+                val spokenPrice = estatePrice ?: listingPriceSpoken(listing.price, listing.priceType)
                 Text(
-                    listingPrice(listing.price, listing.priceType),
+                    estatePrice ?: listingPrice(listing.price, listing.priceType),
                     color = c.brand,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -363,7 +373,8 @@ private fun MyListingCard(
         }
 
         val primary: Pair<String, () -> Unit>? = when (status) {
-            ListingStatus.ACTIVE -> stringResource(R.string.my_listings_mark_sold) to onSold
+            ListingStatus.ACTIVE -> stringResource(if (listing.dealTypeEnum == DealType.RENT) R.string.my_listings_mark_rented else R.string.my_listings_mark_sold) to onSold
+            ListingStatus.RENTED -> stringResource(R.string.my_listings_available_again) to onRenew
             ListingStatus.EXPIRED -> stringResource(R.string.my_listings_renew) to onRenew
             else -> null
         }
@@ -424,6 +435,7 @@ private fun metaLine(listing: MyListingDto): String = when (listing.statusEnum) 
     ListingStatus.PENDING -> stringResource(R.string.my_listings_meta_sent, relativeDays(listing.updatedAt ?: listing.createdAt))
     ListingStatus.EXPIRED -> stringResource(R.string.my_listings_meta_expired, relativeDays(listing.expiresAt))
     ListingStatus.SOLD -> stringResource(R.string.my_listings_meta_sold, relativeDays(listing.soldAt))
+    ListingStatus.RENTED -> stringResource(R.string.my_listings_meta_rented, relativeDays(listing.rentedAt))
     ListingStatus.REJECTED, null -> relativeDays(listing.updatedAt ?: listing.createdAt)
 }
 

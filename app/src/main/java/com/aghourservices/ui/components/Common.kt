@@ -159,6 +159,7 @@ fun listingStatusLabel(status: ListingStatus): String = stringResource(
         ListingStatus.ACTIVE -> R.string.listing_status_active
         ListingStatus.REJECTED -> R.string.listing_status_rejected
         ListingStatus.SOLD -> R.string.listing_status_sold
+        ListingStatus.RENTED -> R.string.listing_status_rented
         ListingStatus.EXPIRED -> R.string.listing_status_expired
     },
 )
@@ -188,6 +189,8 @@ fun reportReasonLabel(reason: ListingReportReason): String = stringResource(
         ListingReportReason.PROHIBITED -> R.string.report_reason_prohibited
         ListingReportReason.WRONG_INFO -> R.string.report_reason_wrong_info
         ListingReportReason.DUPLICATE -> R.string.report_reason_duplicate
+        ListingReportReason.ALREADY_CLOSED -> R.string.report_reason_already_closed
+        ListingReportReason.FAKE -> R.string.report_reason_fake
         ListingReportReason.OTHER -> R.string.report_reason_other
     },
 )

@@ -22,6 +22,7 @@ import com.aghourservices.data.repository.AuthRepository
 import com.aghourservices.data.repository.CatalogRepository
 import com.aghourservices.data.repository.DeviceRepository
 import com.aghourservices.data.repository.MarketplaceRepository
+import com.aghourservices.data.repository.RealEstateRepository
 import com.aghourservices.data.repository.OwnerRepository
 import com.aghourservices.data.analytics.AnalyticsService
 import com.aghourservices.data.analytics.FirebaseAnalyticsService
@@ -104,6 +105,7 @@ class AppContainer(context: Context) {
     val owner = OwnerRepository(api, json)
     val admin = AdminRepository(api, json, analytics)
     val marketplace = MarketplaceRepository(api, json, offlineDir = java.io.File(context.filesDir, "market"))
+    val realEstate = RealEstateRepository(api, json)
     /** Dashboard-set values: feature flags, support accounts, contact links, minimum app version. */
     val appConfig = AppConfigStore(context, api, json, appScope, session.token)
     val rating = RatePrompter(context, appScope)

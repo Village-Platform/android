@@ -1,5 +1,10 @@
 package com.aghourservices.ui.market
 
+import com.aghourservices.data.remote.AttributeType
+import com.aghourservices.data.remote.CategoryFormDto
+import com.aghourservices.data.remote.DealType
+import com.aghourservices.data.remote.PriceUnit
+
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -207,8 +212,9 @@ private fun ColumnScope.FormFields(state: ListingFormUiState, vm: ListingFormVie
             vm.addPhotos(images.filterNotNull())
         }
     }
-    val remaining = MAX_LISTING_PHOTOS - draft.photos.size
-    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_LISTING_PHOTOS), handlePicked)
+    val remaining = state.maxPhotos - draft.photos.size
+    // The picker stops at what still fits (it needs at least 2; with one left, pickOne opens instead).
+    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(remaining.coerceAtLeast(2)), handlePicked)
     val pickOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { handlePicked(listOfNotNull(it)) }
     var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
@@ -239,9 +245,13 @@ private fun ColumnScope.FormFields(state: ListingFormUiState, vm: ListingFormVie
             },
             onRemove = { vm.removePhoto(it.key) },
             onMove = vm::movePhoto,
+            max = state.maxPhotos,
         )
         if (draft.photos.size > 1) Text(stringResource(R.string.listing_form_reorder_hint), color = c.muted, fontSize = 12.sp)
         state.photoError?.let { FieldErrorText(stringResource(it)) }
+        if (state.photosOver > 0) {
+            FieldErrorText(stringResource(R.string.listing_form_photos_over, arabicNumber(state.maxPhotos.toLong()), arabicNumber(state.photosOver.toLong())))
+        }
         FieldErrorText(errors["images"])
     }
 
@@ -257,11 +267,38 @@ private fun ColumnScope.FormFields(state: ListingFormUiState, vm: ListingFormVie
         FieldTitle(stringResource(R.string.listing_form_category))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             state.categories.forEach { category ->
-                Choice(category.name, selected = draft.categoryId == category.id) { vm.edit { copy(categoryId = category.id) } }
+                val selected = draft.categoryId == category.id || category.subTypes.any { it.id == draft.categoryId }
+                Choice(category.name, selected = selected) { if (!selected) vm.edit { copy(categoryId = category.id) } }
             }
         }
         FieldErrorText(errors["category"])
     }
+
+    val section = state.realEstate
+    if (section != null && (state.needsSubType || state.isRealEstate)) {
+        Section {
+            FieldTitle(stringResource(R.string.listing_form_sub_type))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                section.subTypes.forEach { type ->
+                    Choice(type.name, selected = draft.categoryId == type.id) { vm.edit { copy(categoryId = type.id) } }
+                }
+            }
+        }
+    }
+
+    if (state.isRealEstate) {
+        val form = state.form
+        when {
+            form != null -> {
+                RealEstateFields(state, form, vm)
+                FormTail(state, vm)
+            }
+            state.formLoading -> SkeletonRows(3)
+            else -> MessageBox(state.error.orEmpty(), onRetry = vm::retryForm)
+        }
+        return
+    }
+    if (state.needsSubType) return
 
     Section {
         FieldTitle(stringResource(R.string.listing_form_condition))
@@ -296,6 +333,15 @@ private fun ColumnScope.FormFields(state: ListingFormUiState, vm: ListingFormVie
         FieldErrorText(errors["price"] ?: errors["price_type"])
     }
 
+    FormTail(state, vm)
+}
+
+/** Description, place note, the review note and the error banner: the end of every form. */
+@Composable
+private fun FormTail(state: ListingFormUiState, vm: ListingFormViewModel) {
+    val c = Aghour.colors
+    val draft = state.draft
+    val errors = state.fieldErrors
     Column {
         FormField(
             label = stringResource(R.string.listing_form_description),
@@ -455,4 +501,135 @@ private fun fieldColors() = Aghour.colors.let { c ->
         unfocusedBorderColor = c.line,
         cursorColor = c.primary,
     )
+}
+
+/**
+ * A real estate sub-type's part of the form: deal, advertiser, price per unit, the area name and
+ * the sub-type's own fields from the server, in its order, with only the ones for the deal.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RealEstateFields(state: ListingFormUiState, form: CategoryFormDto, vm: ListingFormViewModel) {
+    val c = Aghour.colors
+    val draft = state.draft
+    val errors = state.fieldErrors
+    val deal = DealType.fromKey(draft.dealType)
+
+    Section {
+        FieldTitle(stringResource(R.string.listing_form_deal))
+        SegmentedRow(form.dealTypes.map { it.value to it.label }, selected = draft.dealType.orEmpty(), onSelect = vm::setDeal)
+        FieldErrorText(errors["deal_type"])
+    }
+
+    Section {
+        FieldTitle(stringResource(R.string.real_estate_advertiser))
+        SegmentedRow(form.advertiserTypes.map { it.value to it.label }, selected = draft.advertiserType) { key -> vm.edit { copy(advertiserType = key) } }
+        FieldErrorText(errors["advertiser_type"])
+    }
+
+    Section {
+        FieldTitle(stringResource(R.string.listing_form_price))
+        SegmentedRow(
+            options = listOf(PriceType.FIXED, PriceType.NEGOTIABLE).map { it.key to priceTypeLabel(it) },
+            selected = draft.priceType,
+            onSelect = { key -> vm.edit { copy(priceType = key) } },
+        )
+        val units = form.priceUnits[draft.dealType].orEmpty()
+        if (units.size > 1) {
+            Text(stringResource(R.string.listing_form_price_unit), color = c.muted, fontSize = 13.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                units.forEach { unit -> Choice(unit.label, selected = draft.priceUnit == unit.value) { vm.edit { copy(priceUnit = unit.value) } } }
+            }
+        }
+        OutlinedTextField(
+            value = draft.price,
+            onValueChange = { v -> vm.edit { copy(price = cleanPriceInput(v)) } },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.listing_form_price_placeholder), color = c.muted) },
+            suffix = {
+                val unit = units.firstOrNull { it.value == draft.priceUnit }?.takeIf { it.value != PriceUnit.TOTAL.key }
+                Text(stringResource(R.string.listing_form_pound) + (unit?.let { " / ${it.label}" } ?: ""), color = c.muted)
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(14.dp),
+            colors = fieldColors(),
+        )
+        FieldErrorText(errors["price"] ?: errors["price_type"] ?: errors["price_unit"])
+        if (deal == DealType.RENT && draft.priceUnit == PriceUnit.TOTAL.key) {
+            Text(stringResource(R.string.listing_form_rent_period), color = c.muted, fontSize = 13.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                form.rentPeriods.forEach { p -> Choice(p.label, selected = draft.rentPeriod == p.value) { vm.edit { copy(rentPeriod = p.value) } } }
+            }
+            FieldErrorText(errors["rent_period"])
+        }
+    }
+
+    form.attributes.filter { it.appliesTo(deal) }.sortedBy { it.sortOrder }.forEach { field ->
+        val value = draft.attributes[field.key].orEmpty()
+        val title = field.label + if (field.required) " *" else ""
+        Section {
+            FieldTitle(title)
+            when (field.typeEnum) {
+                AttributeType.ENUM -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    field.options.orEmpty().forEach { o ->
+                        Choice(o.label, selected = value == o.value) { vm.setAttribute(field.key, if (value == o.value) "" else o.value) }
+                    }
+                }
+                AttributeType.MULTI_ENUM -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val picked = value.split(",").toSet()
+                    field.options.orEmpty().forEach { o -> Choice(o.label, selected = o.value in picked) { vm.toggleAttribute(field.key, o.value) } }
+                }
+                AttributeType.BOOL -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice(stringResource(R.string.yes), selected = value == "true") { vm.setAttribute(field.key, if (value == "true") "" else "true") }
+                    Choice(stringResource(R.string.no), selected = value == "false") { vm.setAttribute(field.key, if (value == "false") "" else "false") }
+                }
+                AttributeType.NUMBER -> if (field.key == "area_sahm") SahmField(value) { vm.setAttribute(field.key, it) } else OutlinedTextField(
+                    value = value,
+                    onValueChange = { v -> vm.setAttribute(field.key, if (field.integer == false) cleanDecimalInput(v) else cleanPriceInput(v)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    suffix = field.unit?.let { { Text(it, color = c.muted) } },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = if (field.integer == false) KeyboardType.Decimal else KeyboardType.Number),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = fieldColors(),
+                )
+                AttributeType.TEXT, null -> OutlinedTextField(
+                    value = value,
+                    onValueChange = { v -> vm.setAttribute(field.key, field.max?.let { v.take(it.toInt()) } ?: v) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = fieldColors(),
+                )
+            }
+            if (field.key == "area_sahm") Text(stringResource(R.string.listing_form_sahm_hint), color = c.muted, fontSize = 12.sp)
+            FieldErrorText(errors["attributes.${field.key}"])
+        }
+    }
+
+    FormField(
+        label = stringResource(R.string.listing_form_location_area),
+        value = draft.locationArea,
+        onChange = { v -> vm.edit { copy(locationArea = v.take(60)) } },
+        placeholder = stringResource(R.string.listing_form_location_area_hint),
+    )
+    FieldErrorText(errors["location_area"])
+}
+
+/** Farm land is sized in qirat and sahm (24 sahm each); the server stores sahm. */
+@Composable
+private fun SahmField(sahm: String, onChange: (String) -> Unit) {
+    val total = sahm.toIntOrNull()
+    var qirat by rememberSaveable { mutableStateOf(total?.div(24)?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var rest by rememberSaveable { mutableStateOf(total?.rem(24)?.takeIf { it > 0 }?.toString().orEmpty()) }
+    fun send() {
+        val q = parsePrice(qirat) ?: 0
+        val r = parsePrice(rest) ?: 0
+        onChange(if (q == 0 && r == 0) "" else (q * 24 + r).toString())
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        NumberField(qirat, "٠", stringResource(R.string.real_estate_unit_qirat), { qirat = it; send() }, Modifier.weight(1f))
+        NumberField(rest, "٠", stringResource(R.string.listing_form_sahm), { rest = it.take(2); send() }, Modifier.weight(1f))
+    }
 }

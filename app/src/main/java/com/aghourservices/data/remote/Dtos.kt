@@ -2,6 +2,7 @@ package com.aghourservices.data.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 // ---- Envelopes (match the Rails API: { data, meta } and { error }) ----
@@ -324,6 +325,8 @@ data class HomeListingDto(
     /** "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض" or "ببلاش". */
     @SerialName("price_text") val priceText: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
+    /** Set only on real estate: its [priceText] is then the price to show, [price] being per unit. */
+    @SerialName("deal_type") val dealType: String? = null,
 )
 
 @Serializable
@@ -473,7 +476,9 @@ data class GuestPayload(val token: String)
 // decoding; the typed views (ListingStatus, PriceType, ListingCondition) map them.
 
 enum class ListingStatus(val key: String) {
-    PENDING("pending"), ACTIVE("active"), REJECTED("rejected"), SOLD("sold"), EXPIRED("expired");
+    PENDING("pending"), ACTIVE("active"), REJECTED("rejected"), SOLD("sold"), EXPIRED("expired"),
+    /** A real estate listing for rent, closed as rented; the owner can put it back. */
+    RENTED("rented");
 
     companion object {
         fun fromKey(key: String?): ListingStatus? = entries.firstOrNull { it.key == key }
@@ -498,7 +503,106 @@ enum class ListingCondition(val key: String) {
 
 enum class ListingReportReason(val key: String) {
     FRAUD("fraud"), PROHIBITED("prohibited"), WRONG_INFO("wrong_info"), DUPLICATE("duplicate"), OTHER("other"),
+    /** Already rented or sold, and fake: offered on real estate listings. */
+    ALREADY_CLOSED("already_closed"), FAKE("fake"),
 }
+
+// ---- Real estate. Contract: docs/real-estate-api.md in the backend repo ----
+
+/** The parent category's key; its sub-types (flat, house, farm_land, building_plot, shop) sit under it. */
+const val REAL_ESTATE_KEY = "real_estate"
+
+enum class DealType(val key: String) {
+    SALE("sale"), RENT("rent");
+
+    companion object {
+        fun fromKey(key: String?): DealType? = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class RentPeriod(val key: String) {
+    MONTHLY("monthly"), YEARLY("yearly"), SEASON("season");
+
+    companion object {
+        fun fromKey(key: String?): RentPeriod? = entries.firstOrNull { it.key == key }
+    }
+}
+
+enum class AdvertiserType(val key: String) {
+    OWNER("owner"), BROKER("broker");
+
+    companion object {
+        fun fromKey(key: String?): AdvertiserType? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** What [ListingDto.price] is per; [ListingDto.totalPrice] is the whole. */
+enum class PriceUnit(val key: String) {
+    TOTAL("total"), PER_M2("per_m2"), PER_QIRAT("per_qirat"), PER_FEDDAN_YEAR("per_feddan_year"), PER_MONTH("per_month");
+
+    companion object {
+        fun fromKey(key: String?): PriceUnit? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** A form field's kind (GET listing_categories/:id/attributes). */
+enum class AttributeType(val key: String) {
+    NUMBER("number"), ENUM("enum"), MULTI_ENUM("multi_enum"), TEXT("text"), BOOL("bool");
+
+    companion object {
+        fun fromKey(key: String?): AttributeType? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** An option of an enum field, or a deal / period / unit: the value is sent, the label shown. */
+@Serializable
+data class LabeledValueDto(val value: String, val label: String)
+
+/** One field of a category's listing form. A sub-type's form also has its parent's fields. */
+@Serializable
+data class AttributeDefinitionDto(
+    val key: String,
+    val type: String,
+    val label: String,
+    val unit: String? = null,
+    val required: Boolean = false,
+    @SerialName("sort_order") val sortOrder: Int = 0,
+    /** For enum and multi_enum. */
+    val options: List<LabeledValueDto>? = null,
+    /** number: the range; text: max is the length. */
+    val min: Double? = null,
+    val max: Double? = null,
+    /** number: whole numbers only. */
+    val integer: Boolean? = null,
+    /** "rent" / "sale": the field applies to that deal only (the deposit is rent only). */
+    @SerialName("deal_type") val dealType: String? = null,
+) {
+    val typeEnum: AttributeType? get() = AttributeType.fromKey(type)
+    fun appliesTo(deal: DealType?): Boolean = dealType == null || deal == null || dealType == deal.key
+}
+
+/** GET listing_categories/:id/attributes: everything the listing form of a category needs. */
+@Serializable
+data class CategoryFormDto(
+    val category: ListingCategoryDto,
+    val attributes: List<AttributeDefinitionDto> = emptyList(),
+    @SerialName("real_estate") val realEstate: Boolean = false,
+    @SerialName("deal_types") val dealTypes: List<LabeledValueDto> = emptyList(),
+    @SerialName("rent_periods") val rentPeriods: List<LabeledValueDto> = emptyList(),
+    @SerialName("advertiser_types") val advertiserTypes: List<LabeledValueDto> = emptyList(),
+    /** By deal key ("sale" / "rent"): the units this sub-type takes. */
+    @SerialName("price_units") val priceUnits: Map<String, List<LabeledValueDto>> = emptyMap(),
+    @SerialName("listing_days") val listingDays: Int = 30,
+)
+
+/** A filled-in attribute as the details page lists it: a label and a value. */
+@Serializable
+data class AttributeRowDto(
+    val key: String,
+    val label: String,
+    val value: JsonElement? = null,
+    val text: String,
+)
 
 enum class ListingSort(val key: String) { NEWEST("newest"), PRICE_ASC("price_asc"), PRICE_DESC("price_desc") }
 
@@ -506,13 +610,30 @@ enum class ListingSort(val key: String) { NEWEST("newest"), PRICE_ASC("price_asc
 data class ListingCategoryDto(
     val id: Long,
     val name: String,
-    /** Key the app maps to a built-in icon: phones, appliances, furniture, vehicles, livestock, agriculture, clothes, other. */
+    /**
+     * Key the app maps to a built-in icon: phones, appliances, furniture, vehicles, livestock,
+     * agriculture, clothes, other; real_estate, flat, house, farm_land, building_plot, shop.
+     */
     val icon: String? = null,
     val position: Int = 0,
-)
+    /** real_estate and its sub-types' keys; null for the other categories (and older servers). */
+    val key: String? = null,
+    @SerialName("parent_id") val parentId: Long? = null,
+    @SerialName("max_images") val maxImages: Int = 5,
+    /** A listing goes in one of these, never in a category that has them. */
+    @SerialName("sub_types") val subTypes: List<ListingCategoryDto> = emptyList(),
+) {
+    val isRealEstate: Boolean get() = key == REAL_ESTATE_KEY
+}
 
 @Serializable
-data class ListingCategoryRefDto(val id: Long, val name: String, val icon: String? = null)
+data class ListingCategoryRefDto(
+    val id: Long,
+    val name: String,
+    val icon: String? = null,
+    val key: String? = null,
+    @SerialName("parent_id") val parentId: Long? = null,
+)
 
 /** A photo, in order (position 0 is the cover). Both URLs are relative to the API host and never change. */
 @Serializable
@@ -540,9 +661,30 @@ data class ListingDto(
     @SerialName("location_note") val locationNote: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("is_favorite") val isFavorite: Boolean = false,
+    /** Real estate (null / empty elsewhere): flat, house, farm_land, building_plot, shop. */
+    @SerialName("sub_type") val subType: String? = null,
+    @SerialName("deal_type") val dealType: String? = null,
+    @SerialName("rent_period") val rentPeriod: String? = null,
+    @SerialName("advertiser_type") val advertiserType: String? = null,
+    @SerialName("price_unit") val priceUnit: String? = null,
+    /** The area or land basin name, never an address. */
+    @SerialName("location_area") val locationArea: String? = null,
+    /** Inspected: an admin saw the property. */
+    @SerialName("is_inspected") val isInspected: Boolean = false,
+    /** The whole price (the price × the area when priced per unit); the price elsewhere. */
+    @SerialName("total_price") val totalPrice: Long? = null,
+    /** Ready to show: the unit price with the total, or the monthly rent. Null on older servers. */
+    @SerialName("price_text") val priceText: String? = null,
+    /** Land in every unit (qirat, feddan, …), one entry for the others. */
+    @SerialName("area_display") val areaDisplay: List<String> = emptyList(),
+    /** 3 to 5 chips for a card: rooms, area, furnishing. */
+    val facts: List<String> = emptyList(),
 ) {
     val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
     val conditionEnum: ListingCondition? get() = ListingCondition.fromKey(condition)
+    val dealTypeEnum: DealType? get() = DealType.fromKey(dealType)
+    val priceUnitEnum: PriceUnit? get() = PriceUnit.fromKey(priceUnit)
+    val isRealEstate: Boolean get() = subType != null
 }
 
 @Serializable
@@ -589,10 +731,35 @@ data class ListingDetailsDto(
     val seller: SellerDto? = null,
     /** null for guests: ask them to sign in before calling. */
     val contact: ContactDto? = null,
+    /** Real estate (null / empty elsewhere): flat, house, farm_land, building_plot, shop. */
+    @SerialName("sub_type") val subType: String? = null,
+    @SerialName("deal_type") val dealType: String? = null,
+    @SerialName("rent_period") val rentPeriod: String? = null,
+    @SerialName("advertiser_type") val advertiserType: String? = null,
+    @SerialName("price_unit") val priceUnit: String? = null,
+    /** The area or land basin name, never an address. */
+    @SerialName("location_area") val locationArea: String? = null,
+    /** Inspected: an admin saw the property. */
+    @SerialName("is_inspected") val isInspected: Boolean = false,
+    /** The whole price (the price × the area when priced per unit); the price elsewhere. */
+    @SerialName("total_price") val totalPrice: Long? = null,
+    /** Ready to show: the unit price with the total, or the monthly rent. Null on older servers. */
+    @SerialName("price_text") val priceText: String? = null,
+    /** Land in every unit (qirat, feddan, …), one entry for the others. */
+    @SerialName("area_display") val areaDisplay: List<String> = emptyList(),
+    /** 3 to 5 chips for a card: rooms, area, furnishing. */
+    val facts: List<String> = emptyList(),
+    /** The raw attribute values by key. */
+    val attributes: JsonObject = JsonObject(emptyMap()),
+    /** The filled-in attributes with Arabic labels, in the form's order. */
+    @SerialName("attribute_rows") val attributeRows: List<AttributeRowDto> = emptyList(),
 ) {
     val statusEnum: ListingStatus? get() = ListingStatus.fromKey(status)
     val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
     val conditionEnum: ListingCondition? get() = ListingCondition.fromKey(condition)
+    val dealTypeEnum: DealType? get() = DealType.fromKey(dealType)
+    val priceUnitEnum: PriceUnit? get() = PriceUnit.fromKey(priceUnit)
+    val isRealEstate: Boolean get() = subType != null
 }
 
 /** The owner's view of a listing (my listings, create, edit). */
@@ -619,10 +786,36 @@ data class MyListingDto(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
     val can: CanDto? = null,
+    @SerialName("rented_at") val rentedAt: String? = null,
+    /** Real estate (null / empty elsewhere): flat, house, farm_land, building_plot, shop. */
+    @SerialName("sub_type") val subType: String? = null,
+    @SerialName("deal_type") val dealType: String? = null,
+    @SerialName("rent_period") val rentPeriod: String? = null,
+    @SerialName("advertiser_type") val advertiserType: String? = null,
+    @SerialName("price_unit") val priceUnit: String? = null,
+    /** The area or land basin name, never an address. */
+    @SerialName("location_area") val locationArea: String? = null,
+    /** Inspected: an admin saw the property. */
+    @SerialName("is_inspected") val isInspected: Boolean = false,
+    /** The whole price (the price × the area when priced per unit); the price elsewhere. */
+    @SerialName("total_price") val totalPrice: Long? = null,
+    /** Ready to show: the unit price with the total, or the monthly rent. Null on older servers. */
+    @SerialName("price_text") val priceText: String? = null,
+    /** Land in every unit (qirat, feddan, …), one entry for the others. */
+    @SerialName("area_display") val areaDisplay: List<String> = emptyList(),
+    /** 3 to 5 chips for a card: rooms, area, furnishing. */
+    val facts: List<String> = emptyList(),
+    /** The raw attribute values by key, for the edit form. */
+    val attributes: JsonObject = JsonObject(emptyMap()),
 ) {
     val statusEnum: ListingStatus? get() = ListingStatus.fromKey(status)
     val priceTypeEnum: PriceType? get() = PriceType.fromKey(priceType)
     val conditionEnum: ListingCondition? get() = ListingCondition.fromKey(condition)
+    val dealTypeEnum: DealType? get() = DealType.fromKey(dealType)
+    val priceUnitEnum: PriceUnit? get() = PriceUnit.fromKey(priceUnit)
+    val isRealEstate: Boolean get() = subType != null
+    val rentPeriodEnum: RentPeriod? get() = RentPeriod.fromKey(rentPeriod)
+    val advertiserTypeEnum: AdvertiserType? get() = AdvertiserType.fromKey(advertiserType)
 }
 
 @Serializable
@@ -633,6 +826,112 @@ data class FavoriteStateDto(
 
 @Serializable
 data class ReportListingRequest(val reason: String, val note: String? = null)
+
+// ---- Wanted requests and saved searches ----
+
+enum class WantedStatus(val key: String) {
+    PENDING("pending"), ACTIVE("active"), REJECTED("rejected"), CLOSED("closed"), EXPIRED("expired");
+
+    companion object {
+        fun fromKey(key: String?): WantedStatus? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** What the requester wants to do: buy or rent. */
+enum class WantedDeal(val key: String) {
+    BUY("buy"), RENT("rent");
+
+    companion object {
+        fun fromKey(key: String?): WantedDeal? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** A wanted request. Never carries the requester's phone: see [WantedContactDto]. */
+@Serializable
+data class WantedRequestDto(
+    val id: Long,
+    val title: String,
+    val details: String? = null,
+    @SerialName("deal_type") val dealType: String,
+    val category: ListingCategoryRefDto,
+    @SerialName("sub_type") val subType: String? = null,
+    @SerialName("budget_max") val budgetMax: Long? = null,
+    @SerialName("area_min_m2") val areaMinM2: Double? = null,
+    @SerialName("area_max_m2") val areaMaxM2: Double? = null,
+    val attributes: JsonObject = JsonObject(emptyMap()),
+    /** Chips for the card: area range, rooms, budget. */
+    val facts: List<String> = emptyList(),
+    val status: String,
+    @SerialName("rejection_reason") val rejectionReason: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("approved_at") val approvedAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("closed_at") val closedAt: String? = null,
+    val mine: Boolean = false,
+    val can: WantedCanDto? = null,
+) {
+    val statusEnum: WantedStatus? get() = WantedStatus.fromKey(status)
+    val dealEnum: WantedDeal? get() = WantedDeal.fromKey(dealType)
+}
+
+@Serializable
+data class WantedCanDto(val close: Boolean = false, val contact: Boolean = false, val review: Boolean = false)
+
+/** GET wanted_requests/:id/contact: "I have it". [whatsappLink] already carries [message]. */
+@Serializable
+data class WantedContactDto(
+    val phone: String,
+    @SerialName("whatsapp_link") val whatsappLink: String,
+    val message: String,
+    @SerialName("first_name") val firstName: String? = null,
+)
+
+/** POST wanted_requests: [attributes] values as strings ("2", "empty", "electricity,water"). */
+@Serializable
+data class WantedRequestBody(@SerialName("wanted_request") val wantedRequest: WantedRequestFields)
+
+@Serializable
+data class WantedRequestFields(
+    @SerialName("category_id") val categoryId: Long,
+    @SerialName("deal_type") val dealType: String,
+    val title: String,
+    val details: String? = null,
+    @SerialName("budget_max") val budgetMax: Long? = null,
+    @SerialName("area_min") val areaMin: Double? = null,
+    @SerialName("area_max") val areaMax: Double? = null,
+    /** "m2" or "qirat": the unit of areaMin / areaMax. */
+    @SerialName("area_unit") val areaUnit: String = "m2",
+    val attributes: Map<String, String> = emptyMap(),
+)
+
+/** A saved search. [filters] are GET listings params; open its results with them. */
+@Serializable
+data class SavedSearchDto(
+    val id: Long,
+    val label: String,
+    /** The filters in one line, ready to show. */
+    val summary: String = "",
+    val category: ListingCategoryRefDto,
+    val filters: Map<String, String> = emptyMap(),
+    @SerialName("is_enabled") val isEnabled: Boolean = true,
+    /** Matching listings approved since it was last opened. */
+    @SerialName("new_matches_count") val newMatchesCount: Int = 0,
+    @SerialName("last_opened_at") val lastOpenedAt: String? = null,
+    @SerialName("last_notified_at") val lastNotifiedAt: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class SavedSearchBody(@SerialName("saved_search") val savedSearch: SavedSearchFields)
+
+/** Create sends category, filters and an optional label; update sends only what changes. */
+@Serializable
+data class SavedSearchFields(
+    @SerialName("category_id") val categoryId: Long? = null,
+    val label: String? = null,
+    val filters: Map<String, String>? = null,
+    @SerialName("is_enabled") val isEnabled: Boolean? = null,
+)
 
 // ---- Favorites (listings, firms, articles), reactions and comments ----
 

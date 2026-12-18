@@ -6,6 +6,8 @@ import com.aghourservices.ui.components.displayTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import com.aghourservices.ui.components.ListingCard
+import com.aghourservices.ui.components.RealEstateCardInfo
+import com.aghourservices.data.remote.DealType
 import androidx.compose.material.icons.outlined.AddShoppingCart
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
@@ -533,6 +535,9 @@ private fun NewInMarket(listings: List<HomeListingDto>, onClick: (Long) -> Unit,
                     condition = null,
                     createdAt = listing.createdAt,
                     onClick = { onClick(listing.id) },
+                    realEstate = listing.dealType?.let { deal ->
+                        RealEstateCardInfo(deal = DealType.fromKey(deal), priceText = listing.priceText.orEmpty(), facts = "", inspected = false)
+                    },
                     modifier = Modifier.width(MARKET_CARD_WIDTH),
                 )
             }

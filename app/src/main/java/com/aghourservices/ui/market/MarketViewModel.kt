@@ -6,7 +6,9 @@ import com.aghourservices.data.remote.ApiResult
 import com.aghourservices.data.remote.ListingCategoryDto
 import com.aghourservices.data.remote.ListingDto
 import com.aghourservices.data.repository.ListingFilters
+import com.aghourservices.data.remote.DealType
 import com.aghourservices.data.repository.MarketplaceRepository
+import com.aghourservices.data.repository.RealEstateRepository
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,13 +35,37 @@ data class MarketUiState(
     val error: String? = null,
     /** No network: [listings] is the last page saved, shown under a banner. */
     val offline: Boolean = false,
+    /** The real estate filters (deal, area, rooms…) and the price range; query and category live above. */
+    val extra: ListingFilters = ListingFilters(),
+    val savingSearch: Boolean = false,
+    /** A result to show once: the search was saved, or why not. */
+    val message: String? = null,
+    val searchSaved: Boolean = false,
 ) {
     val canLoadMore: Boolean get() = !offline && page < totalPages && !loading && !loadingMore && !refreshing
+
+    /** The real estate section, with its sub-types. */
+    val realEstate: ListingCategoryDto? get() = categories.firstOrNull { it.isRealEstate }
+
+    /** The section is picked, whole or one sub-type: its own filters show. */
+    val inRealEstate: Boolean
+        get() = realEstate?.let { re -> categoryId == re.id || re.subTypes.any { it.id == categoryId } } == true
+
+    /** The top chip that is lit: a sub-type lights its section. */
+    val selectedRoot: Long? get() = if (inRealEstate) realEstate?.id else categoryId
+
+    /** The picked sub-type's key; null for the whole section or outside it. */
+    val subTypeKey: String? get() = realEstate?.subTypes?.firstOrNull { it.id == categoryId }?.key
+
+    val filters: ListingFilters get() = extra.copy(query = query.trim().ifEmpty { null }, categoryId = categoryId)
+
+    /** How many of the sheet's filters are set, for the badge on its button. */
+    val extraCount: Int get() = extra.sheetCount
 }
 
 /** Market tab: the newest listings, filtered by a category chip and a search box, paged like Explore. */
 @OptIn(FlowPreview::class)
-class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
+class MarketViewModel(private val market: MarketplaceRepository, private val realEstate: RealEstateRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(MarketUiState())
     val state: StateFlow<MarketUiState> = _state.asStateFlow()
@@ -51,6 +77,8 @@ class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
         reload()
         // The user deleted one of their listings (from its page or their list).
         viewModelScope.launch { market.changes.drop(1).collect { refresh() } }
+        // A saved search opened from the alerts tab or its push.
+        viewModelScope.launch { realEstate.marketSearch.collect { if (it != null) applySearch() } }
         // Search while typing, after a short pause.
         viewModelScope.launch {
             queries.drop(1).debounce(400.milliseconds).distinctUntilChanged().collect { reload() }
@@ -68,7 +96,44 @@ class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
 
     fun selectCategory(id: Long?) {
         if (id == _state.value.categoryId) return
-        _state.update { it.copy(categoryId = id) }
+        _state.update {
+            val next = it.copy(categoryId = id)
+            // Leaving the section drops its filters; moving between its sub-types keeps those that apply.
+            if (next.inRealEstate) next.copy(extra = next.extra.forSubType(next.subTypeKey)) else next.copy(extra = ListingFilters())
+        }
+        reload()
+    }
+
+    fun setDeal(deal: DealType?) = setExtra { copy(dealType = deal) }
+
+    /** The filter sheet's answer, all at once. */
+    fun setExtra(transform: ListingFilters.() -> ListingFilters) {
+        _state.update { it.copy(extra = it.extra.transform()) }
+        reload()
+    }
+
+    /** Saves the current section, sub-type and filters, named by the server. */
+    fun saveSearch() {
+        val s = _state.value
+        if (s.savingSearch || !s.inRealEstate) return
+        _state.update { it.copy(savingSearch = true) }
+        viewModelScope.launch {
+            when (val r = realEstate.saveSearch(s.filters)) {
+                is ApiResult.Success -> _state.update { it.copy(savingSearch = false, searchSaved = true, message = r.data.label) }
+                is ApiResult.Failure -> _state.update { it.copy(savingSearch = false, searchSaved = false, message = r.message) }
+            }
+        }
+    }
+
+    fun messageShown() = _state.update { it.copy(message = null, searchSaved = false) }
+
+    private suspend fun applySearch() {
+        if (_state.value.categories.isEmpty()) loadCategories()
+        val filters = realEstate.takeMarketSearch() ?: return
+        _state.update {
+            it.copy(query = filters.query.orEmpty(), categoryId = filters.categoryId, extra = filters.copy(query = null, categoryId = null))
+        }
+        queries.value = filters.query.orEmpty()
         reload()
     }
 
@@ -98,7 +163,7 @@ class MarketViewModel(private val market: MarketplaceRepository) : ViewModel() {
     private suspend fun loadPage(page: Int) {
         val s = _state.value
         // A blank search is no search, so the plain market matches ListingFilters() and is cached.
-        val filters = ListingFilters(query = s.query.trim().ifEmpty { null }, categoryId = s.categoryId)
+        val filters = s.filters
         when (val result = market.listings(filters, page)) {
             is ApiResult.Success -> _state.update {
                 it.copy(
