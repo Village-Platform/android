@@ -53,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -496,7 +495,7 @@ fun EngagementCounts(article: ArticleDto, onComments: (() -> Unit)?, modifier: M
         Spacer(Modifier.weight(1f))
         if (article.commentsCount > 0) {
             Text(
-                pluralStringResource(R.plurals.comments_count, article.commentsCount, arabicNumber(article.commentsCount.toLong())),
+                arabicPluralResource(R.plurals.comments_count, article.commentsCount, arabicNumber(article.commentsCount.toLong())),
                 style = MaterialTheme.typography.labelMedium,
                 color = c.muted,
                 modifier = if (onComments != null) Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onComments) else Modifier,

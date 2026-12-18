@@ -79,6 +79,7 @@ import com.aghourservices.ui.components.SkeletonRows
 import com.aghourservices.ui.components.StatusBarIcons
 import com.aghourservices.ui.components.appContainer
 import com.aghourservices.ui.components.arabicNumber
+import com.aghourservices.ui.components.arabicPluralResource
 import com.aghourservices.ui.components.asHeading
 import com.aghourservices.ui.components.openDialer
 import com.aghourservices.ui.components.openMap
@@ -223,7 +224,7 @@ fun ExploreScreen(
                         item(key = "count") {
                             val count = arabicNumber(state.total.toLong())
                             Text(
-                                stringResource(R.string.explore_count, count),
+                                arabicPluralResource(R.plurals.explore_count, state.total, count),
                                 color = c.muted,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(horizontal = 18.dp),

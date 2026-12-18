@@ -38,7 +38,7 @@
     <string name="no_account">معندكش حساب؟ اعمل حساب</string>
     <string name="have_account">عندك حساب؟ سجّل دخول</string>
     <string name="account_guest_title">أهلاً بيك في أجهور الكبرى</string>
-    <string name="account_guest_body">سجّل دخول عشان تدير منشأتك وتتابع اشتراكك والإشعارات.</string>
+    <string name="account_guest_body">سجّل دخول عشان تدير منشأتك وإعلاناتك وتتابع الإشعارات.</string>
 
     <string name="kind_news">خبر</string>
     <string name="kind_deaths">وفاة</string>
@@ -75,7 +75,7 @@
 الإصدار %1$s</string>
     <string name="ok">تمام</string>
     <string name="benefit_firms">ضيف منشأتك عشان أهل البلد يوصلولك</string>
-    <string name="benefit_notifications">تابع إشعارات اشتراكك وأخبار البلد</string>
+    <string name="benefit_notifications">تابع إشعارات منشأتك وإعلاناتك وأخبار البلد</string>
     <string name="benefit_free">التصفح ببلاش ومش محتاج حساب</string>
     <string name="my_account">بيانات الحساب</string>
 
@@ -123,7 +123,7 @@
     <string name="account_deleted">حسابك اتحذف.</string>
     <string name="reference">المرجع: %1$s</string>
     <string name="guest_profile_title">سجّل دخولك</string>
-    <string name="guest_profile_body">عشان تضيف منشأتك وتشترك في الباقات وتتابع الإشعارات.</string>
+    <string name="guest_profile_body">عشان تضيف منشأتك وتبيع في السوق وتتابع الإشعارات.</string>
     <string name="no_account_q">معندكش حساب؟</string>
     <string name="create_account_link">اعمل حساب</string>
     <string name="have_account_q">عندك حساب قبل كده؟</string>
@@ -443,7 +443,15 @@
     <string name="explore_filters_clear">مسح</string>
     <string name="explore_filters_apply">عرض النتايج</string>
     <string name="explore_filter_categories">الأقسام</string>
-    <string name="explore_count">%1$s منشأة</string>
+    <!-- The number of places Explore found (Arabic counting: 3–10 take the plural). -->
+    <plurals name="explore_count">
+        <item quantity="zero">%1$s منشأة</item>
+        <item quantity="one">منشأة واحدة</item>
+        <item quantity="two">منشأتين</item>
+        <item quantity="few">%1$s منشآت</item>
+        <item quantity="many">%1$s منشأة</item>
+        <item quantity="other">%1$s منشأة</item>
+    </plurals>
     <string name="explore_empty">مفيش نتايج.\nجرّب كلمة تانية أو شيل الفلتر.</string>
     <string name="create_content">إضافة</string>
     <string name="create_choose_title">عايز تضيف إيه؟</string>

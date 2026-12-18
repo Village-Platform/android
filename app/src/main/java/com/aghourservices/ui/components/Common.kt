@@ -8,8 +8,13 @@ import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Storefront
+import android.content.res.Configuration
+import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.aghourservices.BuildConfig
 import com.aghourservices.R
@@ -28,6 +33,22 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import okhttp3.HttpUrl.Companion.toHttpUrl
+
+/**
+ * A plurals string counted with Arabic rules whatever the phone's language. The app's text is always
+ * Arabic, but Android picks the quantity (one / two / few / many / other) by the device locale, so an
+ * English phone would get "٨ منشأة" instead of "٨ منشآت". Use this instead of pluralStringResource.
+ */
+@Composable
+fun arabicPluralResource(@PluralsRes id: Int, count: Int, vararg args: Any): String {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val resources = remember(context, configuration) {
+        val arabic = Configuration(configuration).apply { setLocale(Locale.forLanguageTag("ar")) }
+        context.createConfigurationContext(arabic).resources
+    }
+    return resources.getQuantityString(id, count, *args)
+}
 
 private val DateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy/MM/dd")
 
