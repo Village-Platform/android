@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -137,6 +140,7 @@ fun WantedHubScreen(
                     WantedHubTab.Wanted -> WantedTab(
                         state = state,
                         onRetry = vm::loadWanted,
+                        onLoadMore = vm::loadMoreWanted,
                         onContact = { id -> requireLogin { vm.contact(id) } },
                         onClose = vm::close,
                     )
@@ -240,13 +244,24 @@ private fun Intro(text: String) = Text(text, color = Aghour.colors.muted, fontSi
 private fun WantedTab(
     state: WantedHubUiState,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
     onContact: (Long) -> Unit,
     onClose: (Long) -> Unit,
 ) {
     var closing by rememberSaveable { mutableStateOf<Long?>(null) }
     val mine = state.scope == WantedScope.Mine
+    val listState = rememberLazyListState()
+    val reachedEnd by remember(listState) {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+            last >= info.totalItemsCount - 3
+        }
+    }
+    LaunchedEffect(reachedEnd, state.canLoadMoreWanted) { if (reachedEnd && state.canLoadMoreWanted) onLoadMore() }
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = ButtonClearance),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -264,6 +279,11 @@ private fun WantedTab(
                     onContact = { onContact(request.id) },
                     onClose = { closing = request.id },
                 )
+            }
+        }
+        if (state.wantedLoadingMore) item(key = "more") {
+            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(24.dp), color = Aghour.colors.primary, strokeWidth = 2.dp)
             }
         }
     }

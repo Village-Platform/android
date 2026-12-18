@@ -54,6 +54,7 @@ import com.aghourservices.ui.components.arabicNumber
 import com.aghourservices.ui.market.FURNISHING
 import com.aghourservices.ui.market.NumberField
 import com.aghourservices.ui.market.furnishingLabel
+import com.aghourservices.ui.market.parseDecimal
 import com.aghourservices.ui.market.parsePrice
 import com.aghourservices.ui.theme.Aghour
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,8 +127,8 @@ class WantedFormViewModel(private val market: MarketplaceRepository, private val
             title = s.title,
             details = s.details,
             budgetMax = parsePrice(s.budget)?.toLong(),
-            areaMin = parsePrice(s.areaMin)?.toDouble(),
-            areaMax = parsePrice(s.areaMax)?.toDouble(),
+            areaMin = parseDecimal(s.areaMin),
+            areaMax = parseDecimal(s.areaMax),
             areaUnit = s.areaUnit,
             attributes = attributes,
         )
@@ -203,8 +204,8 @@ fun WantedFormScreen(onBack: () -> Unit, onSent: () -> Unit) {
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            NumberField(state.areaMin, stringResource(R.string.real_estate_from), null, { v -> vm.edit { copy(areaMin = v) } }, Modifier.weight(1f))
-                            NumberField(state.areaMax, stringResource(R.string.real_estate_to), null, { v -> vm.edit { copy(areaMax = v) } }, Modifier.weight(1f))
+                            NumberField(state.areaMin, stringResource(R.string.real_estate_from), null, { v -> vm.edit { copy(areaMin = v) } }, Modifier.weight(1f), decimal = true)
+                            NumberField(state.areaMax, stringResource(R.string.real_estate_to), null, { v -> vm.edit { copy(areaMax = v) } }, Modifier.weight(1f), decimal = true)
                         }
                         FieldError(state.fieldErrors["area_min_m2"] ?: state.fieldErrors["area_max_m2"])
                     }

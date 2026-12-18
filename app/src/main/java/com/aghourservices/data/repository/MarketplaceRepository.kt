@@ -101,11 +101,40 @@ data class ListingFilters(
         putAll(realEstateQuery())
     }
 
+    /** The filter sheet's filters, without the deal and the sub-type: how many are set (its badge). */
+    val sheetCount: Int
+        get() = listOf(
+            minPrice != null || maxPrice != null, minArea != null || maxArea != null, rooms.isNotEmpty(), furnishing.isNotEmpty(),
+            insideKordon.isNotEmpty(), irrigation.isNotEmpty(), advertiserType != null, inspectedOnly,
+        ).count { it }
+
+    /** The sheet's Clear: everything it sets, the deal and the sub-type stay. */
+    fun withoutSheetFilters(): ListingFilters = copy(
+        minPrice = null, maxPrice = null, minArea = null, maxArea = null, rooms = emptySet(), furnishing = emptySet(),
+        insideKordon = emptySet(), irrigation = emptySet(), advertiserType = null, inspectedOnly = false,
+    )
+
+    /**
+     * Drops what [subType] has no field for, so a hidden filter cannot empty the results (rooms set on
+     * flats, then farm land). null, the whole section, keeps everything.
+     */
+    fun forSubType(subType: String?): ListingFilters = if (subType == null) this else copy(
+        rooms = if (subType in HOME_SUB_TYPES) rooms else emptySet(),
+        furnishing = if (subType in HOME_SUB_TYPES) furnishing else emptySet(),
+        insideKordon = if (subType == BUILDING_PLOT) insideKordon else emptySet(),
+        irrigation = if (subType == FARM_LAND) irrigation else emptySet(),
+    )
+
     private fun MutableMap<String, String>.list(key: String, values: Collection<String>) {
         if (values.isNotEmpty()) put(key, values.joinToString(","))
     }
 
     companion object {
+        /** The sub-types with rooms and furnishing. */
+        val HOME_SUB_TYPES = setOf("flat", "house")
+        const val FARM_LAND = "farm_land"
+        const val BUILDING_PLOT = "building_plot"
+
         /** A saved search's filters back as the market's; values the app does not know are dropped. */
         fun fromSaved(categoryId: Long?, filters: Map<String, String>): ListingFilters {
             fun set(key: String) = filters[key]?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)?.toSet().orEmpty()

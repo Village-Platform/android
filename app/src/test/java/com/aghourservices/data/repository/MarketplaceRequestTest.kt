@@ -172,4 +172,25 @@ class MarketplaceRequestTest {
         assertEquals(mapOf("rooms" to "2"), body.attributes)
         assertEquals("m2", body.areaUnit)
     }
+
+    @Test
+    fun dropsTheFiltersASubTypeHasNoFieldFor() {
+        val set = ListingFilters(rooms = setOf(3), furnishing = setOf("empty"), irrigation = setOf("canal"), insideKordon = setOf("yes"))
+
+        assertEquals(ListingFilters(irrigation = setOf("canal")), set.forSubType("farm_land"))
+        assertEquals(ListingFilters(rooms = setOf(3), furnishing = setOf("empty")), set.forSubType("flat"))
+        assertEquals(ListingFilters(insideKordon = setOf("yes")), set.forSubType("building_plot"))
+        assertEquals(set, set.forSubType(null))
+    }
+
+    @Test
+    fun countsAndClearsEverySheetFilter() {
+        val set = ListingFilters(
+            dealType = DealType.RENT, minPrice = 100, minArea = 2.5, irrigation = setOf("canal"), insideKordon = setOf("no"),
+            advertiserType = AdvertiserType.OWNER, inspectedOnly = true,
+        )
+
+        assertEquals(6, set.sheetCount)
+        assertEquals(ListingFilters(dealType = DealType.RENT), set.withoutSheetFilters())
+    }
 }

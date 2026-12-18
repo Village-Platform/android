@@ -71,7 +71,6 @@ import com.aghourservices.ui.theme.Aghour
 val LocalBarInset = androidx.compose.runtime.staticCompositionLocalOf { 16.dp }
 
 /** Sub-types whose listings have rooms and furnishing. */
-private val HOMES = setOf("flat", "house")
 
 /** Furnishing values, as the server's options for flats and houses. */
 val FURNISHING = listOf("empty", "furnished", "super_lux", "semi_finished")
@@ -261,7 +260,10 @@ fun RealEstateFiltersSheet(
 ) {
     val c = Aghour.colors
     var draft by remember { mutableStateOf(filters) }
-    val homes = subTypeKey == null || subTypeKey in HOMES
+    // The area as typed: a number cannot hold "2." while the user is still typing "2.5".
+    var minArea by remember { mutableStateOf(filters.minArea?.let(::plainNumber).orEmpty()) }
+    var maxArea by remember { mutableStateOf(filters.maxArea?.let(::plainNumber).orEmpty()) }
+    val homes = subTypeKey == null || subTypeKey in ListingFilters.HOME_SUB_TYPES
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.page) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
@@ -270,7 +272,9 @@ fun RealEstateFiltersSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.real_estate_filters), color = c.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
-                    draft = draft.copy(minPrice = null, maxPrice = null, minArea = null, maxArea = null, rooms = emptySet(), furnishing = emptySet(), advertiserType = null, inspectedOnly = false)
+                    draft = draft.withoutSheetFilters()
+                    minArea = ""
+                    maxArea = ""
                 }) { Text(stringResource(R.string.real_estate_clear), color = c.bad) }
             }
 
@@ -293,11 +297,12 @@ fun RealEstateFiltersSheet(
                     }
                 }
                 RangeFields(
-                    min = draft.minArea?.let(::plainNumber).orEmpty(),
-                    max = draft.maxArea?.let(::plainNumber).orEmpty(),
+                    min = minArea,
+                    max = maxArea,
                     suffix = stringResource(if (draft.areaUnit == AreaUnit.QIRAT) R.string.real_estate_unit_qirat else R.string.real_estate_unit_m2),
-                    onMin = { draft = draft.copy(minArea = parsePrice(it)?.toDouble()) },
-                    onMax = { draft = draft.copy(maxArea = parsePrice(it)?.toDouble()) },
+                    onMin = { minArea = it; draft = draft.copy(minArea = parseDecimal(it)) },
+                    onMax = { maxArea = it; draft = draft.copy(maxArea = parseDecimal(it)) },
+                    decimal = true,
                 )
             }
 
@@ -322,6 +327,13 @@ fun RealEstateFiltersSheet(
                 }
             }
 
+            if (subTypeKey == null || subTypeKey == ListingFilters.FARM_LAND) {
+                OptionSection(stringResource(R.string.real_estate_irrigation), IRRIGATION, draft.irrigation) { draft = draft.copy(irrigation = it) }
+            }
+            if (subTypeKey == null || subTypeKey == ListingFilters.BUILDING_PLOT) {
+                OptionSection(stringResource(R.string.real_estate_inside_kordon), INSIDE_KORDON, draft.insideKordon) { draft = draft.copy(insideKordon = it) }
+            }
+
             SheetSection(stringResource(R.string.real_estate_advertiser)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ToggleChip(stringResource(R.string.all), draft.advertiserType == null) { draft = draft.copy(advertiserType = null) }
@@ -341,6 +353,22 @@ fun RealEstateFiltersSheet(
     }
 }
 
+private val IRRIGATION = listOf("canal" to R.string.real_estate_irrigation_canal, "pump" to R.string.real_estate_irrigation_pump, "artesian" to R.string.real_estate_irrigation_artesian)
+private val INSIDE_KORDON = listOf("yes" to R.string.yes, "no" to R.string.no, "unsure" to R.string.real_estate_kordon_unsure)
+
+/** Option chips for a spec filter; any number may be picked. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OptionSection(title: String, options: List<Pair<String, Int>>, picked: Set<String>, onChange: (Set<String>) -> Unit) {
+    SheetSection(title) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (key, label) ->
+                ToggleChip(stringResource(label), key in picked) { onChange(if (key in picked) picked - key else picked + key) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SheetSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -350,24 +378,24 @@ private fun SheetSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun RangeFields(min: String, max: String, suffix: String, onMin: (String) -> Unit, onMax: (String) -> Unit) {
+private fun RangeFields(min: String, max: String, suffix: String, onMin: (String) -> Unit, onMax: (String) -> Unit, decimal: Boolean = false) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        NumberField(min, stringResource(R.string.real_estate_from), suffix, onMin, Modifier.weight(1f))
-        NumberField(max, stringResource(R.string.real_estate_to), suffix, onMax, Modifier.weight(1f))
+        NumberField(min, stringResource(R.string.real_estate_from), suffix, onMin, Modifier.weight(1f), decimal)
+        NumberField(max, stringResource(R.string.real_estate_to), suffix, onMax, Modifier.weight(1f), decimal)
     }
 }
 
 @Composable
-fun NumberField(value: String, placeholder: String, suffix: String?, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun NumberField(value: String, placeholder: String, suffix: String?, onChange: (String) -> Unit, modifier: Modifier = Modifier, decimal: Boolean = false) {
     val c = Aghour.colors
     OutlinedTextField(
         value = value,
-        onValueChange = { onChange(cleanPriceInput(it)) },
+        onValueChange = { onChange(if (decimal) cleanDecimalInput(it) else cleanPriceInput(it)) },
         modifier = modifier,
         placeholder = { Text(placeholder, color = c.muted) },
         suffix = suffix?.let { { Text(it, color = c.muted) } },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = c.surface2,

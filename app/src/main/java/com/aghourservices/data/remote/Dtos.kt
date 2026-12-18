@@ -325,6 +325,8 @@ data class HomeListingDto(
     /** "٤٬٥٠٠ ج", "٤٬٥٠٠ ج · قابل للتفاوض" or "ببلاش". */
     @SerialName("price_text") val priceText: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
+    /** Set only on real estate: its [priceText] is then the price to show, [price] being per unit. */
+    @SerialName("deal_type") val dealType: String? = null,
 )
 
 @Serializable

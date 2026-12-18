@@ -54,13 +54,13 @@ data class MarketUiState(
     /** The top chip that is lit: a sub-type lights its section. */
     val selectedRoot: Long? get() = if (inRealEstate) realEstate?.id else categoryId
 
+    /** The picked sub-type's key; null for the whole section or outside it. */
+    val subTypeKey: String? get() = realEstate?.subTypes?.firstOrNull { it.id == categoryId }?.key
+
     val filters: ListingFilters get() = extra.copy(query = query.trim().ifEmpty { null }, categoryId = categoryId)
 
     /** How many of the sheet's filters are set, for the badge on its button. */
-    val extraCount: Int
-        get() = with(extra) {
-            listOf(minPrice != null || maxPrice != null, minArea != null || maxArea != null, rooms.isNotEmpty(), furnishing.isNotEmpty(), advertiserType != null, inspectedOnly).count { it }
-        }
+    val extraCount: Int get() = extra.sheetCount
 }
 
 /** Market tab: the newest listings, filtered by a category chip and a search box, paged like Explore. */
@@ -98,8 +98,8 @@ class MarketViewModel(private val market: MarketplaceRepository, private val rea
         if (id == _state.value.categoryId) return
         _state.update {
             val next = it.copy(categoryId = id)
-            // Leaving the section drops its filters; moving between its sub-types keeps them.
-            if (next.inRealEstate) next else next.copy(extra = ListingFilters())
+            // Leaving the section drops its filters; moving between its sub-types keeps those that apply.
+            if (next.inRealEstate) next.copy(extra = next.extra.forSubType(next.subTypeKey)) else next.copy(extra = ListingFilters())
         }
         reload()
     }

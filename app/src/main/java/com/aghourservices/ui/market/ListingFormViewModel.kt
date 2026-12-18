@@ -105,12 +105,23 @@ data class ListingFormDraft(
             description.length <= LISTING_DESCRIPTION_MAX &&
             locationNote.length <= LISTING_LOCATION_MAX
 
-    /** The edits the server reviews again on a live listing: title, price or price type, or a new photo. */
+    /**
+     * The edits the server reviews again on a live listing: title, price or price type, a new photo,
+     * and for real estate the deal, rent period, price unit or any attribute (Listings::Update).
+     */
     fun changesReviewedFields(original: ListingFormDraft): Boolean =
         title.trim() != original.title.trim() ||
             priceType != original.priceType ||
             (priceTypeEnum != PriceType.FREE && priceValue != original.priceValue) ||
-            photoList.any { it is FormPhoto.Picked }
+            photoList.any { it is FormPhoto.Picked } ||
+            dealType != original.dealType ||
+            rentPeriod != original.rentPeriod ||
+            priceUnit != original.priceUnit ||
+            filledAttributes() != original.filledAttributes()
+
+    /** Attributes with a value, trimmed: an emptied field and one never filled are the same. */
+    private fun filledAttributes(): Map<String, String> =
+        attributes.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }
 
     fun toListingDraft(realEstate: Boolean = false): ListingDraft = ListingDraft(
         title = title,
@@ -178,6 +189,34 @@ fun parsePrice(text: String): Int? {
 /** Keeps only digits (any of the three scripts) in the price field. */
 fun cleanPriceInput(text: String): String = text.filter { it in '0'..'9' || it in '٠'..'٩' || it in '۰'..'۹' }.take(9)
 
+/** For areas and widths: digits as typed, and one decimal point ("." "٫" or ",") kept as "." with up to 2 places. */
+fun cleanDecimalInput(text: String): String {
+    val out = StringBuilder()
+    var point = false
+    var places = 0
+    for (ch in text) {
+        val digit = ch in '0'..'9' || ch in '٠'..'٩' || ch in '۰'..'۹'
+        when {
+            digit && point && places >= 2 -> Unit
+            digit -> { out.append(ch); if (point) places++ }
+            (ch == '.' || ch == '٫' || ch == ',') && !point -> { out.append('.'); point = true }
+        }
+    }
+    return out.toString().take(12)
+}
+
+/** [cleanDecimalInput]'s text as a number; null when there is none. */
+fun parseDecimal(text: String): Double? {
+    val latin = cleanDecimalInput(text).map { ch ->
+        when (ch) {
+            in '٠'..'٩' -> '0' + (ch - '٠')
+            in '۰'..'۹' -> '0' + (ch - '۰')
+            else -> ch
+        }
+    }.joinToString("")
+    return latin.takeIf { it.any(Char::isDigit) }?.toDoubleOrNull()
+}
+
 data class ListingFormUiState(
     val listingId: Long? = null,
     val loading: Boolean = false,
@@ -219,6 +258,9 @@ data class ListingFormUiState(
     val needsSubType: Boolean get() = realEstate != null && draft.categoryId == realEstate?.id
 
     val maxPhotos: Int get() = subType?.maxImages ?: realEstate?.takeIf { needsSubType }?.maxImages ?: MAX_LISTING_PHOTOS
+
+    /** More photos than the category takes (after switching away from real estate): the user must remove some. */
+    val photosOver: Int get() = (draft.photos.size - maxPhotos).coerceAtLeast(0)
 
     val canSubmit: Boolean
         get() = draft.isComplete && !needsSubType && draft.photos.size <= maxPhotos &&
@@ -335,10 +377,18 @@ class ListingFormViewModel(
 
     fun retryForm() { _state.value.draft.categoryId?.let(::loadForm) }
 
-    /** A deal changes which units and fields apply. */
+    /** A deal changes which units and fields apply; a field the new deal does not have (a deposit on a sale) is dropped. */
     fun setDeal(deal: String) = edit {
-        val units = _state.value.form?.priceUnits?.get(deal).orEmpty().map { it.value }
-        copy(dealType = deal, priceUnit = priceUnit?.takeIf { it in units } ?: units.firstOrNull(), rentPeriod = if (deal == DealType.RENT.key) rentPeriod else null)
+        val form = _state.value.form
+        val units = form?.priceUnits?.get(deal).orEmpty().map { it.value }
+        val dealType = DealType.fromKey(deal)
+        val hidden = form?.attributes.orEmpty().filterNot { it.appliesTo(dealType) }.map { it.key }.toSet()
+        copy(
+            dealType = deal,
+            priceUnit = priceUnit?.takeIf { it in units } ?: units.firstOrNull(),
+            rentPeriod = if (deal == DealType.RENT.key) rentPeriod else null,
+            attributes = attributes - hidden,
+        )
     }
 
     fun setAttribute(key: String, value: String) = edit { copy(attributes = attributes + (key to value)) }
@@ -350,17 +400,21 @@ class ListingFormViewModel(
         copy(attributes = attributes + (key to current.joinToString(",")))
     }
 
-    /** Photos already scaled down for upload ([loadPhotoForUpload]); stored as files, past the limit dropped. */
+    /** Photos already scaled down for upload ([loadPhotoForUpload]); stored as files, past the limit dropped with a word. */
     fun addPhotos(images: List<ByteArray>) {
         viewModelScope.launch {
-            val room = _state.value.maxPhotos - _state.value.draft.photos.size
+            val s = _state.value
+            // Before the categories load (back from process death) the limit is not known yet: allow the largest.
+            val max = if (s.categories.isEmpty()) REAL_ESTATE_MAX_PHOTOS else s.maxPhotos
+            val room = (max - s.draft.photos.size).coerceAtLeast(0)
             val files = withContext(Dispatchers.IO) {
                 photoDir.mkdirs()
-                images.take(room.coerceAtLeast(0)).map { bytes ->
+                images.take(room).map { bytes ->
                     File(photoDir, "${UUID.randomUUID()}.img").also { it.writeBytes(bytes) }
                 }
             }
             edit { copy(photos = photos + files.map { FormPhoto.Picked(it.path).key }) }
+            if (images.size > room) _state.update { it.copy(photoError = R.string.listing_form_photos_dropped) }
         }
     }
 

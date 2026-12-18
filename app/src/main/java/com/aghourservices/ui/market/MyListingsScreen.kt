@@ -319,9 +319,11 @@ private fun MyListingCard(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(listing.displayTitle, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
+                // Real estate: the server's text (per m², per qirat, a month's rent); price alone is the unit price.
+                val estatePrice = listing.priceText?.takeIf { listing.isRealEstate }
+                val spokenPrice = estatePrice ?: listingPriceSpoken(listing.price, listing.priceType)
                 Text(
-                    listingPrice(listing.price, listing.priceType),
+                    estatePrice ?: listingPrice(listing.price, listing.priceType),
                     color = c.brand,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,

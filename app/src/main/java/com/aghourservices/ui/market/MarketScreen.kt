@@ -176,7 +176,7 @@ fun MarketScreen(
                 run {
                     RealEstateFiltersSheet(
                         filters = state.extra,
-                        subTypeKey = section.subTypes.firstOrNull { it.id == state.categoryId }?.key,
+                        subTypeKey = state.subTypeKey,
                         onApply = { picked -> filtersOpen = false; vm.setExtra { picked } },
                         onDismiss = { filtersOpen = false },
                     )

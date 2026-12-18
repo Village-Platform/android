@@ -213,8 +213,8 @@ private fun ColumnScope.FormFields(state: ListingFormUiState, vm: ListingFormVie
         }
     }
     val remaining = state.maxPhotos - draft.photos.size
-    // The picker's own limit is the largest any category allows; addPhotos keeps what fits.
-    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(REAL_ESTATE_MAX_PHOTOS), handlePicked)
+    // The picker stops at what still fits (it needs at least 2; with one left, pickOne opens instead).
+    val pickMany = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(remaining.coerceAtLeast(2)), handlePicked)
     val pickOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { handlePicked(listOfNotNull(it)) }
     var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
@@ -249,6 +249,9 @@ private fun ColumnScope.FormFields(state: ListingFormUiState, vm: ListingFormVie
         )
         if (draft.photos.size > 1) Text(stringResource(R.string.listing_form_reorder_hint), color = c.muted, fontSize = 12.sp)
         state.photoError?.let { FieldErrorText(stringResource(it)) }
+        if (state.photosOver > 0) {
+            FieldErrorText(stringResource(R.string.listing_form_photos_over, arabicNumber(state.maxPhotos.toLong()), arabicNumber(state.photosOver.toLong())))
+        }
         FieldErrorText(errors["images"])
     }
 
@@ -583,11 +586,11 @@ private fun RealEstateFields(state: ListingFormUiState, form: CategoryFormDto, v
                 }
                 AttributeType.NUMBER -> if (field.key == "area_sahm") SahmField(value) { vm.setAttribute(field.key, it) } else OutlinedTextField(
                     value = value,
-                    onValueChange = { v -> vm.setAttribute(field.key, cleanPriceInput(v)) },
+                    onValueChange = { v -> vm.setAttribute(field.key, if (field.integer == false) cleanDecimalInput(v) else cleanPriceInput(v)) },
                     modifier = Modifier.fillMaxWidth(),
                     suffix = field.unit?.let { { Text(it, color = c.muted) } },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = if (field.integer == false) KeyboardType.Decimal else KeyboardType.Number),
                     shape = RoundedCornerShape(14.dp),
                     colors = fieldColors(),
                 )

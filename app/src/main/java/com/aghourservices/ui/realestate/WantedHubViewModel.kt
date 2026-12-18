@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 enum class WantedHubTab { Wanted, Alerts }
@@ -26,6 +27,9 @@ data class WantedHubUiState(
     val wanted: List<WantedRequestDto> = emptyList(),
     val wantedLoading: Boolean = true,
     val wantedError: String? = null,
+    val wantedPage: Int = 0,
+    val wantedTotalPages: Int = 1,
+    val wantedLoadingMore: Boolean = false,
     val alerts: List<SavedSearchDto> = emptyList(),
     val alertsLoading: Boolean = false,
     val alertsError: String? = null,
@@ -34,7 +38,9 @@ data class WantedHubUiState(
     /** The requester's contact, ready to open in WhatsApp. */
     val contact: WantedContactDto? = null,
     val message: String? = null,
-)
+) {
+    val canLoadMoreWanted: Boolean get() = wantedPage < wantedTotalPages && !wantedLoading && !wantedLoadingMore && wantedError == null
+}
 
 /** The hub: wanted requests (everyone's or mine) and the user's saved searches. */
 class WantedHubViewModel(
@@ -72,20 +78,49 @@ class WantedHubViewModel(
         loadWanted()
     }
 
+    private var wantedJob: Job? = null
+
     fun loadWanted() {
         val scope = _state.value.scope
-        _state.update { it.copy(wantedLoading = true, wantedError = null) }
-        viewModelScope.launch {
-            val result = if (scope == WantedScope.Mine) {
-                if (!signedIn) return@launch _state.update { it.copy(wantedLoading = false, wanted = emptyList()) }
-                realEstate.myWanted(page = 1)
-            } else realEstate.wantedRequests(page = 1)
-            when (result) {
-                is ApiResult.Success -> _state.update { it.copy(wantedLoading = false, wanted = result.data.data) }
+        wantedJob?.cancel()
+        _state.update { it.copy(wantedLoading = true, wantedLoadingMore = false, wantedError = null) }
+        wantedJob = viewModelScope.launch {
+            if (scope == WantedScope.Mine && !signedIn) {
+                return@launch _state.update { it.copy(wantedLoading = false, wanted = emptyList(), wantedPage = 0, wantedTotalPages = 1) }
+            }
+            when (val result = wantedPage(scope, 1)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(wantedLoading = false, wanted = result.data.data, wantedPage = 1, wantedTotalPages = result.data.meta.totalPages)
+                }
                 is ApiResult.Failure -> _state.update { it.copy(wantedLoading = false, wantedError = result.message) }
             }
         }
     }
+
+    /** The next page, when the list is scrolled near its end; a failure leaves the list as it is. */
+    fun loadMoreWanted() {
+        val s = _state.value
+        if (!s.canLoadMoreWanted) return
+        val next = s.wantedPage + 1
+        _state.update { it.copy(wantedLoadingMore = true) }
+        wantedJob = viewModelScope.launch {
+            when (val result = wantedPage(s.scope, next)) {
+                is ApiResult.Success -> _state.update { st ->
+                    val known = st.wanted.map { it.id }.toSet()
+                    st.copy(
+                        wantedLoadingMore = false,
+                        wanted = st.wanted + result.data.data.filterNot { it.id in known },
+                        wantedPage = next,
+                        wantedTotalPages = result.data.meta.totalPages,
+                    )
+                }
+                is ApiResult.Failure -> _state.update { it.copy(wantedLoadingMore = false) }
+            }
+        }
+    }
+
+    private suspend fun wantedPage(scope: WantedScope, page: Int) =
+        if (scope == WantedScope.Mine) realEstate.myWanted(page = page) else realEstate.wantedRequests(page = page)
 
     fun loadAlerts() {
         if (!signedIn) return _state.update { it.copy(alerts = emptyList(), alertsLoading = false) }
