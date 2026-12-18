@@ -35,6 +35,17 @@ else
   done
   store=$(sed -nE 's/^storeFile=(.*)/\1/p' "$KEY_PROPS")
   [ -n "$store" ] && { [ -f "$store" ] && ok "keystore $store" || bad "keystore $store does not exist"; }
+  # Open the key with the file's own password (passed through the environment, never printed or put on a
+  # command line) and compare its certificate with the Play upload certificate: a wrong keystore, alias or
+  # password fails here, not after a two-minute build.
+  alias_=$(sed -nE 's/^keyAlias=(.*)/\1/p' "$KEY_PROPS")
+  if [ -f "$store" ] && [ -n "$alias_" ]; then
+    key_sha1=$(KS_PASS=$(sed -nE 's/^storePassword=(.*)/\1/p' "$KEY_PROPS") \
+      keytool -list -v -keystore "$store" -alias "$alias_" -storepass:env KS_PASS 2>&1 | sed -nE 's/^\s*SHA1: //p' | head -1)
+    if [ -z "$key_sha1" ]; then bad "can't open key '$alias_' in $store: wrong storePassword or keyAlias"
+    elif [ "$key_sha1" = "$UPLOAD_CERT_SHA1" ]; then ok "key '$alias_' is the Play upload key ($key_sha1)"
+    else bad "key '$alias_' is $key_sha1, not the Play upload key $UPLOAD_CERT_SHA1 (old keystore?)"; fi
+  fi
   [ "$(stat -c %a "$KEY_PROPS")" = "600" ] || warn "$KEY_PROPS is readable by others: chmod 600 it"
 fi
 
