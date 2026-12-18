@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.ui.res.stringResource
+import com.aghourservices.R
+import com.aghourservices.data.remote.DealType
 import com.aghourservices.data.remote.ListingCondition
 import com.aghourservices.data.remote.ListingDto
 import com.aghourservices.ui.theme.Aghour
@@ -63,7 +67,21 @@ fun ListingCard(listing: ListingDto, onClick: () -> Unit, modifier: Modifier = M
         createdAt = listing.createdAt,
         onClick = onClick,
         modifier = modifier,
+        realEstate = listing.takeIf { it.isRealEstate }?.let {
+            RealEstateCardInfo(
+                deal = it.dealTypeEnum,
+                priceText = it.priceText.orEmpty(),
+                facts = it.facts.take(2).joinToString(" · "),
+                inspected = it.isInspected,
+            )
+        },
     )
+
+/** What a real estate card shows instead of the condition and the plain price. */
+data class RealEstateCardInfo(val deal: DealType?, val priceText: String, val facts: String, val inspected: Boolean)
+
+@Composable
+fun dealLabel(deal: DealType): String = stringResource(if (deal == DealType.RENT) R.string.real_estate_for_rent else R.string.real_estate_for_sale)
 
 /** [ListingCard] from its fields, for payloads lighter than [ListingDto] (Home's market row). */
 @Composable
@@ -76,9 +94,10 @@ fun ListingCard(
     createdAt: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    realEstate: RealEstateCardInfo? = null,
 ) {
     val c = Aghour.colors
-    val spokenPrice = listingPriceSpoken(price, priceType)
+    val spokenPrice = realEstate?.priceText ?: listingPriceSpoken(price, priceType)
     Column(
         modifier
             .clip(CardShape)
@@ -88,9 +107,10 @@ fun ListingCard(
     ) {
         Box(Modifier.fillMaxWidth().height(ImageHeight)) {
             ListingCover(apiAssetUrl(coverThumbUrl))
-            condition?.let { condition ->
+            val tag = realEstate?.deal?.let { dealLabel(it) } ?: condition?.let { conditionLabel(it) }
+            tag?.let { tag ->
                 Text(
-                    conditionLabel(condition),
+                    tag,
                     color = c.ink,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -100,6 +120,19 @@ fun ListingCard(
                         .padding(8.dp)
                         .background(c.page.copy(alpha = 0.85f), RoundedCornerShape(50))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+            if (realEstate?.inspected == true) {
+                Icon(
+                    Icons.Filled.Verified,
+                    contentDescription = stringResource(R.string.real_estate_inspected),
+                    tint = c.brand,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(c.page.copy(alpha = 0.85f), RoundedCornerShape(50))
+                        .padding(3.dp)
+                        .size(16.dp),
                 )
             }
         }
@@ -114,7 +147,18 @@ fun ListingCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            if (realEstate != null) {
+                Text(
+                    realEstate.priceText,
+                    color = c.brand,
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (realEstate.facts.isNotEmpty()) Text(realEstate.facts, color = c.ink, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else Text(
                 // The card is too narrow for the negotiable note; the details page shows it.
                 listingPrice(price, priceType, withNegotiableNote = false),
                 modifier = Modifier.semantics { contentDescription = spokenPrice },

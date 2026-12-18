@@ -41,6 +41,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Verified
+import com.aghourservices.data.remote.AdvertiserType
+import com.aghourservices.ui.components.dealLabel
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Image
@@ -349,6 +352,8 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Chip(listing.category.name, highlighted = true)
                 listing.conditionEnum?.let { Chip(conditionLabel(it), highlighted = false) }
+                listing.dealTypeEnum?.let { Chip(dealLabel(it), highlighted = false) }
+                if (listing.isInspected) Badge(stringResource(R.string.real_estate_inspected), BadgeTone.Green, icon = Icons.Filled.Verified)
                 val status = listing.statusEnum
                 if (listing.mine && status != null && status != ListingStatus.ACTIVE) Badge(listingStatusLabel(status), BadgeTone.Gold)
             }
@@ -360,6 +365,28 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.asHeading(),
             )
+            if (listing.isRealEstate) {
+                Text(listing.priceText.orEmpty(), color = c.brand, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold)
+            } else PlainPrice(listing)
+            val meta = listOfNotNull(
+                relativeTime(listing.createdAt).ifEmpty { null },
+                listing.locationArea?.takeIf { it.isNotBlank() },
+                listing.locationNote?.takeIf { it.isNotBlank() },
+                listing.advertiserType?.let { AdvertiserType.fromKey(it) }?.let { advertiserLabel(it) },
+            )
+            if (meta.isNotEmpty()) Text(meta.joinToString(" · "), color = c.muted, fontSize = 13.sp)
+        }
+
+        if (listing.isRealEstate) RealEstateFacts(listing)
+
+        DescriptionAndRest(listing, onReport)
+    }
+}
+
+@Composable
+private fun PlainPrice(listing: ListingDetailsDto) {
+    val c = Aghour.colors
+    run {
             val spokenPrice = listingPriceSpoken(listing.price, listing.priceType)
             Row(
                 Modifier.clearAndSetSemantics { contentDescription = spokenPrice },
@@ -377,10 +404,38 @@ private fun Details(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
                     Text(stringResource(R.string.price_type_negotiable), color = c.muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
                 }
             }
-            val meta = listOfNotNull(relativeTime(listing.createdAt).ifEmpty { null }, listing.locationNote?.takeIf { it.isNotBlank() })
-            if (meta.isNotEmpty()) Text(meta.joinToString(" · "), color = c.muted, fontSize = 13.sp)
-        }
+    }
+}
 
+/** The area in every unit, then the sub-type's fields as label / value rows. */
+@Composable
+private fun RealEstateFacts(listing: ListingDetailsDto) {
+    val c = Aghour.colors
+    val shape = RoundedCornerShape(16.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (listing.areaDisplay.isNotEmpty()) {
+            Text(listing.areaDisplay.joinToString(" · "), color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+        if (listing.attributeRows.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.line, shape).padding(horizontal = 14.dp, vertical = 6.dp),
+            ) {
+                listing.attributeRows.forEachIndexed { index, row ->
+                    if (index > 0) HorizontalDivider(color = c.line)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+                        Text(row.label, color = c.muted, fontSize = 14.sp, modifier = Modifier.weight(0.4f))
+                        Text(row.text, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(0.6f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DescriptionAndRest(listing: ListingDetailsDto, onReport: (() -> Unit)?) {
+    val c = Aghour.colors
+    run {
         listing.description?.takeIf { it.isNotBlank() }?.let { description ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.listing_description), color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.asHeading())

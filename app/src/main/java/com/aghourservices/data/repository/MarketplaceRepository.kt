@@ -1,7 +1,12 @@
 package com.aghourservices.data.repository
 
 import com.aghourservices.data.remote.AghourApi
+import com.aghourservices.data.remote.AdvertiserType
 import com.aghourservices.data.remote.ApiResult
+import com.aghourservices.data.remote.CategoryFormDto
+import com.aghourservices.data.remote.DealType
+import com.aghourservices.data.remote.PriceUnit
+import com.aghourservices.data.remote.RentPeriod
 import com.aghourservices.data.remote.CountingRequestBody
 import com.aghourservices.data.remote.UploadProgress
 import com.aghourservices.data.remote.ListResponse
@@ -30,37 +35,156 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** Filters of the market list. Null and blank values are left out of the request. */
+/** The unit of [ListingFilters.minArea] / [ListingFilters.maxArea] (1 qirat ≈ 175.03 m²). */
+enum class AreaUnit(val key: String) {
+    M2("m2"), QIRAT("qirat");
+
+    companion object {
+        fun fromKey(key: String?): AreaUnit? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/**
+ * Filters of the market list. Null, blank and empty values are left out of the request.
+ *
+ * The real estate ones (from [dealType] on) only narrow real estate listings; prices filter the whole
+ * price (total_price) for every category. A saved search stores the same filters
+ * ([toSavedFilters]) and opens with them again ([fromSaved]).
+ */
 data class ListingFilters(
     val query: String? = null,
+    /** A category, or the real estate section for every real estate sub-type. */
     val categoryId: Long? = null,
     val condition: ListingCondition? = null,
     val priceType: PriceType? = null,
     val minPrice: Int? = null,
     val maxPrice: Int? = null,
     val sort: ListingSort = ListingSort.NEWEST,
-)
+    val dealType: DealType? = null,
+    /** Sub-type keys (flat, farm_land, …) within the section. */
+    val subTypes: Set<String> = emptySet(),
+    val minArea: Double? = null,
+    val maxArea: Double? = null,
+    val areaUnit: AreaUnit = AreaUnit.M2,
+    /** Exact room counts. */
+    val rooms: Set<Int> = emptySet(),
+    val furnishing: Set<String> = emptySet(),
+    val insideKordon: Set<String> = emptySet(),
+    val irrigation: Set<String> = emptySet(),
+    val advertiserType: AdvertiserType? = null,
+    val inspectedOnly: Boolean = false,
+) {
+    /** The real estate params for GET listings (the others are explicit query params there). */
+    fun realEstateQuery(): Map<String, String> = buildMap {
+        dealType?.let { put("deal_type", it.key) }
+        list("sub_type", subTypes)
+        if (minArea != null || maxArea != null) {
+            minArea?.let { put("min_area", number(it)) }
+            maxArea?.let { put("max_area", number(it)) }
+            put("area_unit", areaUnit.key)
+        }
+        list("rooms", rooms.sorted().map(Int::toString))
+        list("furnishing", furnishing)
+        list("inside_kordon", insideKordon)
+        list("irrigation", irrigation)
+        advertiserType?.let { put("advertiser_type", it.key) }
+        if (inspectedOnly) put("is_inspected", "true")
+    }
 
-/** The fields of a listing the owner writes. Sent whole on create and edit; the server decides what changed. */
+    /** Everything but the category and the order, as a saved search's `filters`. */
+    fun toSavedFilters(): Map<String, String> = buildMap {
+        query?.trim()?.takeIf { it.isNotEmpty() }?.let { put("q", it) }
+        condition?.let { put("condition", it.key) }
+        priceType?.let { put("price_type", it.key) }
+        minPrice?.let { put("min_price", it.toString()) }
+        maxPrice?.let { put("max_price", it.toString()) }
+        putAll(realEstateQuery())
+    }
+
+    private fun MutableMap<String, String>.list(key: String, values: Collection<String>) {
+        if (values.isNotEmpty()) put(key, values.joinToString(","))
+    }
+
+    companion object {
+        /** A saved search's filters back as the market's; values the app does not know are dropped. */
+        fun fromSaved(categoryId: Long?, filters: Map<String, String>): ListingFilters {
+            fun set(key: String) = filters[key]?.split(",")?.map(String::trim)?.filter(String::isNotEmpty)?.toSet().orEmpty()
+            return ListingFilters(
+                query = filters["q"],
+                categoryId = categoryId,
+                condition = ListingCondition.fromKey(filters["condition"]),
+                priceType = PriceType.fromKey(filters["price_type"]),
+                minPrice = filters["min_price"]?.toIntOrNull(),
+                maxPrice = filters["max_price"]?.toIntOrNull(),
+                dealType = DealType.fromKey(filters["deal_type"]),
+                subTypes = set("sub_type"),
+                minArea = filters["min_area"]?.toDoubleOrNull(),
+                maxArea = filters["max_area"]?.toDoubleOrNull(),
+                areaUnit = AreaUnit.fromKey(filters["area_unit"]) ?: AreaUnit.M2,
+                rooms = set("rooms").mapNotNull(String::toIntOrNull).toSet(),
+                furnishing = set("furnishing"),
+                insideKordon = set("inside_kordon"),
+                irrigation = set("irrigation"),
+                advertiserType = AdvertiserType.fromKey(filters["advertiser_type"]),
+                inspectedOnly = filters["is_inspected"] == "true",
+            )
+        }
+
+        /** 12.0 -> "12", 12.5 -> "12.5": what the server reads. */
+        private fun number(value: Double): String =
+            if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+    }
+}
+
+/**
+ * The fields of a listing the owner writes. Sent whole on create and edit; the server decides what changed.
+ *
+ * A real estate listing (a real estate sub-type) has no [condition] and sets [dealType],
+ * [advertiserType], [priceUnit] (with [price] per that unit), [locationArea] and its sub-type's
+ * [attributes] (GET listing_categories/:id/attributes). Leave those null for the other categories.
+ */
 data class ListingDraft(
     val title: String,
     val categoryId: Long,
-    val condition: ListingCondition,
+    val condition: ListingCondition?,
     val priceType: PriceType,
     /** Ignored (sent empty) when [priceType] is free. */
     val price: Int?,
     val description: String? = null,
     val locationNote: String? = null,
+    val dealType: DealType? = null,
+    /** For rent priced in total; the server sets it for per_month and per_feddan_year. */
+    val rentPeriod: RentPeriod? = null,
+    val advertiserType: AdvertiserType? = null,
+    val priceUnit: PriceUnit? = null,
+    /** The area or land basin name, never an address. */
+    val locationArea: String? = null,
+    /**
+     * The sub-type's fields by key, as text: a number ("120"), an option value ("furnished"),
+     * several values comma-separated ("electricity,water"), "true"/"false". An empty value removes
+     * one; on edit the server merges these over the stored ones.
+     */
+    val attributes: Map<String, String>? = null,
 ) {
+    val isRealEstate: Boolean get() = dealType != null
+
     /** listing[...] multipart fields. Empty strings clear optional fields on the server. */
     fun toParts(): Map<String, RequestBody> = buildMap {
         put("listing[title]", text(title.trim()))
         put("listing[category_id]", text(categoryId.toString()))
-        put("listing[condition]", text(condition.key))
+        condition?.let { put("listing[condition]", text(it.key)) }
         put("listing[price_type]", text(priceType.key))
         put("listing[price]", text(if (priceType == PriceType.FREE) "" else price?.toString().orEmpty()))
         put("listing[description]", text(description?.trim().orEmpty()))
         put("listing[location_note]", text(locationNote?.trim().orEmpty()))
+        if (isRealEstate) {
+            put("listing[deal_type]", text(dealType!!.key))
+            put("listing[rent_period]", text(rentPeriod?.key.orEmpty()))
+            put("listing[advertiser_type]", text(advertiserType?.key.orEmpty()))
+            put("listing[price_unit]", text(priceUnit?.key.orEmpty()))
+            put("listing[location_area]", text(locationArea?.trim().orEmpty()))
+        }
+        attributes?.forEach { (key, value) -> put("listing[attributes][$key]", text(value.trim())) }
     }
 }
 
@@ -152,6 +276,7 @@ class MarketplaceRepository(private val api: AghourApi, private val json: Json, 
                 sort = filters.sort.key,
                 page = page,
                 perPage = perPage,
+                realEstate = filters.realEstateQuery(),
             )
         }
 
@@ -200,6 +325,21 @@ class MarketplaceRepository(private val api: AghourApi, private val json: Json, 
     suspend fun markSold(id: Long): ApiResult<MyListingDto> = safeApiCall(json) { api.markListingSold(id).data }
 
     suspend fun renew(id: Long): ApiResult<MyListingDto> = safeApiCall(json) { api.renewListing(id).data }
+
+    /** An active rent listing closed as rented. */
+    suspend fun markRented(id: Long): ApiResult<MyListingDto> = safeApiCall(json) { api.markListingRented(id).data }
+
+    /** A rented listing back on the market, without review. */
+    suspend fun markAvailable(id: Long): ApiResult<MyListingDto> = safeApiCall(json) { api.markListingAvailable(id).data }
+
+    private val forms = java.util.concurrent.ConcurrentHashMap<Long, CategoryFormDto>()
+
+    /** A category's listing form. Definitions change only with a server release: kept for the app's lifetime. */
+    suspend fun categoryForm(categoryId: Long, refresh: Boolean = false): ApiResult<CategoryFormDto> {
+        forms[categoryId]?.takeIf { !refresh }?.let { return ApiResult.Success(it) }
+        return safeApiCall(json) { api.listingCategoryForm(categoryId).data }
+            .also { if (it is ApiResult.Success) forms[categoryId] = it.data }
+    }
 
     suspend fun delete(id: Long): ApiResult<Unit> =
         safeApiCall(json) { api.deleteListing(id).orThrow() }.also { if (it is ApiResult.Success) _changes.update { n -> n + 1 } }

@@ -66,7 +66,7 @@ class ListingFormDraftTest {
 
         assertEquals(4500, request.price)
         assertEquals(2L, request.categoryId)
-        assertEquals("like_new", request.condition.key)
+        assertEquals("like_new", request.condition?.key)
     }
 
     @Test

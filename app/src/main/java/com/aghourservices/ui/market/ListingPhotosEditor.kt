@@ -82,6 +82,7 @@ fun ListingPhotosEditor(
     onPickCamera: () -> Unit,
     onRemove: (FormPhoto) -> Unit,
     onMove: (from: Int, to: Int) -> Unit,
+    max: Int = MAX_LISTING_PHOTOS,
 ) {
     val c = Aghour.colors
     val stepPx = with(LocalDensity.current) { (TileSize + TileGap).toPx() }
@@ -91,7 +92,7 @@ fun ListingPhotosEditor(
     var dragOffset by remember { mutableFloatStateOf(0f) }
 
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-        if (photos.size < MAX_LISTING_PHOTOS) AddTile(photos.size, onPickGallery, onPickCamera)
+        if (photos.size < max) AddTile(photos.size, max, onPickGallery, onPickCamera)
         photos.forEachIndexed { index, photo ->
             // The gesture below is keyed by the photo, so it outlives a move: read the current values.
             val currentIndex by rememberUpdatedState(index)
@@ -173,7 +174,7 @@ fun ListingPhotosEditor(
 }
 
 @Composable
-private fun AddTile(count: Int, onPickGallery: () -> Unit, onPickCamera: () -> Unit) {
+private fun AddTile(count: Int, max: Int, onPickGallery: () -> Unit, onPickCamera: () -> Unit) {
     val c = Aghour.colors
     var menu by remember { mutableStateOf(false) }
     Box {
@@ -190,7 +191,7 @@ private fun AddTile(count: Int, onPickGallery: () -> Unit, onPickCamera: () -> U
         ) {
             Icon(Icons.Outlined.AddAPhoto, contentDescription = stringResource(R.string.listing_form_add_photo), tint = c.brand, modifier = Modifier.size(24.dp))
             Text(
-                stringResource(R.string.listing_form_photo_count, arabicNumber(count.toLong()), arabicNumber(MAX_LISTING_PHOTOS.toLong())),
+                stringResource(R.string.listing_form_photo_count, arabicNumber(count.toLong()), arabicNumber(max.toLong())),
                 color = c.muted,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,

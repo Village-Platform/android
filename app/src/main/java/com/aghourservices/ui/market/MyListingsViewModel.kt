@@ -22,7 +22,7 @@ enum class MyListingsFilter(val statuses: Set<ListingStatus>) {
     ACTIVE(setOf(ListingStatus.ACTIVE)),
     PENDING(setOf(ListingStatus.PENDING)),
     EXPIRED(setOf(ListingStatus.EXPIRED, ListingStatus.REJECTED)),
-    SOLD(setOf(ListingStatus.SOLD)),
+    SOLD(setOf(ListingStatus.SOLD, ListingStatus.RENTED)),
     ;
 
     fun shows(listing: MyListingDto): Boolean = statuses.isEmpty() || listing.statusEnum in statuses
@@ -113,6 +113,10 @@ class MyListingsViewModel(private val market: MarketplaceRepository, private val
     }
 
     fun renew(id: Long) = act(id, R.string.my_listings_done_renewed) { market.renew(id) }
+
+    fun markRented(id: Long) = act(id, R.string.my_listings_done_rented) { market.markRented(id) }
+
+    fun markAvailable(id: Long) = act(id, R.string.my_listings_done_available) { market.markAvailable(id) }
 
     fun delete(id: Long) {
         if (_state.value.busyId != null) return

@@ -16,6 +16,7 @@ import retrofit2.http.Part
 import retrofit2.http.PartMap
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.QueryMap
 
 /** Rails API under /api/v1 (see aghour_services README). Null query params are omitted. */
 interface AghourApi {
@@ -244,6 +245,10 @@ interface AghourApi {
     @GET("listing_categories")
     suspend fun listingCategories(@Query("per_page") perPage: Int = 100): ListResponse<ListingCategoryDto>
 
+    /** A category's listing form: its fields (a sub-type's include its parent's), deals and price units. */
+    @GET("listing_categories/{id}/attributes")
+    suspend fun listingCategoryForm(@Path("id") id: Long): ItemResponse<CategoryFormDto>
+
     /** The market: active listings only, 20 per page. Unknown filter values are a 400. */
     @GET("listings")
     suspend fun listings(
@@ -256,6 +261,8 @@ interface AghourApi {
         @Query("sort") sort: String? = null,
         @Query("page") page: Int = 1,
         @Query("per_page") perPage: Int = 20,
+        /** The real estate filters (ListingFilters.realEstateQuery): deal_type, rooms, min_area, … */
+        @QueryMap realEstate: Map<String, String> = emptyMap(),
     ): ListResponse<ListingDto>
 
     @GET("listings/{id}")
@@ -308,6 +315,14 @@ interface AghourApi {
     @POST("me/listings/{id}/renew")
     suspend fun renewListing(@Path("id") id: Long): ItemResponse<MyListingDto>
 
+    /** A rent listing closed as rented. 422 listing_not_for_rent for a sale. */
+    @POST("me/listings/{id}/rented")
+    suspend fun markListingRented(@Path("id") id: Long): ItemResponse<MyListingDto>
+
+    /** A rented listing back on the market for another 60 days, without review. */
+    @POST("me/listings/{id}/available")
+    suspend fun markListingAvailable(@Path("id") id: Long): ItemResponse<MyListingDto>
+
     /** 204 No Content. */
     @DELETE("me/listings/{id}")
     suspend fun deleteListing(@Path("id") id: Long): Response<Unit>
@@ -318,4 +333,53 @@ interface AghourApi {
      */
     @POST("dorfsys/token")
     suspend fun dorfsysToken(): ItemResponse<DorfSysTokenDto>
+
+    // ---- Wanted requests and saved searches. Contract: docs/real-estate-api.md ----
+
+    /** Active requests, newest first. Filters: category_id (a sub-type or the section), sub_type, deal_type. */
+    @GET("wanted_requests")
+    suspend fun wantedRequests(
+        @QueryMap filters: Map<String, String> = emptyMap(),
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 20,
+    ): ListResponse<WantedRequestDto>
+
+    @GET("wanted_requests/{id}")
+    suspend fun wantedRequest(@Path("id") id: Long): ItemResponse<WantedRequestDto>
+
+    /** Pending review. 403 wanted_limit_reached past three open requests. */
+    @POST("wanted_requests")
+    suspend fun createWantedRequest(@Body body: WantedRequestBody): ItemResponse<WantedRequestDto>
+
+    /** "I have it": signed-in users other than the requester (403 for them). */
+    @GET("wanted_requests/{id}/contact")
+    suspend fun wantedRequestContact(@Path("id") id: Long): ItemResponse<WantedContactDto>
+
+    @GET("me/wanted_requests")
+    suspend fun myWantedRequests(
+        @Query("status") status: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 20,
+    ): ListResponse<WantedRequestDto>
+
+    @POST("me/wanted_requests/{id}/close")
+    suspend fun closeWantedRequest(@Path("id") id: Long): ItemResponse<WantedRequestDto>
+
+    @GET("me/saved_searches")
+    suspend fun savedSearches(@Query("page") page: Int = 1, @Query("per_page") perPage: Int = 20): ListResponse<SavedSearchDto>
+
+    /** 403 saved_search_limit past ten; 400 for a filter value the market does not know. */
+    @POST("me/saved_searches")
+    suspend fun createSavedSearch(@Body body: SavedSearchBody): ItemResponse<SavedSearchDto>
+
+    @PATCH("me/saved_searches/{id}")
+    suspend fun updateSavedSearch(@Path("id") id: Long, @Body body: SavedSearchBody): ItemResponse<SavedSearchDto>
+
+    /** 204 No Content. */
+    @DELETE("me/saved_searches/{id}")
+    suspend fun deleteSavedSearch(@Path("id") id: Long): Response<Unit>
+
+    /** The user looked at its results: new_matches_count starts again from 0. */
+    @POST("me/saved_searches/{id}/open")
+    suspend fun openSavedSearch(@Path("id") id: Long): ItemResponse<SavedSearchDto>
 }

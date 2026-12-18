@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.HomeWork
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,6 +66,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.widget.Toast
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import com.aghourservices.R
 import com.aghourservices.data.analytics.AnalyticsEvent
 import com.aghourservices.data.remote.ListingDto
@@ -89,10 +96,22 @@ fun MarketScreen(
     onListingClick: (ListingDto) -> Unit,
     onMyListings: () -> Unit,
     onFavorites: () -> Unit,
+    onWanted: () -> Unit,
+    onLogin: () -> Unit,
 ) {
     val container = appContainer()
-    val vm: MarketViewModel = viewModel { MarketViewModel(container.marketplace) }
+    val vm: MarketViewModel = viewModel { MarketViewModel(container.marketplace, container.realEstate) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val user by container.auth.currentUser.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+    val savedPrefix = stringResource(R.string.real_estate_search_saved)
+    val loginToSave = stringResource(R.string.real_estate_login_to_notify)
+    LaunchedEffect(state.message) {
+        val message = state.message ?: return@LaunchedEffect
+        Toast.makeText(context, if (state.searchSaved) "$savedPrefix: $message" else message, Toast.LENGTH_LONG).show()
+        vm.messageShown()
+    }
     val focus = LocalFocusManager.current
     val c = Aghour.colors
     StatusBarIcons()
@@ -127,23 +146,62 @@ fun MarketScreen(
                     onSearch = { focus.clearFocus(); vm.reload() },
                 )
             }
+            // Real estate goes right after "all", with its own icon: it is a section, not one more category.
+            val roots = state.categories.sortedByDescending { it.isRealEstate }
             FilterChipsRow(
-                options = listOf<Pair<Long?, String>>(null to stringResource(R.string.all)) + state.categories.map { it.id to it.name },
-                selected = state.categoryId,
+                options = listOf<Pair<Long?, String>>(null to stringResource(R.string.all)) + roots.map { it.id to it.name },
+                selected = state.selectedRoot,
                 onSelect = vm::selectCategory,
+                icons = state.realEstate?.let { mapOf<Long?, androidx.compose.ui.graphics.vector.ImageVector?>(it.id to Icons.Outlined.HomeWork) }.orEmpty(),
                 minTouchTarget = true,
             )
+            val section = state.realEstate
+            val header: (@Composable () -> Unit)? = if (state.inRealEstate && section != null) {
+                { RealEstateBar(
+                    section = section,
+                    state = state,
+                    onSelectCategory = vm::selectCategory,
+                    onDeal = vm::setDeal,
+                    onOpenFilters = { filtersOpen = true },
+                    onSaveSearch = {
+                        if (user == null) {
+                            Toast.makeText(context, loginToSave, Toast.LENGTH_SHORT).show()
+                            onLogin()
+                        } else vm.saveSearch()
+                    },
+                    onWanted = onWanted,
+                ) }
+            } else null
+            if (section != null && filtersOpen) {
+                run {
+                    RealEstateFiltersSheet(
+                        filters = state.extra,
+                        subTypeKey = section.subTypes.firstOrNull { it.id == state.categoryId }?.key,
+                        onApply = { picked -> filtersOpen = false; vm.setExtra { picked } },
+                        onDismiss = { filtersOpen = false },
+                    )
+                }
+            }
 
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
                 onRefresh = vm::refresh,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
+                // The real estate bar scrolls with the cards, so the grid keeps the screen.
+                val withHeader: @Composable (@Composable () -> Unit) -> Unit = { body ->
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        header?.invoke()
+                        body()
+                    }
+                }
                 when {
-                    state.loading -> ListingGridSkeleton(modifier = Modifier.padding(16.dp))
-                    state.error != null && state.listings.isEmpty() -> MessageBox(state.error!!, onRetry = vm::reload)
-                    state.listings.isEmpty() -> MessageBox(stringResource(R.string.market_empty))
-                    else -> ListingGrid(state, onListingClick, onLoadMore = vm::loadMore)
+                    state.loading -> withHeader { ListingGridSkeleton(modifier = Modifier.padding(16.dp)) }
+                    state.error != null && state.listings.isEmpty() -> withHeader { MessageBox(state.error!!, onRetry = vm::reload) }
+                    state.listings.isEmpty() -> withHeader {
+                        MessageBox(stringResource(if (header != null) R.string.real_estate_empty else R.string.market_empty))
+                    }
+                    else -> ListingGrid(state, onListingClick, onLoadMore = vm::loadMore, header = header)
                 }
             }
         }
@@ -151,7 +209,7 @@ fun MarketScreen(
 }
 
 @Composable
-private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Unit, onLoadMore: () -> Unit) {
+private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Unit, onLoadMore: () -> Unit, header: (@Composable () -> Unit)? = null) {
     val c = Aghour.colors
     val gridState = rememberLazyGridState()
     val reachedEnd by remember(gridState) {
@@ -171,6 +229,7 @@ private fun ListingGrid(state: MarketUiState, onListingClick: (ListingDto) -> Un
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (header != null) item(key = "real-estate", span = { GridItemSpan(maxLineSpan) }) { CompositionLocalProvider(LocalBarInset provides 0.dp) { header() } }
         if (state.offline) {
             item(key = "offline", span = { GridItemSpan(maxLineSpan) }) {
                 Row(
