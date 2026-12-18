@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -107,7 +108,13 @@ import com.aghourservices.ui.components.categoryIconUrl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit, onLogin: () -> Unit = onProfile) {
+fun ExploreScreen(
+    onFirmClick: (FirmDto) -> Unit,
+    onProfile: () -> Unit,
+    onLogin: () -> Unit = onProfile,
+    /** Food delivery's pinned tile in the categories; null while the dashboard has it off. */
+    onFood: (() -> Unit)? = null,
+) {
     val container = appContainer()
     val vm: ExploreViewModel = viewModel { ExploreViewModel(container.catalog, container.exploreRequest, container.admin.changes, container.analytics) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -182,6 +189,7 @@ fun ExploreScreen(onFirmClick: (FirmDto) -> Unit, onProfile: () -> Unit, onLogin
                 categories = state.categories,
                 selected = state.categoryIds,
                 onSelect = vm::selectCategory,
+                onFood = onFood,
             )
         }
     }
@@ -269,11 +277,12 @@ private val COMPACT_HEIGHT = 480.dp
  * shows that one category; the filter sheet picks several, and they all show as selected here.
  */
 @Composable
-private fun CategoryRow(categories: List<CategoryDto>, selected: Set<Long>, onSelect: (Long?) -> Unit) {
+private fun CategoryRow(categories: List<CategoryDto>, selected: Set<Long>, onSelect: (Long?) -> Unit, onFood: (() -> Unit)?) {
     val c = Aghour.colors
     val listState = rememberLazyListState()
     // Bring a category picked on Home (or the first picked in the sheet) into view.
-    val selectedIndex = categories.indexOfFirst { it.id in selected } + 1
+    val leading = if (onFood != null) 2 else 1 // «الكل» and the food tile come before the categories
+    val selectedIndex = categories.indexOfFirst { it.id in selected }.let { if (it < 0) 0 else it + leading }
     LaunchedEffect(selectedIndex, categories.size) {
         val info = listState.layoutInfo
         val visible = info.visibleItemsInfo.firstOrNull { it.index == selectedIndex }
@@ -293,12 +302,36 @@ private fun CategoryRow(categories: List<CategoryDto>, selected: Set<Long>, onSe
                 Spacer(Modifier.width(6.dp))
             }
         }
+        if (onFood != null) item(key = "food") { FoodTile(onFood) }
         items(categories, key = { it.id }) { category ->
             FilterChip(category.name, category.id in selected, onClick = { onSelect(category.id) }) {
                 CategoryImage(categoryIconUrl(category.iconUrl), 22.dp, Modifier.clip(RoundedCornerShape(6.dp)))
                 Spacer(Modifier.width(6.dp))
             }
         }
+    }
+}
+
+/**
+ * «توصيل أكل» pinned after «الكل»: not a filter but a way into food delivery, so it is drawn as a
+ * link (green outline and icon) and never looks selected.
+ */
+@Composable
+private fun FoodTile(onClick: () -> Unit) {
+    val c = Aghour.colors
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .minimumInteractiveComponentSize()
+            .clip(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .border(1.dp, c.primary, shape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Restaurant, contentDescription = null, tint = c.brand, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.food_title), color = c.brand, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

@@ -22,6 +22,7 @@ import com.aghourservices.data.remote.CategoryDto
 import com.aghourservices.data.remote.FirmDto
 import com.aghourservices.data.repository.AdminRepository
 import com.aghourservices.data.repository.CatalogRepository
+import com.aghourservices.data.repository.FirmHoursDraft
 import com.aghourservices.data.repository.FirmInput
 import com.aghourservices.ui.components.AttachmentsDraft
 import com.aghourservices.ui.components.AttachmentsEditor
@@ -52,6 +53,8 @@ data class FirmFormUiState(
     val latitude: String = "",
     val longitude: String = "",
     val workingHours: String = "",
+    /** Weekly opening hours: the server derives the open / closed label from them. */
+    val hours: FirmHoursDraft = FirmHoursDraft(),
     /** The loaded firm's status (edit only): picks the review note. Never sent; moderation is the dashboard's. */
     val status: String = "active",
     /** Images: sent after the firm itself is saved (one request each). */
@@ -137,6 +140,7 @@ class FirmFormViewModel(
             latitude = latitude,
             longitude = longitude,
             workingHours = s.workingHours,
+            hours = s.hours,
         )
         _state.update { it.copy(submitting = true) }
         viewModelScope.launch {
@@ -175,6 +179,7 @@ private fun FirmFormUiState.filledFrom(firm: FirmDto) = copy(
     latitude = firm.latitude?.toString().orEmpty(),
     longitude = firm.longitude?.toString().orEmpty(),
     workingHours = firm.workingHours.orEmpty(),
+    hours = FirmHoursDraft.from(firm),
     status = firm.status,
     attachments = AttachmentsDraft(existing = firm.attachments),
 )
@@ -268,11 +273,18 @@ fun FirmFormScreen(firmId: Long?, onBack: () -> Unit, onSaved: (Long) -> Unit, o
             value = state.address,
             onChange = { v -> vm.update { copy(address = v) } },
         )
-        FormField(
-            label = stringResource(R.string.working_hours),
-            value = state.workingHours,
-            onChange = { v -> vm.update { copy(workingHours = v) } },
+        FirmHoursEditor(
+            draft = state.hours,
+            onChange = { draft -> vm.update { copy(hours = draft) } },
         )
+        // The old free-text hours: still read by older app versions, and a fallback when no hours are set.
+        if (!state.hours.enabled) {
+            FormField(
+                label = stringResource(R.string.working_hours),
+                value = state.workingHours,
+                onChange = { v -> vm.update { copy(workingHours = v) } },
+            )
+        }
         LocationPicker(
             latitude = state.latitude,
             longitude = state.longitude,

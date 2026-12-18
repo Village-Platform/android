@@ -130,6 +130,11 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
     data class ListingSold(val listingId: Long, val categoryId: Long) :
         AnalyticsEvent("listing_sold", mapOf("listing_id" to listingId, "category_id" to categoryId))
 
+    // ---- Food delivery ----
+
+    /** Where people enter food delivery from, since it left the bottom bar: is the Home card found? */
+    data class FoodOpened(val entry: FoodEntry) : AnalyticsEvent("food_opened", mapOf("entry" to entry.key))
+
     // ---- Content submitted from the app (firms and articles) ----
 
     data class ManageContent(val entity: Entity, val action: Action) :
@@ -137,6 +142,7 @@ sealed class AnalyticsEvent(val name: String, val params: Map<String, Any?> = em
 
     enum class AuthFlow(val key: String) { Login("login"), SignUp("sign_up") }
     enum class Source(val key: String) { Home("home"), Explore("explore") }
+    enum class FoodEntry(val key: String) { HomeCard("home_card"), HomeOrder("home_order"), HomeCart("home_cart"), Explore("explore") }
     enum class ContactChannel(val key: String) { Call("call"), WhatsApp("whatsapp"), Map("map") }
     enum class Entity(val key: String) { Firm("firm"), Article("article") }
     enum class Action(val key: String) { Create("create"), Update("update"), Delete("delete") }

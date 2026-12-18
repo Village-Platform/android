@@ -1,6 +1,28 @@
 package com.aghourservices.ui.food
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.DeliveryDining
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import com.aghourservices.ui.components.Badge
+import com.aghourservices.ui.components.BadgeTone
+import com.aghourservices.ui.components.arabicNumber
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +108,12 @@ fun MenuScreen(slug: String, onBack: () -> Unit, onCart: (() -> Unit)?) {
         snackbar.showSnackbar(if (notice == MenuNotice.Added) added else full)
     }
 
+    // How many of each item this restaurant's cart holds, for the «في السلة» marks on the menu.
+    val inCart = remember(cart, slug) {
+        cart?.takeIf { it.restaurantSlug == slug }?.lines.orEmpty()
+            .groupBy { it.menuItemId }.mapValues { (_, lines) -> lines.sumOf { it.quantity } }
+    }
+
     Box(Modifier.fillMaxSize().background(c.page)) {
         Column(Modifier.fillMaxSize()) {
             ScreenTitle(
@@ -107,14 +135,23 @@ fun MenuScreen(slug: String, onBack: () -> Unit, onCart: (() -> Unit)?) {
                         restaurant, menu, state.offline,
                         ordering = onCart != null,
                         canOrder = state.canOrder && onCart != null,
+                        inCart = inCart,
                         onItem = vm::onItem,
                     )
                 }
             }
-            // This restaurant's cart, one tap away.
+            // This restaurant's cart, one tap away: slides up with the first item.
             if (onCart != null) {
-                cart?.takeIf { it.restaurantSlug == slug && it.lines.isNotEmpty() }?.let {
-                    CartBar(count = it.itemCount, totalCents = it.subtotalCents, onClick = onCart)
+                val ours = cart?.takeIf { it.restaurantSlug == slug && it.lines.isNotEmpty() }
+                AnimatedVisibility(
+                    visible = ours != null,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                ) {
+                    // Keeps the last numbers while it slides away.
+                    val shown = remember { mutableStateOf(ours) }
+                    if (ours != null) shown.value = ours
+                    shown.value?.let { CartBar(count = it.itemCount, totalCents = it.subtotalCents, onClick = onCart) }
                 }
             }
         }
@@ -152,6 +189,7 @@ private fun MenuContent(
     offline: Boolean,
     ordering: Boolean,
     canOrder: Boolean,
+    inCart: Map<Long, Int>,
     onItem: (FoodItemDto) -> Unit,
 ) {
     val c = Aghour.colors
@@ -211,24 +249,40 @@ private fun MenuContent(
                     )
                 }
                 category.items.forEach { item ->
-                    item(key = "item-${category.id}-${item.id}") { MenuItemRow(item, canOrder) { onItem(item) } }
+                    item(key = "item-${category.id}-${item.id}") { MenuItemRow(item, canOrder, inCart[item.id] ?: 0) { onItem(item) } }
                 }
             }
         }
     }
 }
 
+/** The restaurant as a card: logo, name, address, and whether it takes orders and what delivery costs. */
 @Composable
 private fun RestaurantHeader(restaurant: FoodRestaurantDto) {
     val c = Aghour.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RestaurantLogo(restaurant.logoUrl, 64.dp)
-        Spacer(Modifier.width(12.dp))
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.line, shape).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RestaurantLogo(restaurant.logoUrl, 68.dp)
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            restaurant.address?.takeIf { it.isNotBlank() }?.let { Text(it, color = c.muted, fontSize = 13.sp) }
+            Text(restaurant.displayName, color = c.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            restaurant.address?.takeIf { it.isNotBlank() }?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Place, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(it, color = c.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OpenBadge(restaurant.canOrder)
-                Text(deliveryFeeText(restaurant.deliveryFeeCents), color = c.muted, fontSize = 12.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.DeliveryDining, contentDescription = null, tint = c.brand, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(deliveryFeeText(restaurant.deliveryFeeCents), color = c.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -249,40 +303,67 @@ private fun MenuNote(@StringRes text: Int) {
     )
 }
 
-/** Name, description, price ("من …" when sizes differ) and photo. Tappable only while the restaurant takes orders. */
+/**
+ * Name, description, price ("من …" when sizes differ) and photo, with a round + to add. An item
+ * already in the cart is framed in green with how many («٢ في السلة»), so a second tap is a choice,
+ * not a surprise. Tappable only while the restaurant takes orders.
+ */
 @Composable
-private fun MenuItemRow(item: FoodItemDto, canOrder: Boolean, onClick: () -> Unit) {
+private fun MenuItemRow(item: FoodItemDto, canOrder: Boolean, inCart: Int, onClick: () -> Unit) {
     val c = Aghour.colors
     val price = if (item.variants.map { it.priceCents }.distinct().size > 1) stringResource(R.string.food_from_price, egp(item.priceCents)) else egp(item.priceCents)
+    val shape = RoundedCornerShape(16.dp)
+    val photo = item.photoUrl?.takeIf { it.isNotBlank() }
+    val addLabel = stringResource(R.string.food_add_item, item.name)
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 88.dp)
+            .clip(shape)
             .background(c.surface)
-            .then(if (canOrder) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .border(if (inCart > 0) 1.5.dp else 1.dp, if (inCart > 0) c.primary else c.line, shape)
+            .then(if (canOrder) Modifier.clickable(role = Role.Button, onClickLabel = addLabel, onClick = onClick) else Modifier)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(item.name, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             if (item.description.isNotBlank()) {
-                Text(item.description, color = c.muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(item.description, color = c.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(price, color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (canOrder) Text(stringResource(R.string.food_add), color = c.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(price, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                if (inCart > 0) Badge(stringResource(R.string.food_in_cart, arabicNumber(inCart.toLong())), BadgeTone.Green)
             }
         }
-        item.photoUrl?.takeIf { it.isNotBlank() }?.let { url ->
+        if (photo != null) {
             Spacer(Modifier.width(12.dp))
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(76.dp).clip(RoundedCornerShape(12.dp)).background(c.surface2),
-            )
+            Box {
+                AsyncImage(
+                    model = photo,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(92.dp).clip(RoundedCornerShape(14.dp)).background(c.surface2),
+                )
+                if (canOrder) AddCircle(Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp))
+            }
+        } else if (canOrder) {
+            Spacer(Modifier.width(12.dp))
+            AddCircle()
         }
+    }
+}
+
+/** The round green + on a menu item (the whole row is the button; this only shows it). */
+@Composable
+private fun AddCircle(modifier: Modifier = Modifier) {
+    val c = Aghour.colors
+    Box(
+        modifier.size(34.dp).clip(CircleShape).background(c.primary).border(2.dp, c.surface, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Filled.Add, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -303,10 +384,20 @@ private fun CartBar(count: Int, totalCents: Int, onClick: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The count pops when an item is added: the feedback is where the eye goes next.
+        val bump = remember { Animatable(1f) }
+        LaunchedEffect(count) {
+            bump.snapTo(1.25f)
+            bump.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+        }
         Box(
-            Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(c.onPrimary.copy(alpha = 0.18f)),
+            Modifier
+                .graphicsLayer { scaleX = bump.value; scaleY = bump.value }
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(c.onPrimary.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center,
-        ) { Text(count.toString(), color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+        ) { Text(arabicNumber(count.toLong()), color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
         Spacer(Modifier.width(12.dp))
         Text(stringResource(R.string.food_view_cart), color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Text(egp(totalCents), color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)

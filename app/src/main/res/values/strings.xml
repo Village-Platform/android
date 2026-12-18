@@ -199,9 +199,11 @@
     <string name="map_picker_confirm">ثبّت المكان ده</string>
     <string name="map_picker_pin">الدبوس: اسحبه لحد المكان</string>
     <string name="map_attribution" translatable="false">© OpenStreetMap contributors</string>
+    <string name="map_attribution_satellite" translatable="false">© Esri, Maxar, Earthstar Geographics · © OpenStreetMap contributors</string>
     <string name="map_style_streets">شوارع</string>
     <string name="map_style_light">فاتح</string>
     <string name="map_style_dark">ليلي</string>
+    <string name="map_style_satellite">قمر صناعي</string>
     <string name="map_style_pick">شكل الخريطة</string>
 
     <!-- FCM & Notifications / Topics -->
@@ -545,8 +547,13 @@
     <string name="force_update_button">حدّث من جوجل بلاي</string>
 
     <!-- Food Delivery (DorfSys restaurants, android#73) -->
-    <string name="tab_food">توصيل أكل</string>
     <string name="food_title">توصيل أكل</string>
+    <string name="food_home_subtitle">اطلب من مطاعم البلد ويوصلك لحد البيت</string>
+    <string name="food_home_order">اطلب</string>
+    <string name="food_home_active_order">طلبك من %1$s · %2$s</string>
+    <string name="food_home_track">تابع</string>
+    <string name="food_home_cart">عندك %1$s في السلة من %2$s</string>
+    <string name="food_home_open_cart">السلة</string>
     <string name="food_subtitle">اطلب من مطاعم أجهور لحد باب البيت</string>
     <string name="food_open">مفتوح</string>
     <string name="food_closed">مقفول دلوقتي</string>
@@ -559,6 +566,18 @@
     <string name="food_ordering_soon_note">الطلب من التطبيق هيفتح قريب. لحد ما يفتح تقدر تتفرج على المنيو والأسعار.</string>
     <string name="food_from_price">من %1$s</string>
     <string name="food_add">ضيف</string>
+    <string name="food_add_item">ضيف %1$s</string>
+    <string name="food_in_cart">%1$s في السلة</string>
+    <string name="food_choose_group">اختار %1$s</string>
+    <string name="food_done">تمام</string>
+    <string name="food_unit_times">%1$s × %2$s</string>
+    <string name="food_add_more">زوّد من المنيو</string>
+    <string name="food_browse_restaurants">شوف المطاعم</string>
+    <string name="food_where_to">التوصيل لفين؟</string>
+    <string name="food_notes_title">ملاحظات للمطعم</string>
+    <string name="food_order_summary">طلبك: %1$s من %2$s</string>
+    <string name="food_confirm_order">أكّد الطلب</string>
+    <string name="food_pin_change">غيّر المكان</string>
     <string name="food_add_to_cart">ضيف للسلة · %1$s</string>
     <string name="food_added">اتضاف للسلة</string>
     <string name="food_choose_size">اختار الحجم</string>
@@ -652,4 +671,31 @@
     <string name="food_driver_distance_km">على بعد %1$s كيلو</string>
     <string name="food_driver_stale">آخر مكان من دقايق</string>
     <string name="food_driver_waiting">مستنيين مكان السواق</string>
+    <!-- Firm opening hours (FirmHour): the owner's weekly editor and the firm page's table -->
+    <string-array name="week_days">
+        <item>السبت</item>
+        <item>الأحد</item>
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+    </string-array>
+    <string name="time_am">ص</string>
+    <string name="time_pm">م</string>
+    <string name="hours_range">%1$s – %2$s</string>
+    <string name="hours_all_day">طول اليوم</string>
+    <string name="hours_closed_day">مقفول</string>
+    <string name="hours_set">حدد مواعيد الفتح والقفل</string>
+    <string name="hours_set_hint">التطبيق هيكتب «مفتوح» أو «مقفول» جنب اسم المكان لوحده حسب المواعيد دي.</string>
+    <string name="hours_24h">مفتوح ٢٤ ساعة</string>
+    <string name="hours_add_period">فترة تانية</string>
+    <string name="hours_remove_period">شيل الفترة</string>
+    <string name="hours_copy_saturday">نفس مواعيد السبت لكل الأيام</string>
+    <string name="hours_opens">بيفتح</string>
+    <string name="hours_closes">بيقفل</string>
+    <string name="hours_note">ملاحظة على المواعيد (اختياري)</string>
+    <string name="hours_note_hint">مثلاً: بالحجز المسبق</string>
+    <string name="hours_week">مواعيد الأسبوع</string>
+    <string name="hours_today">النهارده</string>
 </resources>

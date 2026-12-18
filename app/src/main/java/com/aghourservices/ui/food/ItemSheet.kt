@@ -1,5 +1,10 @@
 package com.aghourservices.ui.food
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,12 +87,26 @@ fun ItemSheet(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                item.photoUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                    AsyncImage(
+                        model = url,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)).background(c.surface2),
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(item.name, color = c.ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.asHeading())
-                    if (item.description.isNotBlank()) Text(item.description, color = c.muted, fontSize = 14.sp)
+                    if (item.description.isNotBlank()) Text(item.description, color = c.muted, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(egp(choice.variant?.priceCents ?: item.priceCents), color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 if (item.variants.isNotEmpty()) {
-                    Group(stringResource(R.string.food_choose_size), required = true, rule = stringResource(R.string.food_pick_one)) {
+                    Group(
+                        stringResource(R.string.food_choose_size),
+                        required = true,
+                        rule = stringResource(R.string.food_pick_one),
+                        done = choice.variant != null,
+                    ) {
                         item.variants.forEach { variant ->
                             ChoiceRow(
                                 label = variant.displayName,
@@ -102,7 +121,7 @@ fun ItemSheet(
                 item.optionGroups.forEach { group ->
                     val picked = choice.picked[group.id].orEmpty()
                     val rule = if (group.maxChoices <= 1) stringResource(R.string.food_pick_one) else stringResource(R.string.food_pick_up_to, group.maxChoices)
-                    Group(group.name, required = group.required, rule = rule) {
+                    Group(group.name, required = group.required, rule = rule, done = picked.isNotEmpty()) {
                         group.options.forEach { option ->
                             val selected = option.id in picked
                             val radio = group.maxChoices <= 1
@@ -130,8 +149,14 @@ fun ItemSheet(
                     max = CartStore.MAX_ITEMS,
                 )
                 Spacer(Modifier.width(12.dp))
+                // Until every required choice is made, the button says which one is missing.
+                val missing = when {
+                    item.variants.isNotEmpty() && choice.variant == null -> stringResource(R.string.food_choose_size)
+                    else -> item.optionGroups.firstOrNull { g -> g.required && choice.picked[g.id].isNullOrEmpty() }
+                        ?.let { stringResource(R.string.food_choose_group, it.name) }
+                }
                 GoldButton(
-                    text = stringResource(R.string.food_add_to_cart, egp(choice.totalCents)),
+                    text = missing ?: stringResource(R.string.food_add_to_cart, egp(choice.totalCents)),
                     onClick = onAdd,
                     enabled = choice.complete,
                     modifier = Modifier.weight(1f),
@@ -142,7 +167,7 @@ fun ItemSheet(
 }
 
 @Composable
-private fun Group(title: String, required: Boolean, rule: String, content: @Composable () -> Unit) {
+private fun Group(title: String, required: Boolean, rule: String, done: Boolean, content: @Composable () -> Unit) {
     val c = Aghour.colors
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -150,8 +175,12 @@ private fun Group(title: String, required: Boolean, rule: String, content: @Comp
                 Text(title, color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.asHeading())
                 Text(rule, color = c.muted, fontSize = 12.sp)
             }
-            if (required) Badge(stringResource(R.string.food_required), BadgeTone.Gold)
-            else Badge(stringResource(R.string.food_optional), BadgeTone.Gray)
+            // A required group turns green once it is answered, so the missing one stands out.
+            when {
+                required && done -> Badge(stringResource(R.string.food_done), BadgeTone.Green, icon = Icons.Filled.Check)
+                required -> Badge(stringResource(R.string.food_required), BadgeTone.Gold)
+                else -> Badge(stringResource(R.string.food_optional), BadgeTone.Gray)
+            }
         }
         content()
     }
@@ -167,10 +196,13 @@ private fun ChoiceRow(
     enabled: Boolean = true,
 ) {
     val c = Aghour.colors
+    val shape = RoundedCornerShape(12.dp)
     val base = Modifier
         .fillMaxWidth()
-        .heightIn(min = 48.dp)
-        .clip(RoundedCornerShape(12.dp))
+        .heightIn(min = 52.dp)
+        .clip(shape)
+        .background(if (selected) c.primary.copy(alpha = 0.08f) else c.surface)
+        .border(if (selected) 1.5.dp else 1.dp, if (selected) c.primary else c.line, shape)
     val interactive = if (radio) {
         base.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
     } else {
@@ -193,8 +225,8 @@ private fun ChoiceRow(
             )
         }
         Spacer(Modifier.width(10.dp))
-        Text(label, color = if (enabled) c.ink else c.muted, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        if (price != null) Text(price, color = c.muted, fontSize = 14.sp)
+        Text(label, color = if (enabled) c.ink else c.muted, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else null, modifier = Modifier.weight(1f))
+        if (price != null) Text(price, color = if (selected) c.ink else c.muted, fontSize = 14.sp, modifier = Modifier.padding(end = 10.dp))
     }
 }
 

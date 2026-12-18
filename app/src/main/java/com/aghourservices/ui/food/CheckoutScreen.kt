@@ -1,5 +1,15 @@
 package com.aghourservices.ui.food
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.aghourservices.ui.components.MapPreview
+import com.aghourservices.ui.components.arabicNumber
+import com.aghourservices.ui.components.asHeading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -96,20 +106,8 @@ fun CheckoutScreen(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            state.user?.let { user ->
-                SurfaceCard(padding = 14.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(stringResource(R.string.food_your_details), color = c.muted, fontSize = 13.sp)
-                            Text(user.name, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Text(user.phone, color = c.ink, fontSize = 14.sp, style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr))
-                        }
-                        TextButton(onClick = onEditProfile) { Text(stringResource(R.string.food_edit_profile), color = c.brand) }
-                    }
-                    Text(stringResource(R.string.food_details_note), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-
+            // Where it goes first: the only thing the user must write.
+            CheckoutSection(Icons.Outlined.LocationOn, stringResource(R.string.food_where_to))
             FormField(
                 label = stringResource(R.string.food_address),
                 value = state.address,
@@ -128,6 +126,21 @@ fun CheckoutScreen(
                 onClear = vm::clearPin,
             )
 
+            if (state.user != null) CheckoutSection(Icons.Outlined.Person, stringResource(R.string.food_your_details))
+            state.user?.let { user ->
+                SurfaceCard(padding = 14.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(user.name, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(user.phone, color = c.ink, fontSize = 14.sp, style = androidx.compose.ui.text.TextStyle(textDirection = TextDirection.Ltr))
+                        }
+                        TextButton(onClick = onEditProfile) { Text(stringResource(R.string.food_edit_profile), color = c.brand) }
+                    }
+                    Text(stringResource(R.string.food_details_note), color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+
+            CheckoutSection(Icons.Outlined.EditNote, stringResource(R.string.food_notes_title))
             FormField(
                 label = stringResource(R.string.food_notes),
                 value = state.notes,
@@ -137,12 +150,21 @@ fun CheckoutScreen(
                 multiline = true,
             )
 
-            Text(stringResource(R.string.food_order_items), color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            CheckoutSection(
+                Icons.AutoMirrored.Outlined.ReceiptLong,
+                stringResource(R.string.food_order_summary, arabicNumber(cart.itemCount.toLong()), cart.restaurantName),
+            )
             SurfaceCard(padding = 14.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     cart.lines.forEach { line ->
                         Row(Modifier.fillMaxWidth()) {
-                            Text("${line.quantity}×", color = c.muted, fontSize = 14.sp, modifier = Modifier.width(32.dp))
+                            Text(
+                                "${arabicNumber(line.quantity.toLong())}×",
+                                color = c.brand,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.width(32.dp),
+                            )
                             Column(Modifier.weight(1f)) {
                                 Text(line.name, color = c.ink, fontSize = 14.sp)
                                 val details = listOfNotNull(line.variantName) + line.optionNames
@@ -162,13 +184,32 @@ fun CheckoutScreen(
         ) {
             ErrorBanner(state.error?.let { message -> listOfNotNull(message, retryAfterText(state.retryAfterSeconds)).joinToString(" ") })
             if (state.locked) Text(stringResource(R.string.food_locked_note), color = c.muted, fontSize = 12.sp)
-            GoldButton(
-                text = if (state.locked) stringResource(R.string.food_retry_order) else stringResource(R.string.food_place_order, egp(cart.totalCents)),
-                onClick = vm::placeOrder,
-                loading = state.placing,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.padding(end = 14.dp)) {
+                    Text(stringResource(R.string.food_total), color = c.muted, fontSize = 12.sp)
+                    Text(egp(cart.totalCents), color = c.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                GoldButton(
+                    text = stringResource(if (state.locked) R.string.food_retry_order else R.string.food_confirm_order),
+                    onClick = vm::placeOrder,
+                    loading = state.placing,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
+    }
+}
+
+/** A checkout part's title: an icon in a soft green circle, then the words. */
+@Composable
+private fun CheckoutSection(icon: ImageVector, title: String) {
+    val c = Aghour.colors
+    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(c.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = c.brand, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(title, color = c.ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.asHeading())
     }
 }
 
@@ -206,6 +247,20 @@ private fun DeliveryPin(lat: Double?, lng: Double?, enabled: Boolean, onPin: (Do
             if (hasPin && enabled) TextButton(onClick = onClear) { Text(stringResource(R.string.food_pin_remove), color = c.bad) }
         }
         Spacer(Modifier.size(10.dp))
+        // Once set, the pin is shown on a small map: a tap moves it.
+        if (hasPin) {
+            MapPreview(
+                latitude = lat!!,
+                longitude = lng!!,
+                title = stringResource(R.string.food_pin_set),
+                onOpen = { if (enabled) picking = true },
+                height = 130.dp,
+                actionLabel = stringResource(R.string.food_pin_change),
+                actionIcon = Icons.Outlined.Map,
+                showStyleButton = false,
+            )
+            Spacer(Modifier.size(10.dp))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = location.request, enabled = enabled && !location.fetching, modifier = Modifier.weight(1f)) {
                 if (location.fetching) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = c.brand)

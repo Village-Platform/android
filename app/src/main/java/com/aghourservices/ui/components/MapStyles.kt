@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.SatelliteAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import org.maplibre.android.maps.Style
 import java.io.File
@@ -30,13 +32,15 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The looks a map can take, all OpenStreetMap data drawn from OpenFreeMap styles (free, no key).
- * Credit "© OpenStreetMap contributors" ([R.string.map_attribution]) wherever a map shows.
+ * The looks a map can take. Streets, Light and Dark are OpenStreetMap data drawn from OpenFreeMap
+ * styles (free, no key). Satellite is Esri World Imagery (public tile service, no key) under the
+ * Streets style's Arabic place and road names. Credit [attribution] wherever a map shows.
  */
-enum class MapStyle(@StringRes val label: Int, val icon: ImageVector) {
+enum class MapStyle(@StringRes val label: Int, val icon: ImageVector, @StringRes val attribution: Int = R.string.map_attribution) {
     Streets(R.string.map_style_streets, Icons.Outlined.Map),
     Light(R.string.map_style_light, Icons.Outlined.LightMode),
     Dark(R.string.map_style_dark, Icons.Outlined.DarkMode),
+    Satellite(R.string.map_style_satellite, Icons.Outlined.SatelliteAlt, R.string.map_attribution_satellite),
 }
 
 /**
@@ -47,7 +51,8 @@ enum class MapStyle(@StringRes val label: Int, val icon: ImageVector) {
 internal fun mapStyleUrl(style: MapStyle, stylesUrl: String = BuildConfig.MAP_STYLES_URL): String {
     val base = stylesUrl.trimEnd('/')
     return when (style) {
-        MapStyle.Streets -> "$base/liberty"
+        // Satellite takes its labels from the Streets style ([withSatelliteImagery]).
+        MapStyle.Streets, MapStyle.Satellite -> "$base/liberty"
         MapStyle.Light -> "$base/positron"
         MapStyle.Dark -> "$base/dark"
     }
@@ -100,6 +105,50 @@ internal fun withArabicLabels(styleJson: String, brightText: Boolean = false): S
     return JsonObject(root + ("layers" to relabelled)).toString()
 }
 
+/** Esri World Imagery: public tiles, no key; credited in [R.string.map_attribution_satellite]. */
+internal const val SATELLITE_TILES =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+
+private const val SATELLITE_SOURCE = "satellite"
+
+private val SatelliteSource = buildJsonObject {
+    put("type", JsonPrimitive("raster"))
+    put("tiles", buildJsonArray { add(JsonPrimitive(SATELLITE_TILES)) })
+    put("tileSize", JsonPrimitive(256))
+    put("maxzoom", JsonPrimitive(19)) // deeper zooms stretch the last level
+}
+
+private val SatelliteLayer = buildJsonObject {
+    put("id", JsonPrimitive(SATELLITE_SOURCE))
+    put("type", JsonPrimitive("raster"))
+    put("source", JsonPrimitive(SATELLITE_SOURCE))
+}
+
+/** Imagery alone, for when the labels style can't be fetched (offline with nothing cached). */
+internal val SatelliteOnlyStyle: String = buildJsonObject {
+    put("version", JsonPrimitive(8))
+    put("sources", buildJsonObject { put(SATELLITE_SOURCE, SatelliteSource) })
+    put("layers", buildJsonArray { add(SatelliteLayer) })
+}.toString()
+
+/**
+ * Hybrid satellite: the imagery as the bottom layer and, of [styleJson] (an already relabelled
+ * OpenFreeMap style), only its labels (symbol layers), so place and road names stay in Arabic.
+ * Everything drawn as fills and lines is dropped: it would hide the imagery. Text that isn't a
+ * style comes back as the imagery alone.
+ */
+internal fun withSatelliteImagery(styleJson: String): String {
+    val root = runCatching { Json.parseToJsonElement(styleJson).jsonObject }.getOrNull() ?: return SatelliteOnlyStyle
+    val layers = root["layers"] as? JsonArray ?: return SatelliteOnlyStyle
+    val sources = (root["sources"] as? JsonObject).orEmpty()
+    val labels = layers.filter { ((it as? JsonObject)?.get("type") as? JsonPrimitive)?.content == "symbol" }
+    return JsonObject(
+        root +
+            ("sources" to JsonObject(sources + (SATELLITE_SOURCE to SatelliteSource))) +
+            ("layers" to JsonArray(listOf(SatelliteLayer) + labels)),
+    ).toString()
+}
+
 /**
  * Loads a style for MapLibre. OpenFreeMap styles are fetched once, relabelled in Arabic, and kept
  * in memory and on disk, so the map still opens offline (MapLibre caches the tiles themselves).
@@ -112,11 +161,17 @@ internal object MapStyleLoader {
         val url = mapStyleUrl(style)
         val json = memory[style] ?: withContext(Dispatchers.IO) {
             val file = File(context.cacheDir, "map-style-${style.name.lowercase()}.json")
-            val fresh = runCatching { download(url) }.getOrNull()?.let { withArabicLabels(it, brightText = style == MapStyle.Dark) }
+            val fresh = runCatching { download(url) }.getOrNull()
+                ?.let { withArabicLabels(it, brightText = style == MapStyle.Dark || style == MapStyle.Satellite) }
+                ?.let { if (style == MapStyle.Satellite) withSatelliteImagery(it) else it }
             if (fresh != null) runCatching { file.writeText(fresh) }
             fresh ?: runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
         }?.also { memory[style] = it }
-        return if (json != null) Style.Builder().fromJson(json) else Style.Builder().fromUri(url)
+        return when {
+            json != null -> Style.Builder().fromJson(json)
+            style == MapStyle.Satellite -> Style.Builder().fromJson(SatelliteOnlyStyle)
+            else -> Style.Builder().fromUri(url)
+        }
     }
 
     private fun download(url: String): String {

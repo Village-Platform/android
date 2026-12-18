@@ -38,10 +38,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
@@ -122,7 +118,6 @@ private fun MapPickerContent(
     val mapView = rememberMapView()
     val context = LocalContext.current
     val styleChoice = rememberMapStyleChoice()
-    var stylesOpen by remember { mutableStateOf(false) }
 
     DisposableEffect(mapView) {
         mapView.getMapAsync { m ->
@@ -202,25 +197,7 @@ private fun MapPickerContent(
                         )
                     },
             )
-            Box(Modifier.align(Alignment.TopStart).padding(12.dp)) {
-                SmallFloatingActionButton(onClick = { stylesOpen = true }, containerColor = c.surface) {
-                    Icon(Icons.Outlined.Layers, contentDescription = stringResource(R.string.map_style_pick), tint = c.brand)
-                }
-                DropdownMenu(expanded = stylesOpen, onDismissRequest = { stylesOpen = false }, containerColor = c.surface) {
-                    MapStyle.entries.forEach { style ->
-                        val selected = style == styleChoice.style
-                        DropdownMenuItem(
-                            text = { Text(stringResource(style.label), color = c.ink, fontWeight = if (selected) FontWeight.Bold else null) },
-                            leadingIcon = { Icon(style.icon, contentDescription = null, tint = if (selected) c.brand else c.muted) },
-                            trailingIcon = if (selected) ({ Icon(Icons.Filled.Check, contentDescription = null, tint = c.brand) }) else null,
-                            onClick = {
-                                stylesOpen = false
-                                styleChoice.choose(style)
-                            },
-                        )
-                    }
-                }
-            }
+            MapStyleButton(Modifier.align(Alignment.TopStart).padding(12.dp))
             SmallFloatingActionButton(
                 onClick = here.request,
                 containerColor = c.surface,

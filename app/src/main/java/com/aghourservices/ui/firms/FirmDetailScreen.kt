@@ -1,5 +1,8 @@
 package com.aghourservices.ui.firms
 
+import com.aghourservices.data.repository.FirmHoursDraft
+import com.aghourservices.ui.components.FirmWeekHours
+import com.aghourservices.ui.components.FirmStatusLine
 import com.aghourservices.ui.components.FirmVerifiedBadge
 import com.aghourservices.ui.components.firmShareText
 import com.aghourservices.ui.components.shareSignature
@@ -351,7 +354,11 @@ private fun FirmDetailContent(
                             Text(firm.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = c.ink, modifier = Modifier.weight(1f, fill = false).asHeading())
                             if (firm.verified) FirmVerifiedBadge(size = 22.dp)
                         }
-                        Badge(firm.category.name, BadgeTone.Gray)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Badge(firm.category.name, BadgeTone.Gray)
+                            // «مفتوح · يقفل ١٢ بالليل» from the owner's hours (the server decides).
+                            FirmStatusLine(firm)
+                        }
                     }
 
                     val phone = firm.phone?.takeIf { it.isNotBlank() }
@@ -408,8 +415,16 @@ private fun FirmDetailContent(
                             first = false
                         }
                         if (!first) HorizontalDivider(color = c.line)
-                        val hours = firm.workingHours?.takeIf { it.isNotBlank() }
+                        // Structured hours (FirmHour) first: the week, today highlighted. Otherwise the
+                        // old free-text hours.
+                        val structured = firm.is24h || firm.hours.isNotEmpty()
+                        val hours = firm.statusText?.takeIf { structured && it.isNotBlank() }
+                            ?: firm.workingHours?.takeIf { it.isNotBlank() }
                         InfoItem(Icons.Outlined.Schedule, stringResource(R.string.working_hours), hours ?: stringResource(R.string.no_working_hours), muted = hours == null)
+                        if (!firm.is24h && firm.hours.isNotEmpty()) {
+                            val week = remember(firm.hours) { FirmHoursDraft.weekFrom(firm.hours) }
+                            FirmWeekHours(week, Modifier.padding(start = 48.dp, end = 14.dp, bottom = 12.dp))
+                        }
                         phone?.let {
                             HorizontalDivider(color = c.line)
                             InfoItem(Icons.Outlined.PhoneAndroid, stringResource(R.string.phone), "\u2066$it\u2069", onCopy = { copy(it) })

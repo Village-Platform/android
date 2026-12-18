@@ -141,6 +141,12 @@ data class FirmDto(
     @SerialName("is_open_now") val isOpenNow: Boolean? = null,
     /** Ready to show, Egyptian Arabic: "مفتوح · يقفل ١٢ بالليل", "مقفول · يفتح ١٠ الصبح", or the firm's note. */
     @SerialName("status_text") val statusText: String? = null,
+    /** Open around the clock (the owner said so); `hours` is then usually empty. */
+    @SerialName("is_24h") val is24h: Boolean = false,
+    /** The owner's note ("بالحجز المسبق"); the server shows it as [statusText] when set. */
+    @SerialName("hours_note") val hoursNote: String? = null,
+    /** The weekly opening periods (FirmHour), Saturday first; empty when the firm set none or on older APIs. */
+    val hours: List<FirmHourDto> = emptyList(),
     @SerialName("is_featured") val isFeatured: Boolean = false,
     /** The green verified badge, granted by super admins; false on older API versions. */
     val verified: Boolean = false,
@@ -154,6 +160,18 @@ data class FirmDto(
     /** Rejected in review (Firm#rejected? on the server), as opposed to suspended later. */
     val isRejected: Boolean get() = status == "suspended" && !rejectionReason.isNullOrBlank()
 }
+
+/**
+ * One opening period of a firm on one day: [dayOfWeek] 0 Saturday … 6 Friday, times "HH:MM" (24 h).
+ * A closing time not after the opening one runs past midnight. [isClosed] marks a day off.
+ */
+@Serializable
+data class FirmHourDto(
+    @SerialName("day_of_week") val dayOfWeek: Int,
+    @SerialName("is_closed") val isClosed: Boolean = false,
+    @SerialName("opens_at") val opensAt: String? = null,
+    @SerialName("closes_at") val closesAt: String? = null,
+)
 
 /** An image of a firm or an article. [url] is relative to the API host (resolve with [apiAssetUrl]). */
 @Serializable

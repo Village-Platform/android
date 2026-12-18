@@ -52,6 +52,8 @@ fun MapPreview(
     height: Dp = 170.dp,
     actionLabel: String = stringResource(R.string.open_in_maps),
     actionIcon: ImageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+    /** The layers button (streets / satellite …) in the corner; its pick applies to every map. */
+    showStyleButton: Boolean = true,
 ) {
     val c = Aghour.colors
     val shape = RoundedCornerShape(18.dp)
@@ -89,15 +91,16 @@ fun MapPreview(
             Spacer(Modifier.width(5.dp))
             Text(actionLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = c.ink)
         }
-        MapAttribution(Modifier.align(Alignment.TopEnd))
+        MapAttribution(style, Modifier.align(Alignment.TopEnd))
+        if (showStyleButton) MapStyleButton(Modifier.align(Alignment.BottomEnd).padding(8.dp))
     }
 }
 
-/** The map's credits (OpenStreetMap's ODbL licence): required wherever it shows. */
+/** The map's credits (OpenStreetMap's ODbL licence, and Esri's for the imagery): required wherever it shows. */
 @Composable
-internal fun MapAttribution(modifier: Modifier = Modifier) {
+internal fun MapAttribution(style: MapStyle, modifier: Modifier = Modifier) {
     Text(
-        stringResource(R.string.map_attribution),
+        stringResource(style.attribution),
         fontSize = 9.sp,
         color = Color(0xFF333333),
         modifier = modifier
