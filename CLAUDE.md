@@ -87,8 +87,11 @@ answer in DataStore. Features **fail closed**: a fresh install with no network, 
 does not send, means off. `plansEnabled` is `null` while loading — hide entry points, but only close
 an open screen on `false`. The flag is read once in `AppNavigation`, which passes `null` callbacks
 (`onPlans`, `onPayments`, `onAddFirm`) to screens; screens never read flags themselves.
-The Food Delivery tab needs `dorfsys_api_url` and `food_browsing` or `food_ordering`
-(`AppConfigDto.foodTabOn`); turning it off while a food screen is open sends the user Home.
+Food Delivery is not a tab: it is the card at the top of Home (with a strip for the order on its
+way or the cart) and a tile after «الكل» in Explore, so the bottom bar never changes shape. Both
+need `dorfsys_api_url` and `food_browsing` or `food_ordering` (`AppConfigDto.foodTabOn`); turning
+it off while a food screen is open sends the user Home. `AnalyticsEvent.FoodOpened` records which
+entry point was used.
 Ordering (cart, checkout, my orders) needs `food_ordering` (`foodOrderingOn`): without it the food
 screens get a `null` `onCart` and are read-only, and an open ordering screen goes back to the tab.
 Old app versions read `food_ordering` alone as "tab and ordering", so it must keep meaning "may order".
@@ -139,9 +142,10 @@ ViewModel.
   (`OsmMap.kt`): `MapPreview` for a still map, `MapPickerDialog` (drag the map or the pin) whenever the
   user chooses a location — `LocationPicker` in the firm form, the delivery pin at checkout. Looks come
   from `MapStyle` (`MapStyles.kt`): Streets / Light / Dark, all OpenStreetMap from OpenFreeMap (no key,
-  labels rewritten to Arabic, server set by `AGHOUR_MAP_STYLES_URL`). No ArcGIS or other keyed map
-  service. The user's pick is saved in `SettingsStore` and shared by every map. Keep the OSM
-  attribution visible.
+  labels rewritten to Arabic, server set by `AGHOUR_MAP_STYLES_URL`), and Satellite: Esri World
+  Imagery's public tiles (no key) under the Streets style's Arabic labels. No ArcGIS styles service
+  or other keyed map service. The user's pick (`MapStyleButton`) is saved in `SettingsStore` and
+  shared by every map. Keep the style's attribution visible (`MapStyle.attribution`).
 - Lists that page follow the Explore pattern: `canLoadMore` on the state, `loadMore()` on the VM,
   triggered from the scroll position.
 

@@ -37,6 +37,8 @@ data class FirmInput(
     val latitude: Double?,
     val longitude: Double?,
     val workingHours: String,
+    /** The weekly hours; sends only what changed (see [FirmHoursDraft.writeTo]). */
+    val hours: FirmHoursDraft = FirmHoursDraft(),
 )
 
 /** [publishedAt] null = not sent: the server keeps the article's date (or sets it on approval). */
@@ -117,6 +119,7 @@ private fun FirmInput.toBody(): JsonObject = buildJsonObject {
             put("latitude", latitude)
             put("longitude", longitude)
             put("working_hours", workingHours.trim().ifEmpty { null })
+            hours.writeTo(this)
         },
     )
 }

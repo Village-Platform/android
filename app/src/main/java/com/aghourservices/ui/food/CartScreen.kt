@@ -1,5 +1,20 @@
 package com.aghourservices.ui.food
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.aghourservices.ui.components.arabicNumber
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +52,6 @@ import com.aghourservices.data.food.CartStore
 import com.aghourservices.ui.components.ErrorBanner
 import com.aghourservices.ui.components.GhostButton
 import com.aghourservices.ui.components.GoldButton
-import com.aghourservices.ui.components.MessageBox
 import com.aghourservices.ui.components.ScreenTitle
 import com.aghourservices.ui.components.SurfaceCard
 import com.aghourservices.ui.components.appContainer
@@ -65,14 +79,15 @@ fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit, onCheckout: (
             subtitle = cart?.let { stringResource(R.string.food_cart_from, it.restaurantName) },
             onBack = onBack,
             actions = {
-                if (cart != null) TextButton(onClick = { confirmClear = true }) {
-                    Text(stringResource(R.string.food_clear_cart), color = c.bad)
+                // Quiet: emptying the cart is rare, and it asks first.
+                if (cart != null) IconButton(onClick = { confirmClear = true }) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.food_clear_cart), tint = c.muted)
                 }
             },
         )
         val current = cart
         if (current == null || current.lines.isEmpty()) {
-            MessageBox(stringResource(R.string.food_cart_empty))
+            EmptyCart(onBrowse = { if (current != null) onMenu(current.restaurantSlug) else onBack() })
             return@Column
         }
         LazyColumn(
@@ -85,22 +100,31 @@ fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit, onCheckout: (
             }
             items(current.lines, key = { it.key }) { line ->
                 CartLineRow(
-                    line,
+                    line = line,
                     onQuantity = { vm.setQuantity(line.key, it) },
                     maxQuantity = CartStore.MAX_ITEMS - (current.itemCount - line.quantity),
                     unavailable = line.menuItemId in flagged,
+                    modifier = Modifier.animateItem(),
                 )
             }
+            item(key = "menu") { AddMoreRow(onClick = { onMenu(current.restaurantSlug) }) }
             item(key = "totals") { Totals(current) }
-            item(key = "menu") { GhostButton(stringResource(R.string.food_back_to_menu), onClick = { onMenu(current.restaurantSlug) }) }
         }
-        Column(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(16.dp)) {
+        // The total stays in sight next to the button, whatever the scroll.
+        Row(
+            Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.padding(end = 14.dp)) {
+                Text(stringResource(R.string.food_total), color = c.muted, fontSize = 12.sp)
+                Text(egp(current.totalCents), color = c.ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            }
             GoldButton(
                 text = stringResource(if (user == null) R.string.food_sign_in_to_order else R.string.food_go_to_checkout),
                 onClick = onCheckout,
                 // Refused items go first: DorfSys would refuse the order again.
                 enabled = current.lines.none { it.menuItemId in flagged },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -120,21 +144,68 @@ fun CartScreen(onBack: () -> Unit, onMenu: (slug: String) -> Unit, onCheckout: (
 }
 
 @Composable
-private fun CartLineRow(line: CartLine, onQuantity: (Int) -> Unit, maxQuantity: Int, unavailable: Boolean) {
+private fun CartLineRow(line: CartLine, onQuantity: (Int) -> Unit, maxQuantity: Int, unavailable: Boolean, modifier: Modifier = Modifier) {
     val c = Aghour.colors
-    SurfaceCard(padding = 12.dp) {
+    SurfaceCard(modifier, padding = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(line.name, color = c.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 val details = listOfNotNull(line.variantName) + line.optionNames
                 if (details.isNotEmpty()) Text(details.joinToString("، "), color = c.muted, fontSize = 13.sp)
-                Text(egp(line.totalCents), color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(egp(line.totalCents), color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    // "٥٠ ج.م × ٢": how the line's total is made, once there is more than one.
+                    if (line.quantity > 1) {
+                        Text(
+                            stringResource(R.string.food_unit_times, egp(line.unitPriceCents), arabicNumber(line.quantity.toLong())),
+                            color = c.muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
                 if (unavailable) Text(stringResource(R.string.food_line_unavailable), color = c.bad, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(8.dp))
             // Down to 0 here: the last one removes the line.
             QuantityStepper(quantity = line.quantity, onChange = onQuantity, max = maxQuantity, min = 0)
         }
+    }
+}
+
+/** «زوّد من المنيو»: back to this restaurant's menu, right under the items. */
+@Composable
+private fun AddMoreRow(onClick: () -> Unit) {
+    val c = Aghour.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(c.primary.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = c.brand, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.food_add_more), color = c.brand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** An empty cart: a picture, one line, and the way back to the restaurants (or the menu). */
+@Composable
+private fun EmptyCart(onBrowse: () -> Unit) {
+    val c = Aghour.colors
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(88.dp).clip(CircleShape).background(c.surface2), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ShoppingCart, contentDescription = null, tint = c.muted, modifier = Modifier.size(40.dp))
+        }
+        Text(stringResource(R.string.food_cart_empty), color = c.ink, fontSize = 15.sp, textAlign = TextAlign.Center)
+        GhostButton(stringResource(R.string.food_browse_restaurants), onClick = onBrowse)
     }
 }
 

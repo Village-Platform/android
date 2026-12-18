@@ -13,8 +13,8 @@ import org.junit.Test
 class MapStylesTest {
 
     @Test
-    fun everyStyleIsOpenStreetMapWithoutAKey() {
-        assertEquals(listOf(MapStyle.Streets, MapStyle.Light, MapStyle.Dark), MapStyle.entries)
+    fun everyStyleNeedsNoKey() {
+        assertEquals(listOf(MapStyle.Streets, MapStyle.Light, MapStyle.Dark, MapStyle.Satellite), MapStyle.entries)
     }
 
     @Test
@@ -22,6 +22,8 @@ class MapStylesTest {
         assertEquals("https://tiles.openfreemap.org/styles/liberty", mapStyleUrl(MapStyle.Streets))
         assertEquals("https://tiles.openfreemap.org/styles/positron", mapStyleUrl(MapStyle.Light))
         assertEquals("https://tiles.openfreemap.org/styles/dark", mapStyleUrl(MapStyle.Dark))
+        // Satellite borrows the Streets style's labels.
+        assertEquals("https://tiles.openfreemap.org/styles/liberty", mapStyleUrl(MapStyle.Satellite))
     }
 
     @Test
@@ -36,7 +38,7 @@ class MapStylesTest {
         assertEquals(MapStyle.Dark, resolveMapStyle(null, darkTheme = true))
         assertEquals(MapStyle.Streets, resolveMapStyle(null, darkTheme = false))
         // Satellite / Hybrid were ArcGIS modes and are gone.
-        assertEquals(MapStyle.Streets, resolveMapStyle("Satellite", darkTheme = false))
+        assertEquals(MapStyle.Satellite, resolveMapStyle("Satellite", darkTheme = false))
         assertEquals(MapStyle.Dark, resolveMapStyle("Hybrid", darkTheme = true))
         assertEquals(MapStyle.Streets, resolveMapStyle("NoSuchStyle", darkTheme = false))
     }
@@ -87,5 +89,22 @@ class MapStylesTest {
     @Test
     fun aStyleThatIsNotJsonIsReturnedUnchanged() {
         assertEquals("not json", withArabicLabels("not json"))
+    }
+
+    @Test
+    fun satelliteKeepsOnlyTheLabelsOverTheImagery() {
+        val out = Json.parseToJsonElement(withSatelliteImagery(withArabicLabels(style, brightText = true))).jsonObject
+        val layers = out["layers"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("satellite", layers.first()["id"]!!.jsonPrimitive.content)
+        assertEquals("raster", layers.first()["type"]!!.jsonPrimitive.content)
+        // Fills and lines would hide the imagery; every label stays, in Arabic.
+        assertEquals(listOf("raster", "symbol"), layers.map { it["type"]!!.jsonPrimitive.content }.distinct())
+        assertEquals(SATELLITE_TILES, out["sources"]!!.jsonObject["satellite"]!!.jsonObject["tiles"]!!.jsonArray.first().jsonPrimitive.content)
+        assertEquals("#e8e8e8", layer(out.toString(), "label_city")["paint"]!!.jsonObject["text-color"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun satelliteWithoutALabelsStyleIsTheImageryAlone() {
+        assertEquals(SatelliteOnlyStyle, withSatelliteImagery("not json"))
     }
 }

@@ -20,10 +20,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -62,7 +64,7 @@ import com.aghourservices.ui.theme.Aghour
 /** The Food Delivery tab: the DorfSys restaurants listed in Aghour, open ones first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FoodScreen(onRestaurant: (FoodRestaurantDto) -> Unit, onCart: (() -> Unit)?) {
+fun FoodScreen(onRestaurant: (FoodRestaurantDto) -> Unit, onCart: (() -> Unit)?, onBack: () -> Unit) {
     val container = appContainer()
     val vm: FoodViewModel = viewModel { FoodViewModel(container.food) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -72,9 +74,13 @@ fun FoodScreen(onRestaurant: (FoodRestaurantDto) -> Unit, onCart: (() -> Unit)?)
 
     Column(Modifier.fillMaxSize().background(c.page)) {
         Row(
-            Modifier.statusBarsPadding().padding(start = 16.dp, end = 12.dp, top = 20.dp, bottom = 10.dp),
+            Modifier.statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Opened from Home or Explore (no longer a tab): a way back.
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back), tint = c.ink)
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(R.string.food_title),

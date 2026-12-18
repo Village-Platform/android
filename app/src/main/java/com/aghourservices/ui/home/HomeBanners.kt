@@ -89,26 +89,36 @@ private const val SLIDE_MS = 5_000L
  * only, muted, by itself on Wi-Fi and after a tap on the play button on mobile data. A page whose
  * video is playing moves on when the clip ends rather than after [SLIDE_MS]. The banner's
  * description, when it has one, is written over the bottom of it.
+ *
+ * [leading] is an app-made page shown first, before the dashboard's banners (food delivery's slide).
+ * It is drawn in the same frame (size, corners) and slides with them.
  */
 @Composable
-fun HomeBannerCarousel(banners: List<HomeBannerDto>, onOpen: (BannerTarget) -> Unit, modifier: Modifier = Modifier) {
-    if (banners.isEmpty()) return
+fun HomeBannerCarousel(
+    banners: List<HomeBannerDto>,
+    onOpen: (BannerTarget) -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val offset = if (leading != null) 1 else 0
+    val count = banners.size + offset
+    if (count == 0) return
     val c = Aghour.colors
     val context = LocalContext.current
-    val pager = rememberPagerState { banners.size }
+    val pager = rememberPagerState { count }
     val scope = rememberCoroutineScope()
     // Banners whose video the user started by hand (on mobile data). Kept while Home is alive.
     var playRequested by rememberSaveable { mutableStateOf(setOf<Long>()) }
     val autoplay = remember(banners) { banners.associate { it.id to context.mayAutoplayVideo(it.videoUrl) } }
     fun playsVideo(banner: HomeBannerDto) = !banner.videoUrl.isNullOrBlank() && (autoplay[banner.id] == true || banner.id in playRequested)
     fun next() {
-        if (banners.size > 1) scope.launch { pager.animateScrollToPage((pager.settledPage + 1) % banners.size) }
+        if (count > 1) scope.launch { pager.animateScrollToPage((pager.settledPage + 1) % count) }
     }
 
-    val current = banners.getOrNull(pager.settledPage)
-    if (banners.size > 1 && current != null && !playsVideo(current)) {
+    val current = banners.getOrNull(pager.settledPage - offset)
+    if (count > 1 && (current == null || !playsVideo(current))) {
         // Restarts after a swipe, so a banner the user just moved to gets its full time.
-        LaunchedEffect(pager.settledPage, banners.size) {
+        LaunchedEffect(pager.settledPage, count) {
             delay(SLIDE_MS)
             next()
         }
@@ -120,7 +130,11 @@ fun HomeBannerCarousel(banners: List<HomeBannerDto>, onOpen: (BannerTarget) -> U
             pageSpacing = 10.dp,
             modifier = Modifier.fillMaxWidth(),
         ) { page ->
-            val banner = banners[page]
+            if (leading != null && page == 0) {
+                Box(Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(16.dp))) { leading() }
+                return@HorizontalPager
+            }
+            val banner = banners[page - offset]
             val target = bannerTarget(banner.destination)
             val video = apiAssetUrl(banner.videoUrl)
             val description = bannerDescription(banner.description)
@@ -136,7 +150,7 @@ fun HomeBannerCarousel(banners: List<HomeBannerDto>, onOpen: (BannerTarget) -> U
                     PhotoOrMark(apiAssetUrl(banner.imageUrl), Modifier.fillMaxSize(), markFraction = 0.3f)
                 }
                 if (video != null && page == pager.settledPage && playsVideo(banner)) {
-                    BannerVideo(url = video, loop = banners.size == 1, onEnded = ::next, modifier = Modifier.fillMaxSize(), poster = poster)
+                    BannerVideo(url = video, loop = count == 1, onEnded = ::next, modifier = Modifier.fillMaxSize(), poster = poster)
                 } else {
                     poster()
                 }
@@ -173,9 +187,9 @@ fun HomeBannerCarousel(banners: List<HomeBannerDto>, onOpen: (BannerTarget) -> U
                 }
             }
         }
-        if (banners.size > 1) {
+        if (count > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                repeat(banners.size) { index ->
+                repeat(count) { index ->
                     val selected = index == pager.currentPage
                     Box(
                         Modifier

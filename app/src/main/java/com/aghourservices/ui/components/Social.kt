@@ -1,6 +1,8 @@
 package com.aghourservices.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,9 +127,27 @@ private val FavoriteRed = Color(0xFFE0455A)
 
 // ---------------------------------------------------------------- firms
 
-/** «إعلان»: a firm the server put first in its category because it has an active ad. */
+/**
+ * «إعلان»: a firm the server put first in its category because it has an active ad. A filled gold
+ * label with a star, so a paid place reads as special at a glance (the card itself turns gold too).
+ */
 @Composable
-fun AdBadge(modifier: Modifier = Modifier) = Badge(stringResource(R.string.ad_tag), BadgeTone.Gold, modifier)
+fun AdBadge(modifier: Modifier = Modifier) {
+    val c = Aghour.colors
+    Row(
+        modifier
+            .background(Brush.horizontalGradient(listOf(c.gold, AdGoldLight)), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Star, contentDescription = null, tint = c.onGold, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(3.dp))
+        Text(stringResource(R.string.ad_tag), color = c.onGold, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** The light end of the ad's gold: the label's sheen and the card's border. */
+private val AdGoldLight = Color(0xFFE9C46A)
 
 /**
  * Explore result: first photo (or the mark) with a photo count, name, category, address or hours,
@@ -149,16 +169,28 @@ fun FirmCard(
     val phone = firm.phone?.takeIf { it.isNotBlank() }
     val whatsapp = firm.whatsapp?.takeIf { it.isNotBlank() } ?: phone
     val hasCoords = firm.latitude != null && firm.longitude != null
+    // An ad: a soft gold wash fading into the surface, framed in gold.
+    val ad = firm.advertised
     Row(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(c.surface)
-            .border(1.dp, c.line, shape)
+            .then(
+                if (ad) Modifier
+                    .background(Brush.verticalGradient(listOf(c.highlight, c.surface)))
+                    .border(1.5.dp, Brush.linearGradient(listOf(c.gold, AdGoldLight, c.gold)), shape)
+                else Modifier.background(c.surface).border(1.dp, c.line, shape),
+            )
             .clickable(onClick = onClick)
             .padding(10.dp),
     ) {
-        Box(Modifier.size(96.dp).clip(RoundedCornerShape(14.dp))) {
+        val photoShape = RoundedCornerShape(14.dp)
+        Box(
+            Modifier
+                .size(96.dp)
+                .clip(photoShape)
+                .then(if (ad) Modifier.border(1.5.dp, c.gold, photoShape) else Modifier),
+        ) {
             PhotoOrMark(firm.coverUrl, Modifier.fillMaxSize())
             if (firm.attachments.size > 1) {
                 Row(
@@ -195,11 +227,16 @@ fun FirmCard(
                 if (firm.advertised) AdBadge()
                 Badge(firm.category.name, BadgeTone.Gray)
             }
+            // The open / closed line from the firm's hours when it has them; otherwise the old
+            // free-text hours, or the address.
+            val hasStatus = !firm.statusText.isNullOrBlank()
             val (lineIcon, line) = when {
+                hasStatus -> null to null
                 !firm.workingHours.isNullOrBlank() -> Icons.Outlined.Schedule to firm.workingHours
                 !firm.address.isNullOrBlank() -> Icons.Outlined.Place to firm.address
                 else -> null to null
             }
+            if (hasStatus) FirmStatusLine(firm)
             if (lineIcon != null && line != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(lineIcon, contentDescription = null, tint = c.muted, modifier = Modifier.size(14.dp))

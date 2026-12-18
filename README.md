@@ -98,7 +98,8 @@ The UI follows the screen designs artifact "أجهور الكبرى — تصمي
 
 ## Navigation
 
-- Bottom tabs: الرئيسية، استكشف، الأخبار، حسابي, plus توصيل أكل while food ordering is on. Each tab keeps its state; Back from a tab returns to Home.
+- Bottom tabs: الرئيسية، استكشف، (+)، السوق، الأخبار, always the same five. Each tab keeps its state; Back from a tab returns to Home.
+- توصيل أكل (while the dashboard turns it on) opens from the card under Home's search, which also shows the order on its way or the cart, and from a tile after «الكل» in Explore.
 - If food ordering is turned off while a food screen is open, the app returns to Home.
 - Welcome is shown once on first launch, on top of the app (not in the back stack).
 - Login/Register return to the screen that asked for them (e.g. Plans → Login → back to Plans).
@@ -150,12 +151,18 @@ is needed.
 - **Looks:** شوارع (Streets), فاتح (Light) and ليلي (Night) are OpenFreeMap's `liberty`, `positron` and
   `dark` styles. `MapStyleLoader` relabels names in Arabic and caches the style in memory and on disk.
   MapLibre caches the tiles, so a map seen once still opens offline. The user's pick is saved and
-  shared by every map. There is no satellite mode: OpenStreetMap has no imagery, and every satellite
-  source sharp enough for streets needs an API key.
+  shared by every map (the layers button on the map picker and on the firm page's map).
+  قمر صناعي (Satellite) is Esri World Imagery's public tile service (no key) with only the labels of
+  `liberty` on top, so names stay Arabic (`withSatelliteImagery`); offline with nothing cached it is the
+  imagery alone. Its credit line adds Esri, Maxar and Earthstar Geographics. Esri's terms expect
+  an ArcGIS account for production use of these tiles: check them before a large rollout.
 - **Server:** set `AGHOUR_MAP_STYLES_URL` in `gradle.properties` to a folder of OpenFreeMap-compatible
   styles (for example a self-hosted OpenFreeMap) to move off the public server. Default:
   `https://tiles.openfreemap.org/styles`.
-- **Location:** `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` are requested only when the user
+- **Home place:** the line under the name on Home is the town the phone is in (`rememberHomePlace`:
+  last known or one network fix, named by the platform `Geocoder` in Arabic), «أجهور الكبرى» until
+  then. Home asks for location once per install; afterwards only a tap on the place asks.
+- **Location:** for maps, `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` are requested only when the user
   taps "my location" (`rememberCurrentLocation`, platform `LocationManager`). If the user refuses, a
   toast explains why, and the map still pans and zooms and the pin can be set by hand.
 - **Attribution:** OpenStreetMap data is ODbL. Keep "© OpenStreetMap contributors" visible on every

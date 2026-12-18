@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.VolunteerActivism
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.filled.Notifications
@@ -148,6 +149,8 @@ fun HomeScreen(
     onSupport: (() -> Unit)? = null,
     /** A main banner was tapped: a link or one of the app's screens. */
     onBanner: (BannerTarget) -> Unit = {},
+    /** Food delivery's card at the top; null while the dashboard has it off. */
+    food: HomeFoodActions? = null,
 ) {
     val container = appContainer()
     val vm: HomeViewModel = viewModel { HomeViewModel(container.catalog, container.owner, container.admin.changes, container.marketplace.changes) }
@@ -184,11 +187,21 @@ fun HomeScreen(
                     unread = state.unreadCount,
                     onProfile = onProfile,
                     onNotifications = onNotifications,
+                    onSupport = onSupport,
                 )
                 SearchPill(stringResource(R.string.home_search_hint), onClick = { onExplore(ExploreRequest(focusSearch = true)) })
             }
 
-            HomeBannerCarousel(state.banners, onOpen = onBanner)
+            // Food delivery (it has no tab) is the carousel's first page, framed like the ads; the
+            // order on its way or the cart sits right under it.
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeBannerCarousel(
+                    state.banners,
+                    onOpen = onBanner,
+                    leading = food?.let { f -> { HomeFoodSlide(f.onOpen) } },
+                )
+                if (food != null) HomeFoodStrip(food, Modifier.padding(horizontal = 16.dp))
+            }
 
             if (state.error != null && home == null) {
                 MessageBox(state.error!!, onRetry = { vm.load() })
@@ -199,7 +212,7 @@ fun HomeScreen(
                 !home?.categories.isNullOrEmpty() -> Categories(home.categories, onCategoryClick, onAll = { onExplore(ExploreRequest()) })
             }
 
-            // Order: categories, add-business card, new in the market, featured firms, latest news,
+            // Order: banners (food first), categories, add-business card, new in the market, featured firms, latest news,
             // the support card (until closed), emergency numbers.
             if (!loading) AddFirmCard(onAddFirm)
 
@@ -248,8 +261,10 @@ private fun Header(
     unread: Int,
     onProfile: () -> Unit,
     onNotifications: () -> Unit,
+    onSupport: (() -> Unit)?,
 ) {
     val c = Aghour.colors
+    val place = rememberHomePlace()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(greeting(), color = c.muted, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
@@ -263,16 +278,51 @@ private fun Header(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.asHeading(),
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Where the phone is now; the village until the location is known (or allowed).
+            // A tap asks for the permission, or looks again.
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).clickable(onClick = place.request),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(Icons.Outlined.Place, contentDescription = null, tint = c.brand, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.app_name), color = c.brand, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    place.name ?: stringResource(R.string.village_name),
+                    color = c.brand,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Spacer(Modifier.width(8.dp))
+        if (onSupport != null) {
+            SupportButton(onSupport)
+            Spacer(Modifier.width(8.dp))
+        }
         BellButton(unread, onNotifications)
         Spacer(Modifier.width(8.dp))
         ProfileAvatar(name, avatarUrl, size = 42.dp, description = profileDescription(name), onClick = onProfile)
+    }
+}
+
+/** Support (42 circle on surface, like the bell): opens the support screen. */
+@Composable
+private fun SupportButton(onClick: () -> Unit) {
+    val c = Aghour.colors
+    val description = stringResource(R.string.support_menu)
+    Box(
+        Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(c.surface)
+            .border(1.dp, c.line, CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = description; role = Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.VolunteerActivism, contentDescription = null, tint = c.gold, modifier = Modifier.size(22.dp))
     }
 }
 
