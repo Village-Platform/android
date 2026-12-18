@@ -179,11 +179,14 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val firstName = firstName(user?.name) ?: home?.user?.firstName?.takeIf { it.isNotEmpty() }
+                // The Home payload is cached and outlives a sign-out, so its user only fills gaps while
+                // someone is signed in; signed out, the header greets a guest.
+                val homeUser = home?.user?.takeIf { user != null }
+                val firstName = firstName(user?.name) ?: homeUser?.firstName?.takeIf { it.isNotEmpty() }
                 Header(
                     name = user?.name,
                     firstName = firstName,
-                    avatarUrl = user?.avatarUrl ?: home?.user?.avatarUrl,
+                    avatarUrl = user?.avatarUrl ?: homeUser?.avatarUrl,
                     unread = state.unreadCount,
                     onProfile = onProfile,
                     onNotifications = onNotifications,
