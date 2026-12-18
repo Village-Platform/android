@@ -17,6 +17,9 @@ make install      # push to a connected device/emulator (`make run` also launche
 make bundle-release API_URL_RELEASE=https://…/api/v1/   # AAB for Play
 ```
 
+Releasing to Play follows `docs/RELEASING.md` (checklist, key locations, `make release-new / prod-check /
+release-check / release-verify / release-smoke`).
+
 The Makefile passes the `AGHOUR_API_URL_*` Gradle properties (both are required on every build,
 since Gradle configures both build types); override the debug one with `API_URL_DEBUG=…`.
 No Android Studio needed.

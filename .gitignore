@@ -14,3 +14,5 @@ screenshots
 design
 .claude/
 .kotlin/
+# Release cards are generated from screens/ by make_tutorial_images.py
+docs/release/*/tutorial/

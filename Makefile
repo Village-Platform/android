@@ -1,4 +1,4 @@
-.PHONY: build lint ci install run apk-release bundle-release clean
+.PHONY: build lint ci install run apk-release bundle-release clean release-new release-check release-verify prod-check release-smoke
 
 # Build from the command line: needs JDK 17+ and the Android SDK (ANDROID_HOME, or sdk.dir in
 # local.properties). Android Studio is not required.
@@ -43,6 +43,22 @@ apk-release: # release APK (R8), signed with the upload key if ~/.android-keys/a
 bundle-release: # release AAB for Google Play
 	./gradlew bundleRelease $(RELEASE_PROPS)
 	@echo "app/build/outputs/bundle/release/app-release.aab"
+
+# Releasing: see docs/RELEASING.md for the whole checklist.
+release-new: # bump the version and make docs/release/$(VERSION)/ (make release-new VERSION=10.0.4)
+	scripts/release-new.sh $(VERSION)
+
+prod-check: # read-only: production endpoints, flags and reference data the app needs
+	scripts/prod-check.sh
+
+release-check: # key file, version, release notes, git state: run before bundle-release
+	scripts/release-check.sh
+
+release-verify: # the AAB is signed with the Play upload key: run after bundle-release
+	scripts/release-check.sh --verify
+
+release-smoke: # release (R8) build against production on the emulator (SERIAL=... for another device)
+	scripts/release-smoke.sh $(SERIAL)
 
 clean:
 	./gradlew clean
