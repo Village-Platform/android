@@ -9,7 +9,7 @@ import retrofit2.http.Query
 
 /**
  * The DorfSys routes the Food Delivery tab uses, relative to `dorfsys_api_url` from app_config.
- * Reading needs no token; placing an order takes the DorfSys token as a per-call header, so the
+ * Reading the list and menus needs no token; the order routes take the DorfSys token as a per-call header, so the
  * cached reads never carry it. [cacheControl] steers the HTTP cache ([FoodRepository]): null uses it
  * as the server allows (60 s, then a conditional request with the last ETag).
  */
@@ -18,13 +18,9 @@ interface DorfSysApi {
     @GET("aghour/restaurants")
     suspend fun restaurants(@Header("Cache-Control") cacheControl: String? = null): FoodRestaurantsResponse
 
-    @GET("public/restaurants/{slug}")
-    suspend fun restaurant(
-        @Path("slug") slug: String,
-        @Header("Cache-Control") cacheControl: String? = null,
-    ): FoodRestaurantDto
+    // DorfSys has no route for one restaurant: [FoodRepository.restaurant] picks it out of [restaurants].
 
-    @GET("public/restaurants/{slug}/menu")
+    @GET("aghour/restaurants/{slug}/menu")
     suspend fun menu(
         @Path("slug") slug: String,
         @Header("Cache-Control") cacheControl: String? = null,
@@ -63,7 +59,10 @@ interface DorfSysApi {
         @Header("Authorization") authorization: String,
     ): FoodTrackingResponse
 
-    /** Public: the tracking token is the credential, so no DorfSys token. 409 `not_cancellable` once past `pending`. */
-    @POST("public/orders/{token}/cancel")
-    suspend fun cancelOrder(@Path("token") token: String): FoodOrderDto
+    /** Cancels one of the user's orders (another user's token answers 404). 409 `not_cancellable` once past `pending`. */
+    @POST("aghour/orders/{token}/cancel")
+    suspend fun cancelOrder(
+        @Path("token") token: String,
+        @Header("Authorization") authorization: String,
+    ): FoodOrderDto
 }

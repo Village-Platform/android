@@ -83,8 +83,17 @@ class FoodRepository(
     suspend fun restaurants(fresh: Boolean = false): ApiResult<Loaded<List<FoodRestaurantDto>>> =
         load(fresh) { api, cache -> api.restaurants(cache).restaurants.sortedByDescending { it.canOrder } }
 
+    /**
+     * One restaurant, picked out of [restaurants]: DorfSys has no route for one (the old
+     * `public/restaurants/{slug}` is gone). A slug no longer listed is `not_found`.
+     */
     suspend fun restaurant(slug: String, fresh: Boolean = false): ApiResult<Loaded<FoodRestaurantDto>> =
-        load(fresh) { api, cache -> api.restaurant(slug, cache) }
+        when (val all = restaurants(fresh)) {
+            is ApiResult.Failure -> all
+            is ApiResult.Success -> all.data.data.firstOrNull { it.slug == slug }
+                ?.let { ApiResult.Success(Loaded(it, all.data.offline)) }
+                ?: ApiResult.Failure(RESTAURANT_GONE, code = CODE_NOT_FOUND)
+        }
 
     /** The menu as DorfSys lists it: unavailable items, sizes and extras are already left out. */
     suspend fun menu(slug: String, fresh: Boolean = false): ApiResult<Loaded<FoodMenuDto>> =
@@ -159,13 +168,11 @@ class FoodRepository(
         authed { api, auth -> api.tracking(trackingToken, auth).data }
 
     /**
-     * Cancels an order that is still `pending`; DorfSys answers `not_cancellable` once the restaurant
-     * has moved it on. Public route: the tracking token is the credential, so no DorfSys token goes up.
+     * Cancels one of the user's orders while it is still `pending`; DorfSys answers `not_cancellable`
+     * once the restaurant has moved it on. Takes the DorfSys token, like the other order routes.
      */
-    suspend fun cancelOrder(trackingToken: String): ApiResult<FoodOrderDto> {
-        val api = api() ?: return ApiResult.Failure(NOT_CONFIGURED)
-        return safeApiCall(json) { api.cancelOrder(trackingToken) }
-    }
+    suspend fun cancelOrder(trackingToken: String): ApiResult<FoodOrderDto> =
+        authed { api, auth -> api.cancelOrder(trackingToken, auth) }
 
     /**
      * A call that needs the DorfSys token. A `401 unauthorized` (stale or rotated token) gets a fresh
@@ -205,6 +212,7 @@ class FoodRepository(
         const val CACHE_BYTES = 5L * 1024 * 1024
         const val MAX_STALE_SECONDS = 7 * 24 * 60 * 60
         const val NOT_CONFIGURED = "توصيل الأكل مش متاح دلوقتي."
+        const val RESTAURANT_GONE = "المطعم ده مش موجود دلوقتي. ارجع للقائمة."
         const val NETWORK_ERROR = "النت فصل قبل ما نتأكد إن الطلب وصل. جرّب تاني، ومش هيتطلب مرتين."
         const val SERVER_ERROR = "المطعم ماردّش. جرّب تاني، ومش هيتطلب مرتين."
         const val UNREADABLE_ANSWER = "مش متأكدين إن الطلب وصل. جرّب تاني، ومش هيتطلب مرتين."
