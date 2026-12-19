@@ -1,0 +1,3 @@
+Food delivery update:
+• Fixed restaurant menus not opening
+• Fixed cancelling an order
