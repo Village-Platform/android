@@ -15,9 +15,9 @@ make release-verify                          # 4. the AAB is signed with the Pla
 
 | What | Where | Notes |
 |---|---|---|
-| Upload keystore | `~/.android-keys/aghour-upload-2026.jks`, alias `upload` | Never in git (`*.jks` is ignored). Back it up off this laptop. |
-| Keystore passwords | `~/.android-keys/aghour-legacy.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) | Mode 600. Keep the password in a password manager too: losing it cost a two-day upload key reset in Dec 2026. |
-| Upload certificate (public) | `docs/play/upload_certificate_2026-12-18.pem` | SHA-1 `EB:C2:23:AB:12:3F:17:54:D0:A0:9B:87:B4:4F:98:84:06:95:3C:7D`, SHA-256 `74:FC:3D:1E:3C:78:4A:55:95:C9:C6:69:41:7A:56:79:8C:EF:56:80:2D:EF:63:93:47:CF:1F:22:40:56:1C:E8`. `docs/play/upload_certificate_95-76.pem` is the old, retired key. |
+| Upload keystore | `~/.android-keys/aghour-legacy.jks`, alias `aghour_key` | Never in git (`*.jks` is ignored). Kept off this laptop too (see "Backing up the key" below). |
+| Keystore passwords | `~/.android-keys/aghour-legacy.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) | Mode 600. Keep the password in a password manager too. |
+| Upload certificate (public) | `docs/play/upload_certificate_9c-88.pem` | SHA-1 `9C:88:91:4F:1D:A9:D1:70:2A:6B:A4:E4:1D:43:D7:61:38:FF:53:32`, SHA-256 `C3:0A:5D:3B:0B:3E:9F:C3:24:1F:24:E9:FA:09:84:38:D8:DF:D8:ED:38:F5:F3:FC:55:5E:B3:0D:51:89:24:45`. Must match Play Console → App integrity → App signing → Upload key. `docs/play/upload_certificate_95-76.pem` is an old, retired key. |
 | App signing key | Held by Google (Play App Signing) | We never have it. That's why a lost upload key is recoverable. |
 | Firebase config | `app/src/release/google-services.json` (aghour-app), `app/src/debug/google-services.json` (aghour-dev) | Release and debug report to different projects on purpose. |
 | Release API URL | `https://aghour.dorfsys.com/api/v1/` | Passed as `API_URL_RELEASE`, or `AGHOUR_API_URL_RELEASE` in `gradle.properties`. Must end with `/api/v1/`. |
@@ -30,6 +30,17 @@ Request reset → "I forgot the password to my keystore". Make a new key with
 `keytool -genkeypair -keystore ~/.android-keys/aghour-upload-<year>.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`,
 export it with `keytool -export -rfc -keystore … -alias upload -file …pem`, upload the .pem. Google takes about two
 days. Then update the table above and `UPLOAD_CERT_SHA1` in `scripts/release-check.sh`.
+
+**Before requesting a reset, check you really lost the key.** In Dec 2026 a reset (to `EB:C2:23…`) was requested
+from another computer, its keystore never reached this laptop, and the request had to be cancelled. Cancelling a
+pending reset puts the previous upload key back in force at once, with no wait. Make and keep the new key on the
+same machine you build releases on, and back it up before you upload its `.pem`.
+
+**Backing up the key.** Keep a copy of `aghour-legacy.jks`, `aghour-legacy.properties` and the `.pem` together,
+off this laptop (encrypted USB stick or a password manager's file attachments), never in email, chat or a shared
+drive: anyone with the keystore and its password can sign uploads. To restore on a new machine, put both files in
+`~/.android-keys/` with mode 600, fix `storeFile` to the new home path, and run `make release-check`: it opens the
+key and compares it with the certificate above.
 
 ## 1. Prepare
 

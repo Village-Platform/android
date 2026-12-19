@@ -4,8 +4,8 @@
 #   scripts/release-check.sh --verify   after it: the AAB is signed with the Play upload key
 set -uo pipefail
 cd "$(dirname "$0")/.."
-# The Play upload key's certificate (docs/play/upload_certificate_2026-12-18.pem). Change it after an upload key reset.
-UPLOAD_CERT_SHA1="EB:C2:23:AB:12:3F:17:54:D0:A0:9B:87:B4:4F:98:84:06:95:3C:7D"
+# The Play upload key's certificate (docs/play/upload_certificate_9c-88.pem). Change it after an upload key reset.
+UPLOAD_CERT_SHA1="9C:88:91:4F:1D:A9:D1:70:2A:6B:A4:E4:1D:43:D7:61:38:FF:53:32"
 KEY_PROPS=${AGHOUR_UPLOAD_KEY_PROPERTIES:-$HOME/.android-keys/aghour-legacy.properties}
 AAB=app/build/outputs/bundle/release/app-release.aab
 fail=0

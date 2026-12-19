@@ -35,7 +35,7 @@ android {
         minSdk = 26
         //noinspection OldTargetApi
         targetSdk = 36 // Google Play requires API 36+ for new apps (since Aug 31, 2026)
-        versionCode = 57
+        versionCode = 58
         versionName = "10.0.3"
 
         // Folder of the map style documents (OpenFreeMap's liberty / positron / dark). OpenFreeMap's
